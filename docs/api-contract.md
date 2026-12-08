@@ -70,6 +70,8 @@ Response `503 application/json` when the database URL is missing, rejected, or u
 
 The 503 body does not include the URL, host, password, or driver error. Against the saved LedgerGuard database configuration, this route returned HTTP 200 and `{"status":"ready","database":"connected"}`.
 
+The Next.js client in `frontend/lib/api/client.ts` calls these two routes. It treats 503 readiness as a normal result, times out other failures, and does not retry. The public landing page does not call the API. The development shell preview does, and only when the page origin is allowed by `CORS_ORIGINS`.
+
 ### Documentation
 
 - `GET /docs` — Swagger UI.

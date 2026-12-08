@@ -44,7 +44,6 @@ out/
 dist/
 build/
 *.tsbuildinfo
-next-env.d.ts
 
 # Environment files and secrets
 .env

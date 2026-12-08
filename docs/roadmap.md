@@ -45,6 +45,16 @@ Dates below are sequencing, not delivery commitments. The hackathon submission w
 
 The hosted migration was applied to the configured LedgerGuard Supabase database. A later check, using the saved `DATABASE_URL` with no temporary override, connected over client TLS, `SELECT 1` returned 1, and Alembic stayed at `0001_profiles_workspaces`. The same tables, forced RLS policies, and `authenticated` grants were still present. `GET /health/ready` on the running API returned HTTP 200. A GoTrue health request returned HTTP 200. Email signup, OAuth, recovery, sessions, and protected routes are still not implemented. The `postgres` pooler role bypasses Row Level Security. Backend ownership checks are still absent.
 
+## Frontend foundation
+
+**Status: complete.** This does not start authentication.
+
+- Next.js 16 App Router application in `frontend/`, with TypeScript, Tailwind CSS, ESLint, and shadcn/ui.
+- Public landing page at `/`, with light, dark, and system themes.
+- Shared layout pieces for a future application shell. `/dev/shell` is development-only and returns 404 in production.
+- Typed client for `GET /health` and `GET /health/ready`. The public page does not depend on the API.
+- No sign-in, OAuth, password recovery, or protected routes.
+
 ## Milestone 2 — Authentication
 
 **Status: not started. Blocked on owner.**

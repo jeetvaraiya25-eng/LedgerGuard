@@ -1,13 +1,13 @@
 # Setup
 
-**Status: backend and database schema.** The FastAPI process can be installed and started on macOS. Alembic can migrate the Supabase database. The Next.js app is not initialized. Supabase Auth, Google, GitHub, and Gemini are not connected.
+**Status: backend, database schema, and public frontend.** The FastAPI process and the Next.js site can be started on macOS. Alembic can migrate the Supabase database. Supabase Auth, Google, GitHub, and Gemini are not connected.
 
 ## Prerequisites
 
 - macOS with Python 3.12. The pinned backend dependencies require Python 3.11 or newer. This project uses Python 3.12.
 - Git, already in use.
-- Node.js is not required yet. The frontend has not been created.
-- A Supabase project, Google OAuth client, GitHub OAuth app, and Gemini key are not required to run the current API.
+- Node.js 24 LTS for the frontend. Next.js 16 requires Node.js 20.9 or newer and this project rejects Node.js 26 in `engines` because 26 is not the LTS line used here. Homebrew's default `node` may be Current. The keg-only formula is `/opt/homebrew/opt/node@24/bin`. Do not relink it over the default Node.js install.
+- A Supabase project, Google OAuth client, GitHub OAuth app, and Gemini key are not required to run the current API or the public site.
 
 Confirm the interpreter:
 
@@ -85,6 +85,30 @@ Do not print `DATABASE_URL` or any key while checking a connection. Report the e
 
 A live check of the saved configuration connected to the LedgerGuard session pooler, ran `SELECT 1`, confirmed client TLS, and found Alembic revision `0001_profiles_workspaces` with the profile and workspace policies still in place. A separate `GET` to the Auth health endpoint returned HTTP 200 from GoTrue. That probe is not login, signup, or session handling.
 
+## Frontend
+
+From the repository root, with Node.js 24 LTS on `PATH`:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open http://localhost:3000. The public page renders without the API. `frontend/.env.example` documents `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Leave the Supabase values empty. Do not put a database URL, service-role key, Gemini key, or OAuth secret in a `NEXT_PUBLIC` variable. `.env.local` is gitignored.
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+`/dev/shell` is a development layout preview. `npm run build` and `npm start` return 404 for that path. Theme choice is stored as `ledgerguard-theme` and is not a login session.
+
+The API client talks to `http://localhost:8000` by default. Start the backend separately when you want the development shell to show liveness and readiness. Open the site as `localhost` so the origin matches `CORS_ORIGINS`.
+
 ## Tests
 
 From `backend/` with the virtual environment activated:
@@ -95,21 +119,10 @@ pytest
 
 The suite does not need network access, Supabase, or real credentials. Credential tests use fake passwords and fake keys. Live Supabase checks are separate and must not print secrets.
 
-## Frontend
-
-**Not executable.** `frontend/` does not contain a Node.js project yet.
-
-```bash
-# Placeholder. Do not run this yet.
-# cd frontend
-# npm install
-# npm run dev
-```
-
 ## Data handling
 
 Use synthetic records for development, demos, and evaluation. Do not place real bank statements, ledgers, invoices, or exports in the repository. The `.gitignore` file ignores common statement, ledger, and invoice exports, local databases, virtual environments, and secret files.
 
 ## Later milestones
 
-Authentication setup and Gemini calls are described as plans in [authentication.md](authentication.md) and [roadmap.md](roadmap.md). They are not part of the commands above. The profile and workspace migration is already applied.
+Authentication setup and Gemini calls are described as plans in [authentication.md](authentication.md) and [roadmap.md](roadmap.md). The public site, profile and workspace migration, and health client are already in the repository. Sign-in is not.

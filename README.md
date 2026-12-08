@@ -137,12 +137,13 @@ Implemented:
 - `user_profiles` and `workspaces` tables, Alembic revision `0001_profiles_workspaces`, and Row Level Security policies.
 - `GET /health/ready`, which checks `SELECT 1` and does not report authentication or Gemini. With the saved local database URL, the live endpoint returned HTTP 200.
 - Credential redaction for logs, settings errors, and database failures. Automated tests use fake secrets.
+- Next.js public site, design system, light and dark themes, and a typed client for the health routes. Sign-in is not included.
 
 Not implemented:
 
 - Supabase Auth, email verification, password recovery, Google OAuth, and GitHub OAuth.
 - Protected routes and backend enforcement of profile or workspace ownership. The design is in [docs/authentication.md](docs/authentication.md).
-- Next.js application.
+- Authentication screens. The public Next.js site exists and does not sign anyone in.
 - Financial record tables.
 - Gemini client, prompts, and agents.
 - Deterministic matching, integrity checks, and the state machine.
@@ -151,6 +152,20 @@ Not implemented:
 - Deployment, demo video, and Devpost submission.
 
 The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication is the next product milestone and starts only when the owner explicitly asks for it.
+
+## Frontend quick start
+
+Use Node.js 24 LTS. The machine default may be a newer Current release; this app was built with Node.js 24.23.0 and npm 11.21.3. From the repository root:
+
+```bash
+cd frontend
+export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open http://localhost:3000. Use `localhost`, not `127.0.0.1`, so the browser origin matches the API CORS allowlist. `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` are the checks. Do not commit `.env.local`.
 
 ## Backend quick start
 
@@ -184,7 +199,8 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - Owner and sole participant: Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)).
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
-- AI coding assistance in Cursor was used for the foundation and the backend skeleton. No AI tool is a Git author or co-author.
+- AI coding assistance in Cursor was used for the foundation, the backend, and the frontend. No AI tool is a Git author or co-author.
+- Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, and next-themes. The app was initialized with `create-next-app` and the shadcn CLI.
 - Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, and Pytest 9.2.0.
 - No pre-existing application code or starter template was imported.
 - No benchmarks or reconciliation results are claimed. Test results belong in the development report for the commit that ran them, not as product metrics.

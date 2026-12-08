@@ -188,9 +188,22 @@ Planned homes: `eval/datasets/`, `eval/baselines/`.
 
 A ground-truth case should contain synthetic source records and the expected disposition of each item: matched, exception, or needs review. The harness should compare system output with that label. Baselines are saved outputs of a named system version so later changes can be compared. Until a harness and a dataset exist, the project has no accuracy, latency, or cost figures.
 
+## Frontend
+
+**Status: public site and design system.** The Next.js App Router app is in `frontend/`. It is not a signed-in product.
+
+The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css`, Geist for text, and shadcn/ui primitives. Light, dark, and system themes are switched in the browser and stored under `ledgerguard-theme`. That value is a theme preference, not a session. Statuses use an icon and a word, not color alone.
+
+`/` is the public landing page. It describes planned reconciliation, verification, fault-tolerant execution, human review, and evaluation, and it states that those capabilities are not operational. It does not call the API and it has no sign-in control.
+
+`/dev/shell` renders only when `NODE_ENV` is not `production`. A production request returns 404. The shell shows planned module names and does not open financial records.
+
+`frontend/lib/api/client.ts` calls `GET /health` and `GET /health/ready`. The base URL is `NEXT_PUBLIC_API_BASE_URL`, defaulting to `http://localhost:8000`. Requests time out, do not retry, and can accept a caller-supplied access token later. The client does not read `localStorage` for a token and does not log secrets. The browser origin must be `http://localhost:3000` so it matches the API CORS allowlist.
+
 ## What is implemented
 
 - FastAPI application in `backend/app/main.py`, version 0.1.0.
+- Next.js public site in `frontend/`.
 - `GET /health`, `GET /health/ready`, Swagger UI at `/docs`, and the OpenAPI schema at `/openapi.json`.
 - Environment configuration, JSON logs, and JSON error responses.
 - Alembic migration `0001_profiles_workspaces` for `user_profiles` and `workspaces`, including Row Level Security.
@@ -201,7 +214,7 @@ A ground-truth case should contain synthetic source records and the expected dis
 ## What is intentionally absent
 
 - Authentication endpoints, Supabase Auth calls, and OAuth applications.
-- A Next.js app and protected frontend routes.
+- Authentication screens and protected frontend routes. The public Next.js site exists and does not sign anyone in.
 - Profile and workspace HTTP routes.
 - Financial tables, a least-privilege runtime database role, and backend ownership checks.
 - A Gemini client and prompts.

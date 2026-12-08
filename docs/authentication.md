@@ -46,7 +46,7 @@ Google and GitHub sign-in must succeed on `http://localhost:3000` and on the pro
 ## Proposed architecture
 
 ```text
-Browser (Next.js, not initialized)
+Browser (Next.js public site; auth screens not built)
   |  Supabase client with the publishable key
   |  session persisted in the browser
   v
@@ -192,3 +192,15 @@ None of these checks have been run. They are required before submission, on loca
 `user_profiles.id` is reserved for the Supabase Auth user id and references `auth.users`. The table does not store passwords or session tokens. `workspaces.owner_id` references that profile. Row Level Security lets `authenticated` reach only its own rows. There is no HTTP route for either table.
 
 The database role used by `DATABASE_URL` bypasses Row Level Security. Backend ownership checks are still required and are not implemented. Google OAuth, GitHub OAuth, email verification, password recovery, sessions, and protected routes remain unbuilt and untested. `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_KEY`, and `FRONTEND_URL` are configuration names. Request handling does not call Supabase Auth. A manual health request to the configured project reached GoTrue with HTTP 200. That result does not implement signup, login, verification, recovery, or sessions.
+
+The public site does not offer sign-in. `frontend/.env.example` reserves `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the authentication milestone. Those names must never hold a database URL, service-role key, Gemini key, or OAuth client secret.
+
+Planned frontend routes, none of which exist yet:
+
+- `/login` and `/signup` for email and password.
+- `/auth/callback` for Google and GitHub, with cancellation handled explicitly.
+- `/forgot-password` and `/reset-password` for recovery.
+- A protected application area that redirects unsigned visitors away.
+- Safe validation of post-login redirects.
+
+`/dev/shell` is a development layout preview and is not an authenticated route. Production returns 404 for it. Theme preference in `localStorage` is not an authentication session.
