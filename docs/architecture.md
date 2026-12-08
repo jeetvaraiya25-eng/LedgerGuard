@@ -1,6 +1,6 @@
 # LedgerGuard architecture
 
-**Status: design only.** This document describes the system LedgerGuard is intended to become. None of the runtime, data model, agents, or tests exist in the repository yet. Directory names are reserved locations, not implementations.
+**Status: partial.** The FastAPI process, health check, configuration, logging, and error handling exist. Authentication, the data model, agents, matching, and the orchestrator are still design. Directory names without an implementation note below are reserved locations.
 
 ## Purpose
 
@@ -129,9 +129,23 @@ Workers in `backend/app/workers/` are the planned place for asynchronous executi
 
 ### Security boundary
 
-Planned home: `backend/app/security/`.
+Home: `backend/app/security/`. The package exists and does not yet verify tokens.
 
-Secrets come from the environment, never from source. The planned variables are listed in `backend/.env.example`. Authorization for who may upload records or submit a review decision is not designed in detail yet. When it is, the design should assume financial records are sensitive even in a hackathon prototype, and synthetic data should be the default for demos.
+Secrets come from the environment, never from source. Names and safe defaults are listed in `backend/.env.example`. The running API does not return those values. Financial records are sensitive even in a hackathon prototype, and synthetic data should be the default for demos.
+
+### Authentication
+
+**Status: planned. Not implemented.** The full design is in [authentication.md](authentication.md).
+
+Supabase Auth is the identity provider. LedgerGuard will not store passwords itself. The future frontend uses the publishable key. The API verifies Supabase access tokens for signature, issuer, audience, and expiration, then authorizes with the token subject. Client-supplied user ids are not authorization.
+
+PostgreSQL Row Level Security is planned on user-owned financial tables. The backend also checks ownership. If a later path uses a privileged database role that bypasses Row Level Security, that path still enforces the same ownership rules.
+
+Required flows, all still unbuilt, include email and password registration and login, Google and GitHub OAuth on localhost and production, email verification and resend, forgot password, recovery, secure reset, change password, persistent sessions, refresh, logout, protected routes, and profile management. Expired sessions, invalid recovery links, cancelled OAuth, and provider errors must be handled explicitly. Each user's financial data stays isolated.
+
+OAuth client secrets stay in Supabase and the provider dashboards. `SUPABASE_KEY` remains a legacy placeholder and is not a privileged server key. No privileged Supabase secret is part of this backend.
+
+Authentication has to pass real end-to-end tests on localhost and on the production website before submission. That testing has not started.
 
 ### Chaos testing
 
@@ -147,7 +161,7 @@ The chaos suite should inject faults and assert state, not merely assert that an
 - Integrity failure after both agents accept a link.
 - Worker interruption after matching and before verification, followed by recovery from the last state.
 
-No tests are written yet. Pytest is the planned runner and is not configured.
+Pytest is configured and covers the health API, configuration, and CORS. Chaos tests are not written. The current suite does not call a database, Supabase, or Gemini.
 
 ### Evaluation
 
@@ -155,14 +169,22 @@ Planned homes: `eval/datasets/`, `eval/baselines/`.
 
 A ground-truth case should contain synthetic source records and the expected disposition of each item: matched, exception, or needs review. The harness should compare system output with that label. Baselines are saved outputs of a named system version so later changes can be compared. Until a harness and a dataset exist, the project has no accuracy, latency, or cost figures.
 
+## What is implemented
+
+- FastAPI application in `backend/app/main.py`, version 0.1.0.
+- `GET /health`, Swagger UI at `/docs`, and the OpenAPI schema at `/openapi.json`.
+- Environment configuration, JSON logs, and JSON error responses.
+- Backend Pytest suite.
+
+The health check reports process liveness only. It does not claim that authentication, the database, or Gemini is available.
+
 ## What is intentionally absent
 
-- HTTP endpoints and a FastAPI app.
-- A Next.js app.
-- Supabase clients, SQL migrations, and live credentials.
+- Authentication endpoints, Supabase Auth calls, and OAuth applications.
+- A Next.js app and protected frontend routes.
+- Supabase clients, SQL migrations, Row Level Security, and live credentials.
 - A Gemini client and prompts.
 - Agent, matcher, verifier, integrity, and orchestrator code.
-- Installed packages and lockfiles.
 - Sample customer data.
 
 When a later milestone implements a box in the diagram, update this document in the same change and move that box from "planned" to "implemented," with the module path that actually contains the code.

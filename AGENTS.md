@@ -8,7 +8,7 @@ LedgerGuard is an autonomous multi-agent financial reconciliation platform for t
 
 The product goal is a reviewable reconciliation workflow: source documents go in, proposed matches and exceptions come out, and a person accepts anything that deterministic rules and integrity checks cannot settle on their own. The system is a solo project owned by Jeet Varaiya.
 
-This repository currently holds the project foundation only. Application code, agents, the frontend, database connectivity, and evaluation runs are later milestones. Do not describe planned work as implemented. Do not invent performance metrics, test results, or completed functionality.
+The repository contains the project foundation and a FastAPI backend that serves a health check. Authentication, agents, the frontend, database connectivity, and evaluation runs are later milestones. Do not describe planned work as implemented. Do not invent performance metrics, test results, or completed functionality. Authentication is not functional until it is implemented, configured, and tested on localhost and production.
 
 ## Ownership
 
@@ -40,9 +40,12 @@ Authorship rules:
 ## Secrets and financial data
 
 - Never commit secrets, API keys, tokens, passwords, or private financial information.
-- `backend/.env.example` may list variable names only. Real values belong in an untracked local `.env`.
+- `backend/.env.example` may list variable names and safe non-secret defaults. Real secrets belong in an untracked local `.env`.
 - Do not commit customer bank statements, ledgers, invoices, exports, or other private datasets.
 - Synthetic evaluation data, when it is added later, must be clearly synthetic and free of real account numbers, names, and transaction histories.
+- Do not log passwords, access tokens, refresh tokens, authorization headers, or recovery tokens.
+- Do not expose secret values through API responses, exception messages, or logs.
+- OAuth client secrets belong in Supabase and the provider dashboards, not in Git.
 
 ## Hackathon disclosure
 
@@ -55,29 +58,50 @@ Follow the official Zyrelyx Global AI Hackathon rules: https://zyrelyx-global-ai
 - Keep a clear line between planned design and working software.
 - AI coding assistance may be used. Disclose it in the repository. Do not list an AI tool as a Git author or co-author.
 
-## Planned technology stack
+## Technology stack
 
-These choices are the project standard. They are not installed or initialized yet.
+- Backend: Python 3.12, FastAPI. The health API and Pytest suite are in place. Reconciliation is not.
+- Frontend: Next.js, TypeScript, Tailwind CSS. Not initialized.
+- Database: PostgreSQL through Supabase. Not connected.
+- Identity: Supabase Auth. Planned and not implemented. See the authentication requirements below.
+- Primary AI provider: Google Gemini. Not integrated.
+- Orchestration: a custom Python state machine. Not implemented.
+- Testing: Pytest, configured for the backend.
+- Version control: Git and GitHub.
 
-- Backend: Python, FastAPI
-- Frontend: Next.js, TypeScript, Tailwind CSS
-- Database: PostgreSQL through Supabase
-- Primary AI provider: Google Gemini
-- Orchestration: a custom Python state machine
-- Testing: Pytest
-- Version control: Git and GitHub
-
-Do not add a second orchestration framework, a second primary model provider, or an alternate application stack unless the owner explicitly asks.
+Do not add a second orchestration framework, a second primary model provider, or an alternate application stack unless the owner explicitly asks. Install backend dependencies into `backend/.venv` only. Do not install them into the Conda base environment.
 
 ## How to work in this repository
 
 - Read `README.md`, `docs/architecture.md`, and `docs/roadmap.md` before implementing a milestone.
-- Treat `docs/api-contract.md` and `docs/setup.md` as labelled placeholders until an implementation milestone replaces each placeholder with a real contract or a real setup step.
 - Keep documentation aligned with the code. When a feature lands, update the status language in the same change.
 - Prefer small, reviewable changes that match the current milestone.
 - Do not start the next development milestone until Jeet Varaiya explicitly instructs you to do so.
-- Do not install dependencies, connect to Supabase, or call Gemini unless the active milestone says to.
+- Do not connect to Supabase or call Gemini unless the active milestone says to.
+
+## Authentication requirements
+
+Supabase Auth is the identity provider. Do not build a separate password store or custom authentication system. The design lives in `docs/authentication.md`. None of the behavior below is implemented yet.
+
+- Email and password registration and login.
+- Google OAuth and GitHub OAuth registration and login, working on localhost and on the deployed production website.
+- Email verification, resend verification email, forgot password, recovery email, and secure password reset.
+- Change password for eligible authenticated users.
+- Persistent sessions, automatic refresh, and logout.
+- Protected frontend routes, backend authentication, and backend authorization.
+- User profile management.
+- Clear handling of expired sessions, invalid recovery links, cancelled OAuth flows, and authentication errors.
+- Strict isolation of each user's financial data.
+- Server-side verification of Supabase access tokens, including signature, issuer, audience, and expiration, using the project's signing configuration.
+- Do not trust user ids supplied by clients for authorization. Use the verified token subject.
+- Plan for PostgreSQL Row Level Security and explicit backend ownership checks.
+- If the backend uses privileged database credentials that bypass Row Level Security, enforce authorization independently in the backend.
+- Never store plaintext passwords or expose privileged Supabase credentials to the frontend.
+- Authentication buttons without a working flow are not acceptable.
+- Before final submission, authentication must be tested end to end on localhost and on production.
+
+Do not implement protected financial-data endpoints before this authentication milestone is actually built and tested.
 
 ## Current milestone
 
-The active milestone is the project foundation: repository layout, documentation, ignore rules, and environment variable names. Further product work waits for an explicit instruction from the owner.
+The backend skeleton is in place: FastAPI, configuration, logging, the health check, and Pytest. Authentication is specified and not built. Further product work waits for an explicit instruction from the owner.

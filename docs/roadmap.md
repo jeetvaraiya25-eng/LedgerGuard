@@ -1,6 +1,6 @@
 # LedgerGuard roadmap
 
-**Status: planning document.** Milestone 0 is the current repository baseline. Later milestones are not started. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
+**Status: Milestone 0 and Milestone 1 are complete.** Later milestones are not started. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
 
 Dates below are sequencing, not delivery commitments. The hackathon submission window ends December 31, 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 
@@ -8,40 +8,62 @@ Dates below are sequencing, not delivery commitments. The hackathon submission w
 
 | Status | Meaning |
 | --- | --- |
-| Baseline | The foundation files exist in the repository. |
-| Not started | No code, configuration, or live service for this work. |
+| Complete | The work is in the repository and was exercised by tests or a local run. |
+| Not started | No implementation for this work. |
 | Blocked on owner | Waiting for an explicit instruction before any work begins. |
 
 ## Milestone 0 — Project foundation
 
-**Status: baseline.**
+**Status: complete.**
 
 - Git repository on `main` with the GitHub remote for `jeetvaraiya25-eng/LedgerGuard`.
 - Directory layout for backend, frontend, evaluation, and docs.
-- `AGENTS.md`, `README.md`, architecture notes, this roadmap, and labelled API and setup placeholders.
-- `.gitignore` and `backend/.env.example` with variable names and no credentials.
-
-Exit criteria: a clean tree, documentation that separates plans from working software, and no application runtime.
+- `AGENTS.md`, `README.md`, architecture notes, this roadmap, and the initial API and setup notes.
+- `.gitignore` and `backend/.env.example` with no credentials.
 
 ## Milestone 1 — Backend skeleton
 
+**Status: complete.**
+
+- Python 3.12 virtual environment instructions and `backend/requirements.txt`.
+- FastAPI application `LedgerGuard API` 0.1.0 with `GET /health`, OpenAPI at `/docs` and `/openapi.json`.
+- Pydantic Settings, structured logging, and a consistent JSON error body.
+- Pytest coverage for health, configuration, and CORS. Tests do not call external services.
+- The process starts without database, Supabase, or Gemini credentials.
+- Authentication is documented in [authentication.md](authentication.md) and is not implemented.
+
+## Milestone 2 — Authentication
+
 **Status: not started. Blocked on owner.**
 
-- Python project metadata and a FastAPI application factory.
-- Configuration loaded from environment variables.
-- A health endpoint and a Pytest smoke test.
-- Still no Supabase, Gemini, or reconciliation logic.
+This milestone comes before any protected financial-data endpoint. The permanent requirements are in [authentication.md](authentication.md). Supabase Auth is the identity provider. LedgerGuard will not build a separate password store.
 
-## Milestone 2 — Canonical records and storage
+Required behavior, none of which exists yet:
+
+- Email and password registration and login.
+- Google and GitHub OAuth on localhost and on the production website.
+- Email verification, resend, forgot password, recovery, secure reset, and change password for eligible users.
+- Persistent sessions, automatic refresh, logout, and clear handling of expired sessions, invalid recovery links, cancelled OAuth, and provider errors.
+- Protected frontend routes, backend verification of Supabase access tokens, and user profile management.
+- Token checks for signature, issuer, audience, and expiration.
+- Authorization from the verified token subject. Client-supplied user ids are not trusted.
+- PostgreSQL Row Level Security plus backend ownership checks. A privileged database credential that bypasses Row Level Security still has to enforce authorization in the backend.
+- Isolation of each user's financial data.
+
+Exit criteria include real end-to-end authentication tests on localhost and on the deployed production site. Authentication is not complete because a button or a configuration page exists. It is complete when the flows above succeed in both environments. Those tests have not been run.
+
+## Milestone 3 — Canonical records and storage
 
 **Status: not started. Blocked on owner.**
 
-- Schema for source documents and canonical financial records.
-- PostgreSQL access through Supabase, with migrations.
+- Schema for source documents and canonical financial records, owned by the authenticated user.
+- PostgreSQL access through Supabase, with migrations and Row Level Security.
 - Idempotent intake for synthetic files.
 - Tests that use synthetic rows only.
 
-## Milestone 3 — Deterministic matching
+Do not add financial endpoints that read or write user data before Milestone 2 is implemented and tested.
+
+## Milestone 4 — Deterministic matching
 
 **Status: not started. Blocked on owner.**
 
@@ -49,7 +71,7 @@ Exit criteria: a clean tree, documentation that separates plans from working sof
 - Persisted explanation of which rule matched which rows.
 - Pytest coverage for the rules, including near-miss cases that must remain unmatched.
 
-## Milestone 4 — Orchestrator
+## Milestone 5 — Orchestrator
 
 **Status: not started. Blocked on owner.**
 
@@ -57,7 +79,7 @@ Exit criteria: a clean tree, documentation that separates plans from working sof
 - Persisted transitions, idempotent retries, and recovery from the last committed state.
 - Tests for illegal transitions and interrupted runs.
 
-## Milestone 5 — Discrepancy investigation
+## Milestone 6 — Discrepancy investigation
 
 **Status: not started. Blocked on owner.**
 
@@ -66,7 +88,7 @@ Exit criteria: a clean tree, documentation that separates plans from working sof
 - Bounded tools for reading records and checking arithmetic.
 - Tests with a fake model client, plus a clearly marked live-call test that does not run unless a key is present.
 
-## Milestone 6 — Independent verification and integrity
+## Milestone 7 — Independent verification and integrity
 
 **Status: not started. Blocked on owner.**
 
@@ -74,22 +96,22 @@ Exit criteria: a clean tree, documentation that separates plans from working sof
 - Deterministic integrity checks that can reject an agent-approved link.
 - Human-review state when the verifier disagrees or evidence is insufficient.
 
-## Milestone 7 — Review API and frontend
+## Milestone 8 — Review API and frontend
 
 **Status: not started. Blocked on owner.**
 
 - Initialize the Next.js, TypeScript, and Tailwind CSS application.
 - Review queue that shows evidence, verifier outcome, and integrity outcome.
-- Record a human decision through the API.
+- Record a human decision through the API for the signed-in user only.
 
-## Milestone 8 — Chaos tests
+## Milestone 9 — Chaos tests
 
 **Status: not started. Blocked on owner.**
 
 - Fault injection for timeouts, duplicate uploads, partial files, and mid-run interruption.
 - Assertions on the resulting orchestrator state and on recovery.
 
-## Milestone 9 — Evaluation harness
+## Milestone 10 — Evaluation harness
 
 **Status: not started. Blocked on owner.**
 
@@ -98,7 +120,7 @@ Exit criteria: a clean tree, documentation that separates plans from working sof
 - Saved baselines under `eval/baselines/` from real runs only.
 - Published metrics only after a run, with the dataset and command recorded.
 
-## Milestone 10 — Hackathon submission
+## Milestone 11 — Hackathon submission
 
 **Status: not started. Blocked on owner.**
 
@@ -106,6 +128,7 @@ Exit criteria: a clean tree, documentation that separates plans from working sof
 - Setup steps a judge can follow.
 - Architecture summary kept consistent with the code.
 - Technical walkthrough video.
+- Authentication demonstrated on localhost and production, with the checklist in [authentication.md](authentication.md) actually executed.
 - Devpost submission that credits third-party components and does not claim results the repo cannot reproduce.
 
 ## Working rules for every milestone

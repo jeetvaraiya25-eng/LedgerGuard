@@ -2,7 +2,7 @@
 
 LedgerGuard is a solo project by Jeet Varaiya for the [Zyrelyx Global AI Hackathon 2026](https://zyrelyx-global-ai-hackathon.devpost.com/). It is the foundation of an autonomous multi-agent platform for reconciling bank statements, accounting ledgers, and invoices.
 
-The repository currently contains the project layout, design notes, and environment placeholders. No reconciliation engine, API, user interface, database, or model integration is implemented yet.
+The repository contains the project layout, design notes, and a FastAPI backend with a health check. No reconciliation engine, authentication flow, user interface, database, or model integration is implemented yet.
 
 ## The problem
 
@@ -43,9 +43,9 @@ The planned runtime is a set of narrow components coordinated by a custom Python
 | Orchestrator | Move each reconciliation through named states, including failure and recovery | `backend/app/orchestrator/` |
 | Workers | Run longer matching, investigation, and evaluation jobs outside the request cycle | `backend/app/workers/` |
 | Tools | Give agents bounded access to records, search, and calculations | `backend/app/tools/` |
-| Security | Hold authentication, authorization, and secret-handling boundaries | `backend/app/security/` |
+| Security | Hold authentication, authorization, and secret-handling boundaries. The package exists; Supabase Auth is specified and not built. | `backend/app/security/`, [docs/authentication.md](docs/authentication.md) |
 
-The design notes in [docs/architecture.md](docs/architecture.md) describe how these pieces are intended to interact. The directories exist so that later milestones have a place to put the code. They do not contain implementations.
+The design notes in [docs/architecture.md](docs/architecture.md) describe how these pieces are intended to interact. The directories other than the API shell exist so later milestones have a place to put code. They do not contain reconciliation implementations. The authentication design is in [docs/authentication.md](docs/authentication.md) and is not running.
 
 ## Independent financial verification
 
@@ -67,19 +67,20 @@ Later evaluation is planned around labelled datasets in `eval/datasets/` and rec
 
 This repository has no datasets, no baselines, and no scores. Hackathon rules prohibit fabricated benchmarks. Numbers will be added only after a real run against data that is safe to publish.
 
-## Planned technology stack
+## Technology stack
 
 | Layer | Choice | Status |
 | --- | --- | --- |
-| Backend | Python, FastAPI | Not initialized |
+| Backend | Python 3.12, FastAPI | Health API running locally |
 | Frontend | Next.js, TypeScript, Tailwind CSS | Not initialized |
 | Database | PostgreSQL through Supabase | Not connected |
+| Identity | Supabase Auth | Specified, not implemented |
 | Primary model | Google Gemini | Not connected |
 | Orchestration | Custom Python state machine | Not implemented |
-| Tests | Pytest | Not configured |
+| Tests | Pytest | Backend suite in place |
 | Version control | Git and GitHub | In use |
 
-Dependencies are intentionally not installed in the foundation milestone.
+Backend dependencies are installed inside `backend/.venv`. That directory is not committed. SQLAlchemy, psycopg, pandas, RapidFuzz, HTTPX, and python-multipart are installed for later milestones and are not used by the current API.
 
 ## Directory structure
 
@@ -99,13 +100,16 @@ LedgerGuard/
 │   │   ├── security/
 │   │   └── workers/
 │   ├── tests/
-│   └── .env.example
+│   ├── .env.example
+│   ├── pytest.ini
+│   └── requirements.txt
 ├── frontend/
 ├── eval/
 │   ├── datasets/
 │   └── baselines/
 ├── docs/
 │   ├── architecture.md
+│   ├── authentication.md
 │   ├── roadmap.md
 │   ├── api-contract.md
 │   └── setup.md
@@ -114,51 +118,71 @@ LedgerGuard/
 └── README.md
 ```
 
-Empty directories contain a `.gitkeep` file so Git tracks them.
+Python packages contain `__init__.py`. `frontend/` and `eval/` still use `.gitkeep`. `backend/.venv` is local and gitignored.
 
 ## Current development status
 
-Implemented in this milestone:
+Implemented:
 
 - Git repository on `main`, published to GitHub.
 - Directory layout for the backend, frontend, evaluation sets, and docs.
-- Project overview and development rules in `AGENTS.md`.
-- Design notes, a roadmap, and labelled placeholders for the API and local setup.
-- `.gitignore` coverage for environments, build outputs, secrets, and private financial files.
-- Placeholder environment variable names in `backend/.env.example`.
+- Project rules in `AGENTS.md`, including the permanent Supabase Auth requirements.
+- FastAPI application `LedgerGuard API` 0.1.0.
+- `GET /health`, Swagger UI at `/docs`, and OpenAPI at `/openapi.json`.
+- Environment configuration, structured logging, and JSON error responses.
+- Pytest suite that does not call external services.
+- macOS setup steps in [docs/setup.md](docs/setup.md).
 
 Not implemented:
 
-- FastAPI application and HTTP endpoints.
+- Supabase Auth, email verification, password recovery, Google OAuth, and GitHub OAuth.
+- Protected routes, profiles, and per-user data isolation. The design is in [docs/authentication.md](docs/authentication.md).
 - Next.js application.
-- Dependency installation.
-- Supabase or any other database connection.
+- Supabase database connection, tables, and Row Level Security.
 - Gemini client, prompts, and agents.
 - Deterministic matching, integrity checks, and the state machine.
 - Human-review interface.
 - Chaos tests and the evaluation harness.
 - Deployment, demo video, and Devpost submission.
 
-The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). The next milestone starts only when the owner explicitly asks for it.
+The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication is the next product milestone and starts only when the owner explicitly asks for it.
+
+## Backend quick start
+
+The full macOS steps are in [docs/setup.md](docs/setup.md). From a clean checkout:
+
+```bash
+cd backend
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Health: http://127.0.0.1:8000/health  
+Swagger: http://127.0.0.1:8000/docs  
+Tests: `pytest` from `backend/` with the virtual environment activated.
 
 ## Documentation
 
-- [Architecture](docs/architecture.md) — planned system design.
+- [Architecture](docs/architecture.md) — running API shell and the remaining design.
+- [Authentication](docs/authentication.md) — planned Supabase Auth design. Not implemented.
 - [Roadmap](docs/roadmap.md) — milestone sequence and status.
-- [API contract](docs/api-contract.md) — placeholder. No API is implemented.
-- [Setup](docs/setup.md) — placeholder. The apps are not installable yet.
-- [AGENTS.md](AGENTS.md) — ownership, Git, security, and hackathon rules for contributors and coding agents.
+- [API contract](docs/api-contract.md) — implemented health contract and planned routes.
+- [Setup](docs/setup.md) — backend virtual environment, startup, and tests.
+- [AGENTS.md](AGENTS.md) — ownership, Git, security, authentication, and hackathon rules.
 
 ## Hackathon disclosure
 
 - Owner and sole participant: Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)).
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
-- This foundation was prepared with AI coding assistance in Cursor. No AI tool is a Git author or co-author.
-- No pre-existing application code, starter template, or third-party library has been added. The planned stack will be credited here when it is introduced.
-- No benchmarks, test results, or demo claims are made.
+- AI coding assistance in Cursor was used for the foundation and the backend skeleton. No AI tool is a Git author or co-author.
+- Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, and Pytest 9.2.0.
+- No pre-existing application code or starter template was imported.
+- No benchmarks or reconciliation results are claimed. Test results belong in the development report for the commit that ran them, not as product metrics.
 - Jeet Varaiya retains ownership of the project. A license file has not been added yet.
 
 ## Security note
 
-`backend/.env.example` lists names only: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_KEY`, `GEMINI_API_KEY`, and `CORS_ORIGINS`. Do not commit filled-in environment files, API keys, or real financial documents.
+`backend/.env.example` keeps credential values empty. Safe defaults are set for `APP_NAME`, `APP_VERSION`, `APP_ENV`, `LOG_LEVEL`, `CORS_ORIGINS`, and `FRONTEND_URL`. `SUPABASE_PUBLISHABLE_KEY` is the future client-safe key. `SUPABASE_KEY` is a legacy placeholder and must not hold a privileged secret. Do not commit filled-in environment files, API keys, or real financial documents.
