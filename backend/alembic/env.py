@@ -1,5 +1,6 @@
 """Alembic environment. Credentials come from application settings."""
 
+import logging
 import sys
 from logging.config import fileConfig
 from pathlib import Path
@@ -19,6 +20,9 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
+for _logger_name in ("sqlalchemy", "sqlalchemy.engine", "sqlalchemy.pool", "sqlalchemy.dialects"):
+    logging.getLogger(_logger_name).setLevel(logging.WARNING)
+
 target_metadata = Base.metadata
 
 
@@ -30,7 +34,7 @@ def run_migrations_offline() -> None:
         raise RuntimeError("DATABASE_URL is not configured.")
     url = sqlalchemy_database_url(settings.database_url.get_secret_value())
     context.configure(
-        url=url.render_as_string(hide_password=False),
+        url=url.render_as_string(hide_password=True),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},

@@ -55,6 +55,7 @@ class Settings(BaseSettings):
         env_file=str(ENV_FILE) if ENV_FILE.is_file() else None,
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
     )
 
     app_name: str = DEFAULT_APP_NAME
@@ -134,6 +135,13 @@ class Settings(BaseSettings):
     @staticmethod
     def is_configured(value: SecretStr | None) -> bool:
         return value is not None and bool(value.get_secret_value().strip())
+
+    def model_dump(self, *args: object, **kwargs: object) -> dict[str, object]:
+        data = super().model_dump(*args, **kwargs)
+        for field_name in ("database_url", "supabase_publishable_key", "supabase_key", "gemini_api_key"):
+            if data.get(field_name):
+                data[field_name] = "[REDACTED]"
+        return data
 
 
 @lru_cache

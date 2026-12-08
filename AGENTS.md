@@ -47,6 +47,16 @@ Authorship rules:
 - Do not expose secret values through API responses, exception messages, or logs.
 - OAuth client secrets belong in Supabase and the provider dashboards, not in Git.
 
+Credential handling is permanent:
+
+- Never print, echo, or log `DATABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_KEY`, `GEMINI_API_KEY`, passwords, or the process environment. Do not run `env`, `printenv`, or `echo` on those variables.
+- Database and provider failures are reported by exception type and, for PostgreSQL, SQLSTATE only. Do not print `str(exception)`, tracebacks, or local variables from a connection attempt.
+- A diagnostic script must print booleans, status codes, and non-secret names. Before printing, reject the report if it contains a loaded secret.
+- SQLAlchemy engine logging stays off. The engine, pool, dialect, and psycopg loggers stay at WARNING even when the application log level is DEBUG. Bound parameters are hidden.
+- Do not store a live URL string in Alembic config, logs, cache keys, or exception arguments. Offline Alembic output hides the password.
+- Settings dumps and validation errors must not include secret inputs. Read a secret only through its `SecretStr` accessor, and do not place that value in a message.
+- Do not overwrite `backend/.env`. Do not add its values to tests, docs, or commits. Tests use fake credentials only.
+
 ## Hackathon disclosure
 
 Follow the official Zyrelyx Global AI Hackathon rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules

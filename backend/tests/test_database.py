@@ -185,3 +185,67 @@ def test_migration_declares_rls_and_does_not_change_auth_tables() -> None:
     assert "alter table auth.users" not in lowered
     assert "truncate table" not in lowered
     assert "password" not in lowered
+
+
+FAKE_PASSWORD = "fake-password-value"
+FAKE_URL = f"postgresql://ledger:{FAKE_PASSWORD}@db.internal:5432/ledgerguard"
+
+
+def test_invalid_url_exception_hides_fake_password() -> None:
+    import traceback
+
+    with pytest.raises(Exception) as caught:
+        sqlalchemy_database_url(f"postgresql://ledger:{FAKE_PASSWORD}@db.internal:not-a-port/ledgerguard")
+    rendered = f"{caught.value!s} {caught.value!r}\n{''.join(traceback.format_exception(caught.value))}"
+    assert FAKE_PASSWORD not in rendered
+    assert "DATABASE_URL" in str(caught.value)
+
+
+def test_engine_cache_and_repr_hide_fake_password() -> None:
+    from app.database.connection import _engines
+
+    settings = Settings(_env_file=None, database_url=FAKE_URL)
+    try:
+        engine = create_db_engine(settings)
+        assert _engines
+        assert all(FAKE_PASSWORD not in key for key in _engines)
+        assert FAKE_PASSWORD not in repr(engine)
+    finally:
+        from app.database.connection import dispose_engines
+
+        dispose_engines()
+
+
+def test_database_unavailable_repr_is_fixed() -> None:
+    error = DatabaseUnavailable()
+    assert str(error) == "Database is unavailable."
+    assert repr(error) == "DatabaseUnavailable()"
+    assert FAKE_PASSWORD not in f"{error!s} {error!r}"
+
+
+def test_driver_failure_becomes_sanitized_session_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    from sqlalchemy.exc import OperationalError
+
+    class BrokenSession:
+        def commit(self) -> None:
+            raise OperationalError("SELECT 1", {}, RuntimeError(FAKE_URL))
+
+        def rollback(self) -> None:
+            return None
+
+        def close(self) -> None:
+            return None
+
+    monkeypatch.setattr("app.database.connection.Session", lambda engine: BrokenSession())
+    monkeypatch.setattr("app.database.connection.create_db_engine", lambda settings: object())
+    generator = get_db_session(Settings(_env_file=None, database_url=FAKE_URL))
+    next(generator)
+    with pytest.raises(DatabaseUnavailable) as caught:
+        next(generator)
+    assert FAKE_PASSWORD not in f"{caught.value!s} {caught.value!r}"
+
+
+def test_alembic_env_does_not_render_a_live_password() -> None:
+    source = (Path(__file__).resolve().parents[1] / "alembic" / "env.py").read_text()
+    assert "hide_password=False" not in source
+    assert "set_main_option" not in source

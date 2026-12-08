@@ -58,7 +58,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 - Swagger UI: http://127.0.0.1:8000/docs
 - OpenAPI schema: http://127.0.0.1:8000/openapi.json
 
-The health response does not mean a database, authentication provider, or model is available.
+The health response does not mean a database, authentication provider, or model is available. On the saved local configuration, `GET /health` returned HTTP 200 and `GET /health/ready` returned HTTP 200 with `{"status":"ready","database":"connected"}`. That check does not mean authentication is implemented.
 
 ## Database
 
@@ -81,6 +81,10 @@ alembic downgrade -1
 
 `GET /health` stays available without `DATABASE_URL`. `GET /health/ready` returns 200 only after `SELECT 1` succeeds.
 
+Do not print `DATABASE_URL` or any key while checking a connection. Report the exception type and SQLSTATE, not the exception text. The application redacts URL passwords, bearer tokens, and Supabase key strings before they reach a log line.
+
+A live check of the saved configuration connected to the LedgerGuard session pooler, ran `SELECT 1`, confirmed client TLS, and found Alembic revision `0001_profiles_workspaces` with the profile and workspace policies still in place. A separate `GET` to the Auth health endpoint returned HTTP 200 from GoTrue. That probe is not login, signup, or session handling.
+
 ## Tests
 
 From `backend/` with the virtual environment activated:
@@ -89,7 +93,7 @@ From `backend/` with the virtual environment activated:
 pytest
 ```
 
-The suite does not need network access, Supabase, or real credentials.
+The suite does not need network access, Supabase, or real credentials. Credential tests use fake passwords and fake keys. Live Supabase checks are separate and must not print secrets.
 
 ## Frontend
 
@@ -108,4 +112,4 @@ Use synthetic records for development, demos, and evaluation. Do not place real 
 
 ## Later milestones
 
-Authentication setup, database migrations, and Gemini calls are described as plans in [authentication.md](authentication.md) and [roadmap.md](roadmap.md). They are not part of the commands above.
+Authentication setup and Gemini calls are described as plans in [authentication.md](authentication.md) and [roadmap.md](roadmap.md). They are not part of the commands above. The profile and workspace migration is already applied.

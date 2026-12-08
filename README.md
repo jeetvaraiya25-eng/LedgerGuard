@@ -135,7 +135,8 @@ Implemented:
 - Pytest suite. Ordinary tests do not call external services. The hosted migration was applied separately.
 - macOS setup steps in [docs/setup.md](docs/setup.md).
 - `user_profiles` and `workspaces` tables, Alembic revision `0001_profiles_workspaces`, and Row Level Security policies.
-- `GET /health/ready`, which checks `SELECT 1` and does not report authentication or Gemini.
+- `GET /health/ready`, which checks `SELECT 1` and does not report authentication or Gemini. With the saved local database URL, the live endpoint returned HTTP 200.
+- Credential redaction for logs, settings errors, and database failures. Automated tests use fake secrets.
 
 Not implemented:
 

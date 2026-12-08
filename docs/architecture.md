@@ -131,9 +131,9 @@ Workers in `backend/app/workers/` are the planned place for asynchronous executi
 
 **Status: profile and workspace schema only.** Connection code is in `backend/app/database/`. Migrations are in `backend/alembic/`.
 
-The API uses SQLAlchemy 2 and psycopg 3. `DATABASE_URL` is read from settings, normalized to `postgresql+psycopg`, and required to use TLS (`sslmode=require` or stronger). The engine is created on first use, with `pool_pre_ping`, a 10 second connect timeout, and a small pool for the Supabase free tier. Sessions commit on success, roll back on failure, and always close. Startup does not connect and does not create tables.
+The API uses SQLAlchemy 2 and psycopg 3. `DATABASE_URL` is read from settings, normalized to `postgresql+psycopg`, and required to use TLS (`sslmode=require` or stronger). The engine is created on first use, with `pool_pre_ping`, hidden SQL parameters, a 10 second connect timeout, and a small pool for the Supabase free tier. Pool identity is a hash, so a URL string is not kept as a cache key. Engine, pool, dialect, and psycopg loggers stay at WARNING. Sessions commit on success, roll back on failure, and always close. A driver failure becomes `DatabaseUnavailable`, whose text is fixed and does not include the URL. Startup does not connect and does not create tables.
 
-`GET /health` does not touch the database. `GET /health/ready` runs `SELECT 1`. A missing or unreachable database returns HTTP 503 without connection details.
+`GET /health` does not touch the database. `GET /health/ready` runs `SELECT 1`. A missing or unreachable database returns HTTP 503 without connection details. With the saved local configuration, the live process returned HTTP 200 and `{"status":"ready","database":"connected"}`. The client connection to the session pooler used TLS. `pg_stat_ssl` on the Postgres backend can still be false because the pooler terminates TLS.
 
 Applied tables:
 
@@ -150,7 +150,7 @@ The session-pooler login in `DATABASE_URL` is the privileged `postgres` role. Th
 
 Home: `backend/app/security/`. The package exists and does not yet verify tokens.
 
-Secrets come from the environment, never from source. Names and safe defaults are listed in `backend/.env.example`. The running API does not return those values. Financial records are sensitive even in a hackathon prototype, and synthetic data should be the default for demos.
+Secrets come from the environment, never from source. Names and safe defaults are listed in `backend/.env.example`. The running API does not return those values. Settings validation errors and `model_dump()` hide secret fields. Log records pass through redaction before they are formatted. Financial records are sensitive even in a hackathon prototype, and synthetic data should be the default for demos.
 
 ### Authentication
 

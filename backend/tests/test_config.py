@@ -99,3 +99,47 @@ def test_log_redaction_removes_tokens_passwords_and_url_secrets() -> None:
     assert "hunter2" not in redacted
     assert "db-secret-value" not in redacted
     assert "[REDACTED]" in redacted
+
+
+def test_exception_and_dump_hide_fake_credentials(caplog: pytest.LogCaptureFixture) -> None:
+    from pydantic import ValidationError
+
+    fake_password = "fake-password-value"
+    fake_key = "sb_publishable_fakekeyvalue"
+    settings = Settings(
+        _env_file=None,
+        database_url=f"postgresql://ledger:{fake_password}@db.internal/ledgerguard?password={fake_password}",
+        supabase_publishable_key=fake_key,
+        gemini_api_key="gemini-fake-value",
+    )
+    rendered = f"{settings!r} {settings.model_dump()}"
+    assert fake_password not in rendered
+    assert fake_key not in rendered
+    assert "gemini-fake-value" not in rendered
+    assert settings.model_dump()["database_url"] == "[REDACTED]"
+
+    with pytest.raises(ValidationError) as caught:
+        Settings(
+            _env_file=None,
+            log_level="NOPE",
+            database_url=f"postgresql://ledger:{fake_password}@db.internal/ledgerguard",
+            supabase_publishable_key=fake_key,
+        )
+    assert fake_password not in str(caught.value)
+    assert fake_key not in str(caught.value)
+
+    configure_logging("DEBUG")
+    assert logging.getLogger("sqlalchemy.engine").level == logging.WARNING
+    assert logging.getLogger("sqlalchemy.pool").level == logging.WARNING
+    logger = logging.getLogger("ledgerguard.test.credentials")
+    with caplog.at_level(logging.DEBUG):
+        try:
+            raise RuntimeError(
+                "failed "
+                f"postgresql://ledger:{fake_password}@db.internal/ledgerguard "
+                f"apikey={fake_key}"
+            )
+        except RuntimeError:
+            logger.exception("database connection failed")
+    assert fake_password not in caplog.text
+    assert fake_key not in caplog.text

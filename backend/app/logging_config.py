@@ -14,6 +14,10 @@ _ASSIGNMENT = re.compile(
     r")(\s*[:=]\s*)(\S+)"
 )
 _URL_USERINFO = re.compile(r"\b([a-z][a-z0-9+.-]*://[^/\s:@]+:)([^@\s/]+)@")
+_QUERY_SECRET = re.compile(
+    r"(?i)([?&](?:password|passwd|api_key|apikey|access_token|refresh_token|token)=)[^&\s]+"
+)
+_SUPABASE_TOKEN = re.compile(r"\b(?:sb_publishable|sb_secret|sbp)_[A-Za-z0-9_\-]+")
 
 _configured = False
 
@@ -23,6 +27,8 @@ def redact(text: str) -> str:
     redacted = _BEARER.sub("Bearer [REDACTED]", text)
     redacted = _ASSIGNMENT.sub(lambda match: f"{match.group(1)}{match.group(2)}[REDACTED]", redacted)
     redacted = _URL_USERINFO.sub(r"\1[REDACTED]@", redacted)
+    redacted = _QUERY_SECRET.sub(r"\1[REDACTED]", redacted)
+    redacted = _SUPABASE_TOKEN.sub("[REDACTED]", redacted)
     return redacted
 
 
@@ -89,3 +95,12 @@ def configure_logging(level: str) -> None:
         server_logger = logging.getLogger(name)
         server_logger.handlers.clear()
         server_logger.propagate = True
+    for name in (
+        "sqlalchemy",
+        "sqlalchemy.engine",
+        "sqlalchemy.pool",
+        "sqlalchemy.orm",
+        "sqlalchemy.dialects",
+        "psycopg",
+    ):
+        logging.getLogger(name).setLevel(logging.WARNING)

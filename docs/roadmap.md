@@ -43,7 +43,7 @@ Dates below are sequencing, not delivery commitments. The hackathon submission w
 - `GET /health/ready`.
 - No profile or workspace HTTP routes, no financial tables, and no authentication tests.
 
-The hosted migration was applied to the configured LedgerGuard Supabase database. The `postgres` pooler role bypasses Row Level Security. Backend ownership checks are still absent.
+The hosted migration was applied to the configured LedgerGuard Supabase database. A later check, using the saved `DATABASE_URL` with no temporary override, connected over client TLS, `SELECT 1` returned 1, and Alembic stayed at `0001_profiles_workspaces`. The same tables, forced RLS policies, and `authenticated` grants were still present. `GET /health/ready` on the running API returned HTTP 200. A GoTrue health request returned HTTP 200. Email signup, OAuth, recovery, sessions, and protected routes are still not implemented. The `postgres` pooler role bypasses Row Level Security. Backend ownership checks are still absent.
 
 ## Milestone 2 — Authentication
 

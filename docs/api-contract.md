@@ -68,7 +68,7 @@ Response `503 application/json` when the database URL is missing, rejected, or u
 }
 ```
 
-The 503 body does not include the URL, host, password, or driver error.
+The 503 body does not include the URL, host, password, or driver error. Against the saved LedgerGuard database configuration, this route returned HTTP 200 and `{"status":"ready","database":"connected"}`.
 
 ### Documentation
 

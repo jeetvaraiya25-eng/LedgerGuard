@@ -5,7 +5,16 @@ from urllib.parse import parse_qsl, unquote
 from sqlalchemy.engine import URL
 
 class DatabaseURLError(ValueError):
-    """The configured database URL cannot be used safely."""
+    """The configured database URL cannot be used safely.
+
+    The message is a fixed explanation. It never includes the URL, user, or password.
+    """
+
+    def __init__(self, message: str = "DATABASE_URL is invalid.") -> None:
+        super().__init__(message)
+
+    def __repr__(self) -> str:
+        return f"DatabaseURLError({self.args[0]!r})" if self.args else "DatabaseURLError()"
 
 
 _POSTGRES_SCHEMES = {"postgresql", "postgres", "postgresql+psycopg", "postgres+psycopg"}
@@ -50,15 +59,18 @@ def sqlalchemy_database_url(raw_url: str) -> URL:
             raise DatabaseURLError("DATABASE_URL uses an unknown sslmode.")
         params["sslmode"] = "require"
 
-    return URL.create(
-        drivername="postgresql+psycopg",
-        username=unquote(username),
-        password=unquote(password),
-        host=host,
-        port=port,
-        database=database,
-        query=params,
-    )
+    try:
+        return URL.create(
+            drivername="postgresql+psycopg",
+            username=unquote(username),
+            password=unquote(password),
+            host=host,
+            port=port,
+            database=database,
+            query=params,
+        )
+    except Exception:
+        raise DatabaseURLError("DATABASE_URL could not be normalized.") from None
 
 
 def _split_host_port(hostport: str) -> tuple[str, int]:
@@ -84,8 +96,8 @@ def _split_host_port(hostport: str) -> tuple[str, int]:
 def _port(value: str) -> int:
     try:
         port = int(value)
-    except ValueError as exc:
-        raise DatabaseURLError("DATABASE_URL has an invalid port.") from exc
+    except ValueError:
+        raise DatabaseURLError("DATABASE_URL has an invalid port.") from None
     if port < 1 or port > 65535:
         raise DatabaseURLError("DATABASE_URL has an invalid port.")
     return port
