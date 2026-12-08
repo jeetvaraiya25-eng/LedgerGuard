@@ -2,7 +2,7 @@
 
 **Status: planned. Not implemented.**
 
-This document records the permanent authentication design for LedgerGuard. The current backend does not register users, log anyone in, verify tokens, send email, or protect financial data. No Google or GitHub OAuth application has been created. No Supabase project is connected.
+This document records the permanent authentication design for LedgerGuard. The current backend does not register users, log anyone in, verify tokens, send email, or protect financial data. No Google or GitHub OAuth application has been created. The Supabase Postgres database has profile and workspace tables. Authentication itself is not connected.
 
 Authentication is a later milestone. It has to work end to end on localhost and on the deployed production site before the hackathon submission. Buttons that do not complete a real sign-in flow are not acceptable.
 
@@ -187,6 +187,8 @@ None of these checks have been run. They are required before submission, on loca
 - Confirm one user cannot read or modify another user's financial records.
 - Confirm logs and responses do not contain passwords, tokens, or provider secrets.
 
-## What this phase implemented
+## What exists today
 
-Configuration names exist so later work has a place to put them: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_KEY`, and `FRONTEND_URL`. They are optional. The running API does not call Supabase.
+`user_profiles.id` is reserved for the Supabase Auth user id and references `auth.users`. The table does not store passwords or session tokens. `workspaces.owner_id` references that profile. Row Level Security lets `authenticated` reach only its own rows. There is no HTTP route for either table.
+
+The database role used by `DATABASE_URL` bypasses Row Level Security. Backend ownership checks are still required and are not implemented. Google OAuth, GitHub OAuth, email verification, password recovery, sessions, and protected routes remain unbuilt and untested. `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_KEY`, and `FRONTEND_URL` are configuration names. The API does not call Supabase Auth.

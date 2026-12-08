@@ -32,6 +32,19 @@ Dates below are sequencing, not delivery commitments. The hackathon submission w
 - The process starts without database, Supabase, or Gemini credentials.
 - Authentication is documented in [authentication.md](authentication.md) and is not implemented.
 
+## Database foundation
+
+**Status: complete.** This work landed before the authentication flows. It does not replace that milestone.
+
+- SQLAlchemy and psycopg connection handling, with TLS required and no connection at import time.
+- Alembic revision `0001_profiles_workspaces`.
+- `user_profiles` and private `workspaces`, with foreign keys, checks, and indexes.
+- Row Level Security policies for the `authenticated` role.
+- `GET /health/ready`.
+- No profile or workspace HTTP routes, no financial tables, and no authentication tests.
+
+The hosted migration was applied to the configured LedgerGuard Supabase database. The `postgres` pooler role bypasses Row Level Security. Backend ownership checks are still absent.
+
 ## Milestone 2 — Authentication
 
 **Status: not started. Blocked on owner.**
@@ -57,7 +70,7 @@ Exit criteria include real end-to-end authentication tests on localhost and on t
 **Status: not started. Blocked on owner.**
 
 - Schema for source documents and canonical financial records, owned by the authenticated user.
-- PostgreSQL access through Supabase, with migrations and Row Level Security.
+- Financial record storage on the existing Supabase database. Profile and workspace tables already exist.
 - Idempotent intake for synthetic files.
 - Tests that use synthetic rows only.
 

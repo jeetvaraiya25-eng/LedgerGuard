@@ -8,7 +8,7 @@ LedgerGuard is an autonomous multi-agent financial reconciliation platform for t
 
 The product goal is a reviewable reconciliation workflow: source documents go in, proposed matches and exceptions come out, and a person accepts anything that deterministic rules and integrity checks cannot settle on their own. The system is a solo project owned by Jeet Varaiya.
 
-The repository contains the project foundation and a FastAPI backend that serves a health check. Authentication, agents, the frontend, database connectivity, and evaluation runs are later milestones. Do not describe planned work as implemented. Do not invent performance metrics, test results, or completed functionality. Authentication is not functional until it is implemented, configured, and tested on localhost and production.
+The repository contains the project foundation, a FastAPI backend, and the profile and workspace database schema. Authentication, agents, the frontend, financial storage, and evaluation runs are later milestones. Do not describe planned work as implemented. Do not invent performance metrics, test results, or completed functionality. Authentication is not functional until it is implemented, configured, and tested on localhost and production.
 
 ## Ownership
 
@@ -62,7 +62,7 @@ Follow the official Zyrelyx Global AI Hackathon rules: https://zyrelyx-global-ai
 
 - Backend: Python 3.12, FastAPI. The health API and Pytest suite are in place. Reconciliation is not.
 - Frontend: Next.js, TypeScript, Tailwind CSS. Not initialized.
-- Database: PostgreSQL through Supabase. Not connected.
+- Database: PostgreSQL through Supabase. Profile and workspace tables are migrated. Financial tables are not. The pooler role bypasses Row Level Security.
 - Identity: Supabase Auth. Planned and not implemented. See the authentication requirements below.
 - Primary AI provider: Google Gemini. Not integrated.
 - Orchestration: a custom Python state machine. Not implemented.
@@ -104,4 +104,4 @@ Do not implement protected financial-data endpoints before this authentication m
 
 ## Current milestone
 
-The backend skeleton is in place: FastAPI, configuration, logging, the health check, and Pytest. Authentication is specified and not built. Further product work waits for an explicit instruction from the owner.
+The backend skeleton and the profile/workspace database migration are in place. Authentication is specified and not built. Further product work waits for an explicit instruction from the owner.

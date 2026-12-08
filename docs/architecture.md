@@ -1,6 +1,6 @@
 # LedgerGuard architecture
 
-**Status: partial.** The FastAPI process, health check, configuration, logging, and error handling exist. Authentication, the data model, agents, matching, and the orchestrator are still design. Directory names without an implementation note below are reserved locations.
+**Status: partial.** The FastAPI process, health checks, configuration, logging, error handling, and the profile/workspace database exist. Authentication, financial records, agents, matching, and the orchestrator are still design. Directory names without an implementation note below are reserved locations.
 
 ## Purpose
 
@@ -127,6 +127,25 @@ Transitions should be idempotent. A retry of a completed match should not create
 
 Workers in `backend/app/workers/` are the planned place for asynchronous execution of matching, investigation, and evaluation. They are not required for the foundation.
 
+### Database
+
+**Status: profile and workspace schema only.** Connection code is in `backend/app/database/`. Migrations are in `backend/alembic/`.
+
+The API uses SQLAlchemy 2 and psycopg 3. `DATABASE_URL` is read from settings, normalized to `postgresql+psycopg`, and required to use TLS (`sslmode=require` or stronger). The engine is created on first use, with `pool_pre_ping`, a 10 second connect timeout, and a small pool for the Supabase free tier. Sessions commit on success, roll back on failure, and always close. Startup does not connect and does not create tables.
+
+`GET /health` does not touch the database. `GET /health/ready` runs `SELECT 1`. A missing or unreachable database returns HTTP 503 without connection details.
+
+Applied tables:
+
+| Table | Purpose | Delete behavior |
+| --- | --- | --- |
+| `user_profiles` | One row per Supabase Auth user. No password or token columns. `id` references `auth.users.id`. | Deleting the auth user deletes the profile. |
+| `workspaces` | Private workspace owned by one profile. | Deleting the profile deletes its workspaces. |
+
+The migration does not create or alter `auth.users`. Row Level Security is enabled and forced on both application tables. Policies allow the `authenticated` role to read and change only rows whose id or `owner_id` equals `auth.uid()`. `anon` has no privileges. `authenticated` does not receive `TRUNCATE`.
+
+The session-pooler login in `DATABASE_URL` is the privileged `postgres` role. That role bypasses Row Level Security. SQLAlchemy queries are therefore not protected by the policies alone. Before any protected financial endpoint exists, the backend must enforce ownership from the verified token subject, and the runtime connection should move to a role that does not bypass Row Level Security. That role and those checks are not implemented. No profile or workspace HTTP routes exist yet.
+
 ### Security boundary
 
 Home: `backend/app/security/`. The package exists and does not yet verify tokens.
@@ -139,7 +158,7 @@ Secrets come from the environment, never from source. Names and safe defaults ar
 
 Supabase Auth is the identity provider. LedgerGuard will not store passwords itself. The future frontend uses the publishable key. The API verifies Supabase access tokens for signature, issuer, audience, and expiration, then authorizes with the token subject. Client-supplied user ids are not authorization.
 
-PostgreSQL Row Level Security is planned on user-owned financial tables. The backend also checks ownership. If a later path uses a privileged database role that bypasses Row Level Security, that path still enforces the same ownership rules.
+Row Level Security is enabled on `user_profiles` and `workspaces`. Financial tables do not exist yet. The current database login bypasses those policies, and the backend does not yet perform its own ownership checks. Those checks are required before protected data routes exist.
 
 Required flows, all still unbuilt, include email and password registration and login, Google and GitHub OAuth on localhost and production, email verification and resend, forgot password, recovery, secure reset, change password, persistent sessions, refresh, logout, protected routes, and profile management. Expired sessions, invalid recovery links, cancelled OAuth, and provider errors must be handled explicitly. Each user's financial data stays isolated.
 
@@ -161,7 +180,7 @@ The chaos suite should inject faults and assert state, not merely assert that an
 - Integrity failure after both agents accept a link.
 - Worker interruption after matching and before verification, followed by recovery from the last state.
 
-Pytest is configured and covers the health API, configuration, and CORS. Chaos tests are not written. The current suite does not call a database, Supabase, or Gemini.
+Pytest covers the health API, configuration, CORS, database URL handling, readiness, and schema validation. Those tests do not open a hosted database. Chaos tests are not written. The suite does not call Gemini.
 
 ### Evaluation
 
@@ -172,17 +191,19 @@ A ground-truth case should contain synthetic source records and the expected dis
 ## What is implemented
 
 - FastAPI application in `backend/app/main.py`, version 0.1.0.
-- `GET /health`, Swagger UI at `/docs`, and the OpenAPI schema at `/openapi.json`.
+- `GET /health`, `GET /health/ready`, Swagger UI at `/docs`, and the OpenAPI schema at `/openapi.json`.
 - Environment configuration, JSON logs, and JSON error responses.
+- Alembic migration `0001_profiles_workspaces` for `user_profiles` and `workspaces`, including Row Level Security.
 - Backend Pytest suite.
 
-The health check reports process liveness only. It does not claim that authentication, the database, or Gemini is available.
+`GET /health` reports process liveness only. `GET /health/ready` reports database connectivity only. Neither route claims that authentication or Gemini is available.
 
 ## What is intentionally absent
 
 - Authentication endpoints, Supabase Auth calls, and OAuth applications.
 - A Next.js app and protected frontend routes.
-- Supabase clients, SQL migrations, Row Level Security, and live credentials.
+- Profile and workspace HTTP routes.
+- Financial tables, a least-privilege runtime database role, and backend ownership checks.
 - A Gemini client and prompts.
 - Agent, matcher, verifier, integrity, and orchestrator code.
 - Sample customer data.

@@ -1,6 +1,6 @@
 # API contract
 
-**Status: partial.** `GET /health`, `/docs`, and `/openapi.json` are implemented. Authentication and reconciliation routes are not.
+**Status: partial.** `GET /health`, `GET /health/ready`, `/docs`, and `/openapi.json` are implemented. Authentication and reconciliation routes are not.
 
 The local base URL, when the API is started with the documented command, is `http://127.0.0.1:8000`.
 
@@ -14,7 +14,7 @@ The process reads the variables in `backend/.env.example`. Database, Supabase, a
 | `APP_VERSION` | OpenAPI and health version. Default `0.1.0`. | No |
 | `APP_ENV` | Environment name. Default `development`. | No |
 | `LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL`. Default `INFO`. | No |
-| `DATABASE_URL` | Future PostgreSQL connection string. | No |
+| `DATABASE_URL` | PostgreSQL URL for readiness and migrations. Liveness does not need it. | No |
 | `SUPABASE_URL` | Future Supabase project URL. | No |
 | `SUPABASE_PUBLISHABLE_KEY` | Future client-safe Supabase key. | No |
 | `SUPABASE_KEY` | Legacy placeholder. Do not put a privileged secret here. | No |
@@ -43,6 +43,32 @@ Response `200 application/json`:
 ```
 
 `version` follows `APP_VERSION`. The default is `0.1.0`. The body does not include configuration or secrets.
+
+### Readiness
+
+`GET /health/ready`
+
+Runs `SELECT 1`. It does not check Supabase Auth or Gemini.
+
+Response `200 application/json` when the database accepts the query:
+
+```json
+{
+  "status": "ready",
+  "database": "connected"
+}
+```
+
+Response `503 application/json` when the database URL is missing, rejected, or unreachable:
+
+```json
+{
+  "status": "unavailable",
+  "database": "disconnected"
+}
+```
+
+The 503 body does not include the URL, host, password, or driver error.
 
 ### Documentation
 

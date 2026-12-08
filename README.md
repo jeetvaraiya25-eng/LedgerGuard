@@ -73,14 +73,14 @@ This repository has no datasets, no baselines, and no scores. Hackathon rules pr
 | --- | --- | --- |
 | Backend | Python 3.12, FastAPI | Health API running locally |
 | Frontend | Next.js, TypeScript, Tailwind CSS | Not initialized |
-| Database | PostgreSQL through Supabase | Not connected |
+| Database | PostgreSQL through Supabase | Profile and workspace tables migrated |
 | Identity | Supabase Auth | Specified, not implemented |
 | Primary model | Google Gemini | Not connected |
 | Orchestration | Custom Python state machine | Not implemented |
 | Tests | Pytest | Backend suite in place |
 | Version control | Git and GitHub | In use |
 
-Backend dependencies are installed inside `backend/.venv`. That directory is not committed. SQLAlchemy, psycopg, pandas, RapidFuzz, HTTPX, and python-multipart are installed for later milestones and are not used by the current API.
+Backend dependencies are installed inside `backend/.venv`. That directory is not committed. SQLAlchemy, psycopg, and Alembic are used by the database foundation. pandas, RapidFuzz, HTTPX, and python-multipart are installed for later milestones and are not used by the current API.
 
 ## Directory structure
 
@@ -99,8 +99,10 @@ LedgerGuard/
 │   │   ├── tools/
 │   │   ├── security/
 │   │   └── workers/
+│   ├── alembic/
 │   ├── tests/
 │   ├── .env.example
+│   ├── alembic.ini
 │   ├── pytest.ini
 │   └── requirements.txt
 ├── frontend/
@@ -130,15 +132,17 @@ Implemented:
 - FastAPI application `LedgerGuard API` 0.1.0.
 - `GET /health`, Swagger UI at `/docs`, and OpenAPI at `/openapi.json`.
 - Environment configuration, structured logging, and JSON error responses.
-- Pytest suite that does not call external services.
+- Pytest suite. Ordinary tests do not call external services. The hosted migration was applied separately.
 - macOS setup steps in [docs/setup.md](docs/setup.md).
+- `user_profiles` and `workspaces` tables, Alembic revision `0001_profiles_workspaces`, and Row Level Security policies.
+- `GET /health/ready`, which checks `SELECT 1` and does not report authentication or Gemini.
 
 Not implemented:
 
 - Supabase Auth, email verification, password recovery, Google OAuth, and GitHub OAuth.
-- Protected routes, profiles, and per-user data isolation. The design is in [docs/authentication.md](docs/authentication.md).
+- Protected routes and backend enforcement of profile or workspace ownership. The design is in [docs/authentication.md](docs/authentication.md).
 - Next.js application.
-- Supabase database connection, tables, and Row Level Security.
+- Financial record tables.
 - Gemini client, prompts, and agents.
 - Deterministic matching, integrity checks, and the state machine.
 - Human-review interface.
@@ -160,8 +164,10 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Health: http://127.0.0.1:8000/health  
+Readiness: http://127.0.0.1:8000/health/ready  
 Swagger: http://127.0.0.1:8000/docs  
-Tests: `pytest` from `backend/` with the virtual environment activated.
+Tests: `pytest` from `backend/` with the virtual environment activated.  
+Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 
 ## Documentation
 
@@ -178,7 +184,7 @@ Tests: `pytest` from `backend/` with the virtual environment activated.
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
 - AI coding assistance in Cursor was used for the foundation and the backend skeleton. No AI tool is a Git author or co-author.
-- Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, and Pytest 9.2.0.
+- Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, and Pytest 9.2.0.
 - No pre-existing application code or starter template was imported.
 - No benchmarks or reconciliation results are claimed. Test results belong in the development report for the commit that ran them, not as product metrics.
 - Jeet Varaiya retains ownership of the project. A license file has not been added yet.

@@ -9,6 +9,11 @@ class HealthResponse(BaseModel):
     version: str
 
 
+class ReadinessResponse(BaseModel):
+    status: str
+    database: str
+
+
 class ErrorResponse(BaseModel):
     code: str
     message: str

@@ -14,9 +14,9 @@ logger = logging.getLogger(__name__)
 
 DESCRIPTION = (
     "LedgerGuard API is the backend for a financial reconciliation platform. "
-    "This release serves a health check, structured errors, and environment configuration. "
-    "Authentication, database access, reconciliation, and model-backed investigation "
-    "are planned and are not available yet."
+    "This release serves liveness, a database readiness check, and the profile "
+    "and workspace schema. Authentication, reconciliation, and model-backed "
+    "investigation are not available yet."
 )
 
 

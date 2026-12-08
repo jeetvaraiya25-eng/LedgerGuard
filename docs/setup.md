@@ -1,6 +1,6 @@
 # Setup
 
-**Status: backend only.** The FastAPI process can be installed and started on macOS. The Next.js app is not initialized. Supabase, Google, GitHub, and Gemini are not connected.
+**Status: backend and database schema.** The FastAPI process can be installed and started on macOS. Alembic can migrate the Supabase database. The Next.js app is not initialized. Supabase Auth, Google, GitHub, and Gemini are not connected.
 
 ## Prerequisites
 
@@ -39,7 +39,7 @@ Leave the shell in `backend/` for the commands below. That is the documented wor
 cp .env.example .env
 ```
 
-Run this from `backend/`. `.env` is gitignored. The example file already contains safe defaults for the application name, version, log level, CORS origin, and frontend URL. Leave `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_KEY`, and `GEMINI_API_KEY` empty until a later milestone needs them.
+Run this from `backend/`. `.env` is gitignored. The example file already contains safe defaults for the application name, version, log level, CORS origin, and frontend URL. Fill `DATABASE_URL` locally when you want readiness checks or migrations. Leave `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_KEY`, and `GEMINI_API_KEY` empty until those services are wired up. Never commit the filled file.
 
 `SUPABASE_KEY` is a legacy placeholder. Do not put a Supabase service-role secret in it. OAuth client secrets, when they are created, belong in the Supabase dashboard and the provider consoles, not in Git.
 
@@ -54,10 +54,32 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 - Health: http://127.0.0.1:8000/health
+- Readiness: http://127.0.0.1:8000/health/ready
 - Swagger UI: http://127.0.0.1:8000/docs
 - OpenAPI schema: http://127.0.0.1:8000/openapi.json
 
 The health response does not mean a database, authentication provider, or model is available.
+
+## Database
+
+Use the Supabase session pooler URI, normally port `5432` on `*.pooler.supabase.com`. Put it in `DATABASE_URL`. Percent-encode any reserved characters in the password (`@`, `:`, `/`, `?`, `#`, `[`, `]`). Do not keep the square brackets that the Supabase dashboard draws around the password placeholder. The application preserves the password it receives and does not remove those brackets for you.
+
+If `sslmode` is missing, `disable`, `allow`, or `prefer`, the backend uses `require`. `verify-ca` and `verify-full` stay as written. The client connection to the pooler is TLS. Supabase's pooler may open its own internal connection to Postgres; `pg_stat_ssl` on that backend session can report a different value from the client connection.
+
+The engine uses a pool of two connections, one overflow connection, `pool_pre_ping`, and a 10 second connect timeout. A request session commits when it finishes, rolls back when it fails, and always closes. Process startup does not open the database or create tables.
+
+From `backend/` with the virtual environment activated:
+
+```bash
+alembic upgrade head
+alembic current
+alembic history
+alembic downgrade -1
+```
+
+`downgrade -1` drops the LedgerGuard profile and workspace tables. It does not drop Supabase Auth tables. Do not run a downgrade against the hosted project unless you intend to remove those two tables.
+
+`GET /health` stays available without `DATABASE_URL`. `GET /health/ready` returns 200 only after `SELECT 1` succeeds.
 
 ## Tests
 
