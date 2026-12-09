@@ -58,28 +58,40 @@ export function AccountPanel() {
         setLoading(false)
         return
       }
-      const { data } = await supabase.auth.getSession()
-      const session = data.session
-      const user = session?.user
-      if (!session || !user) {
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      const user = userData.user
+      if (userError || !user) {
         router.replace("/login?next=/account")
+        return
+      }
+      const { data: sessionData } = await supabase.auth.getSession()
+      const accessToken = sessionData.session?.access_token
+      if (!accessToken) {
+        setError("Sign-in did not keep a session in this browser. Allow cookies for this site and try again.")
+        setLoading(false)
         return
       }
       setEmail(user.email ?? null)
       setConfirmed(Boolean(user.email_confirmed_at))
       setHasEmailIdentity((user.identities ?? []).some((identity) => identity.provider === "email"))
       try {
-        const profileResponse = await accountRequest("/me", session.access_token)
-        if (profileResponse.status === 404) {
-          const created = await accountRequest("/me", session.access_token, "PUT", {})
-          const profile = (await created.json()) as Profile
-          setProfileName(profile.display_name ?? "")
-        } else {
-          const profile = (await profileResponse.json()) as Profile
-          setProfileName(profile.display_name ?? "")
+        const profileResponse = await accountRequest("/me", accessToken)
+        const profileBody = profileResponse.status === 404
+          ? await (await accountRequest("/me", accessToken, "PUT", {})).json()
+          : await profileResponse.json()
+        const profile = profileBody as Profile
+        if (profile.id !== user.id) {
+          setError("The profile does not belong to the signed-in account.")
+          return
         }
-        const workspaceResponse = await accountRequest("/workspaces", session.access_token)
-        setWorkspaces((await workspaceResponse.json()) as Workspace[])
+        setProfileName(profile.display_name ?? "")
+        const workspaceResponse = await accountRequest("/workspaces", accessToken)
+        const workspaceBody = (await workspaceResponse.json()) as Workspace[]
+        if (workspaceBody.some((workspace) => workspace.owner_id !== user.id)) {
+          setError("A workspace does not belong to the signed-in account.")
+          return
+        }
+        setWorkspaces(workspaceBody)
       } catch (caught) {
         setError(caught instanceof ApiError ? caught.message : "The account could not be loaded.")
       } finally {
@@ -90,9 +102,17 @@ export function AccountPanel() {
 
   async function accessToken() {
     const supabase = createBrowserSupabase()
-    const { data } = await supabase!.auth.getSession()
-    if (!data.session) {
+    if (!supabase) {
+      return null
+    }
+    const { data: userData, error: userError } = await supabase.auth.getUser()
+    if (userError || !userData.user) {
       router.replace("/login?next=/account")
+      return null
+    }
+    const { data } = await supabase.auth.getSession()
+    if (!data.session?.access_token) {
+      setError("Sign-in did not keep a session in this browser. Allow cookies for this site and try again.")
       return null
     }
     return data.session.access_token

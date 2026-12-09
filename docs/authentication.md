@@ -1,6 +1,6 @@
 # Authentication
 
-**Status: implemented in code. One real confirmation email was delivered. A completed browser session, OAuth consent, recovery, and production are not verified.**
+**Status: implemented in code. One real confirmation email was delivered. A completed browser session is blocked: email confirmation is required, and there is no isolated mailbox. The existing account must not be used for automation. OAuth consent, recovery, and production are not verified.**
 
 This document records the permanent authentication design for LedgerGuard. The application has email and password screens, Google and GitHub start buttons, confirmation and recovery routes, cookie sessions, logout, a protected `/account` page, and backend checks of Supabase access tokens. Automated tests use locally generated keys, an in-memory store, and Playwright mocks. A mocked browser flow does not prove that Supabase, Brevo, Google, or GitHub accepted a real request.
 
