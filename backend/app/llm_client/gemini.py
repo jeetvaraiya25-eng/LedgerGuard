@@ -48,6 +48,7 @@ class GeminiProvider:
                     max_output_tokens=request.max_output_tokens or self._default_tokens,
                     response_mime_type="application/json",
                     response_schema=request.schema,
+                    thinking_config=types.ThinkingConfig(thinking_budget=0, include_thoughts=False),
                 ),
             )
         except Exception as exc:
@@ -80,10 +81,15 @@ def _classify(exc: Exception) -> ProviderError:
     if name in {"TimeoutException", "ConnectTimeout", "ReadTimeout"} or isinstance(exc, TimeoutError):
         return ProviderError("timeout")
     code = getattr(exc, "code", None)
+    status = getattr(exc, "status", None)
+    if code == 504 or status == "DEADLINE_EXCEEDED":
+        return ProviderError("timeout")
     if code in {401, 403}:
         return ProviderError("authentication")
     if code == 429:
         return ProviderError("rate_limit")
+    if code == 404:
+        return ProviderError("unavailable")
     if isinstance(code, int) and code >= 500:
         return ProviderError("unavailable")
     if isinstance(code, int) and 400 <= code < 500:

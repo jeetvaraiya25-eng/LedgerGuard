@@ -67,8 +67,8 @@ class Settings(BaseSettings):
     supabase_publishable_key: SecretStr | None = None
     supabase_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
-    gemini_model: str = "gemini-3.8-flash"
-    gemini_verifier_model: str = "gemini-3.8-flash"
+    gemini_model: str = "gemini-3.5-flash"
+    gemini_verifier_model: str = "gemini-3.5-flash"
     gemini_timeout_seconds: float = 20.0
     gemini_max_output_tokens: int = 2048
     max_model_calls: int = 8
@@ -114,7 +114,7 @@ class Settings(BaseSettings):
     @classmethod
     def blank_model_uses_default(cls, value: object, info: ValidationInfo) -> object:
         if _blank(value):
-            return "gemini-3.8-flash"
+            return "gemini-3.5-flash"
         return value
 
     @field_validator("log_level", mode="before")

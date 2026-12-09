@@ -2,7 +2,7 @@
 
 LedgerGuard is a solo project by Jeet Varaiya for the [Zyrelyx Global AI Hackathon 2026](https://zyrelyx-global-ai-hackathon.devpost.com/). It is the foundation of an autonomous multi-agent platform for reconciling bank statements, accounting ledgers, and invoices.
 
-The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens, profile and workspace storage, a synthetic dataset generator, an evaluation harness, an in-memory deterministic matcher, and an in-memory investigator and verifier. Financial tables are not implemented. A live Gemini call has not been verified.
+The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens, profile and workspace storage, a synthetic dataset generator, an evaluation harness, an in-memory deterministic matcher, and an in-memory investigator and verifier. Financial tables are not implemented. One live Gemini smoke call and a small synthetic comparison have been run. That is not a production reconciliation result.
 
 ## The problem
 
@@ -26,7 +26,7 @@ LedgerGuard is designed to run that workflow as an explicit, reviewable pipeline
 8. Keep an audit trail of each state change, and test failure and recovery on purpose.
 9. Score the system against labelled evaluation sets when those sets exist.
 
-The pipeline above is a design goal. The synthetic dataset generator, the evaluation harness, the in-memory matcher, and the in-memory investigator and verifier run without a database. A live model call runs only when a Gemini key is configured. That call has not been verified.
+The pipeline above is a design goal. The synthetic dataset generator, the evaluation harness, the in-memory matcher, and the in-memory investigator and verifier run without a database. A live model call runs only when a Gemini key is configured. One smoke call and a 10-record comparison have succeeded. The key stays in `backend/.env`.
 
 ## Specialized multi-agent architecture
 
@@ -75,7 +75,7 @@ The harness in `eval/harness/` grades a prediction file against that sample. Met
 | Frontend | Next.js, TypeScript, Tailwind CSS | Public site and authentication screens |
 | Database | PostgreSQL through Supabase | Profile and workspace tables migrated |
 | Identity | Supabase Auth | Local screens and token checks; live provider tests open |
-| Primary model | Google Gemini through the Gen AI SDK | Client implemented. Live call blocked until a key succeeds |
+| Primary model | Google Gemini through the Gen AI SDK, default `gemini-3.5-flash` | One live smoke call succeeded. Cost is unavailable |
 | Orchestration | Custom Python state machine | In-memory investigation run. Persisted recovery is not implemented |
 | Tests | Pytest | Backend suite and generator suite in place |
 | Evaluation data | Synthetic generator, a local grader, and an in-memory matcher | Small v1 sample, reference baselines, and synthetic matcher measurements. No model |
@@ -151,7 +151,7 @@ Implemented:
 Not implemented:
 
 - Recorded live inbox, Google consent, GitHub consent, and production authentication checks.
-- A successful live Gemini call. The client is present and the key was not configured.
+- A full live benchmark. One smoke call and a 10-record comparison succeeded. The 100-record sample was not sent to Gemini.
 - Financial record tables and an authenticated reconciliation API.
 - The Phase 10 production integrity gate, persisted orchestration, and a human-review API.
 - Chaos tests.

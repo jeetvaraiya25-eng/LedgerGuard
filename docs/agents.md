@@ -2,7 +2,7 @@
 
 The investigation runtime sits on top of the deterministic matcher. It does not replace a supported match, and it does not turn a model proposal into a final allocation. Phase 10 is the later integrity gate. This phase stops at a review-gated candidate.
 
-Live Gemini was not called. `GEMINI_API_KEY` was unset in this session. The numbers below are fake-provider measurements unless a heading says otherwise.
+The fake-provider table later in this file is not a live model result. The live section records the one successful smoke call and the six-call synthetic comparison. Cost is unavailable.
 
 ## Commands
 
@@ -58,7 +58,7 @@ The model returns `InvestigatorTurn`: a tool action or a finish action. A finish
 
 The verifier gets the same untrusted rows and the proposed next action. It does not get the investigator summary. Its verdict is `SUPPORTED`, `UNSUPPORTED`, `INSUFFICIENT_EVIDENCE`, or `CONFLICTING_EVIDENCE`, plus evidence ids, unsupported claims, risks, and unresolved questions.
 
-The default verifier model is `gemini-3.8-flash`, the same id as the investigator. A second call is a separate step. It is not evidence that the two calls fail independently. Both can be changed with `GEMINI_MODEL` and `GEMINI_VERIFIER_MODEL`.
+The default verifier model is `gemini-3.5-flash`, the same id as the investigator. A second call is a separate step. It is not evidence that the two calls fail independently. Both can be changed with `GEMINI_MODEL` and `GEMINI_VERIFIER_MODEL`.
 
 ## Coordinator
 
@@ -138,15 +138,40 @@ On the committed v1 sample, a fake provider that always finished with human revi
 
 Those token counts are the fake usage script, 10 input and 5 output per call. They are not Gemini usage. The deterministic score on this sample remains 22/25. The fake run did not improve it and did not authorize a new settlement. Cost is unavailable.
 
-A separate fake run with the same 8-call cap recorded 16 preserved automatic decisions, 1 insufficient-evidence case, 3 human-review cases, and 10 cases stopped by the budget. Reconciliation of that fake multi-agent pass took 0.0021 seconds, which is mostly the matcher. No live latency was measured.
+A separate fake run with the same 8-call cap recorded 16 preserved automatic decisions, 1 insufficient-evidence case, 3 human-review cases, and 10 cases stopped by the budget. Reconciliation of that fake multi-agent pass took 0.0021 seconds, which is mostly the matcher.
+
+## Live Gemini
+
+The key is loaded from `backend/.env` and is not printed. `backend/.env` is ignored by Git. The SDK is `google-genai` 3.8.0. Model list for this key includes `gemini-3.8-flash` and `gemini-3.5-flash`. The first model did not complete a short request within 90 seconds (`504 DEADLINE_EXCEEDED`). `gemini-2.5-flash` and `gemini-2.5-flash-lite` returned `404`. `gemini-3.5-flash` returned structured JSON in about 1 second after thinking tokens were disabled. Before that change, the same model stopped at `MAX_TOKENS` with an incomplete JSON body and no parsed object.
+
+The official smoke test then passed:
+
+```bash
+cd backend && LEDGERGUARD_LIVE_GEMINI=1 .venv/bin/python -m pytest tests/test_gemini_live.py
+```
+
+Result: 1 passed in 2.71 seconds. The verdict was one of the four allowed values. Token counts for that single pytest call were not recorded. Cost is unavailable.
+
+The comparison used the hand-built 10-record development set: one exact trio, one partial shortfall, and one ambiguous pair of invoices. It is not a holdout. Deterministic matching made no model call. Single-agent was capped at 2 calls and no tool round. Multi-agent was capped at 4 calls and one tool round. The model finished every turn without requesting a tool. Wall clock for all three runs was 10.869 seconds.
+
+| Run | Scenario | Allocation precision | Allocation recall | Allocation F1 | Coverage | Wrongful auto | Unaccounted | Integrity | Calls | Input tokens | Output tokens |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| deterministic | 2/3 | 3/3 | 3/6 | 6/9 | 1/3 | 0/3 | 0/10 | 0 | 0 | 0 | 0 |
+| single_agent | 2/3 | 3/3 | 3/6 | 6/9 | 1/3 | 0/3 | 0/10 | 0 | 2 | 1515 | 386 |
+| multi_agent | 2/3 | 3/3 | 3/6 | 6/9 | 1/3 | 0/3 | 0/10 | 0 | 4 | 3066 | 949 |
+
+The six live investigation calls together used 4581 input tokens and 1335 output tokens. Latencies were 2370.9, 1621.7, 1920.9, 1663.4, 1597.2, and 1680.2 milliseconds. Every finish reason was STOP. Supported resolution candidates were 0. The verifier returned `INSUFFICIENT_EVIDENCE` on both cases, so the rejection rate was 2/2. The exact trio stayed `auto_resolved`. The shortfall stayed `insufficient_evidence` with no allocation. The ambiguous case stayed `needs_human_review` with its exception. Scores did not move above the deterministic run. This whole verification, including failed setup calls and the smoke test, made 19 generation requests, under the 20-call cap.
 
 ## Configuration
 
-`google-genai==3.8.0` is the provider package. The default model id is `gemini-3.8-flash`, taken from the current SDK examples. Error categories are `missing_configuration`, `authentication`, `rate_limit`, `timeout`, `unavailable`, `invalid_response`, `schema_validation`, and `budget_exhausted`. The client does not log the key or the provider response body.
+`google-genai==3.8.0` is the provider package. The default model id is `gemini-3.5-flash`. `gemini-3.8-flash` is listed for the configured key, but a short structured call did not finish inside 90 seconds. `gemini-2.5-flash` and `gemini-2.5-flash-lite` returned not found for this key. Thinking tokens are disabled (`thinking_budget` 0) so a structured answer is not truncated, and thoughts are not requested. A deadline from the provider is classified as `timeout`. A missing model is `unavailable`. Error categories are `missing_configuration`, `authentication`, `rate_limit`, `timeout`, `unavailable`, `invalid_response`, `schema_validation`, and `budget_exhausted`. The client does not log the key or the provider response body. Pricing for this model was not published in a form this run could apply, so cost stays unavailable.
 
 ## Known limits
 
-- No live Gemini call has succeeded in this workspace. The key was not configured.
+- The live comparison used a 10-record synthetic set, not the 100-record v1 sample. The model finished without calling a tool, so this live run did not exercise the tool path. Fake-provider tests do.
+- `gemini-3.8-flash` is still listed by the API and still misses the deadline on a short prompt. The configured id is `gemini-3.5-flash`.
+- Both roles use that same model. Agreement is not independent error.
+- A shortfall and an ambiguous case stayed in human review. No AI allocation was auto-resolved.
 - Partial payments and amount gaps stay unresolved even if both calls agree.
 - A deterministic exception is not replaced by a model allocation.
 - The verifier is not a statistically independent model.

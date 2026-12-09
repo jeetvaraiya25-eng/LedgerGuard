@@ -108,7 +108,7 @@ Do not add financial endpoints that read or write user data before Milestone 2 i
 
 - Structured investigator turn and read-only case tools.
 - Fake-provider tests, including prompt injection and budget stops.
-- No live Gemini result is claimed while the key is unset.
+- One live smoke call and a 6-call synthetic comparison succeeded on `gemini-3.5-flash`. See [agents.md](agents.md). Cost is unavailable.
 
 ## Milestone 7 — Independent verification and integrity
 

@@ -77,7 +77,7 @@ The investigator receives only cases the matcher did not auto-resolve. Source te
 
 ### Independent verifier
 
-**Status: in memory.** The verifier is a second model call with a separate instruction. It does not receive the investigator summary and it cannot commit allocations. The default model id is the same `gemini-3.8-flash` used by the investigator, so the two calls are not statistically independent. The coordinator in `backend/app/agents/coordinator.py` still requires the Phase 8 books check. A supported proposal stays a review-gated candidate until Phase 10. Verifier disagreement, insufficient evidence, and an ambiguous shortfall stay in human review.
+**Status: in memory.** The verifier is a second model call with a separate instruction. It does not receive the investigator summary and it cannot commit allocations. The default model id is the same `gemini-3.5-flash` used by the investigator, so the two calls are not statistically independent. The coordinator in `backend/app/agents/coordinator.py` still requires the Phase 8 books check. A supported proposal stays a review-gated candidate until Phase 10. Verifier disagreement, insufficient evidence, and an ambiguous shortfall stay in human review.
 
 ### Integrity checks
 
@@ -208,7 +208,7 @@ The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css
 - Synthetic dataset generator in `eval/generator/` and the small sample in `eval/datasets/v1/`.
 - Evaluation harness in `eval/harness/`, plus reference baseline reports in `eval/baselines/`.
 - In-memory deterministic matcher in `backend/app/matching/`, with a harness adapter named `deterministic`.
-- In-memory investigator, verifier, coordinator, and orchestrator. See [agents.md](agents.md). Live Gemini is not verified.
+- In-memory investigator, verifier, coordinator, and orchestrator. See [agents.md](agents.md). One live smoke call and a 10-record comparison succeeded.
 
 `GET /health` reports process liveness only. `GET /health/ready` reports database connectivity only. Neither route claims that authentication or Gemini is available.
 
@@ -216,7 +216,7 @@ The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css
 
 - A completed live authentication proof. Screens, cookies, and token checks exist. Inbox delivery, OAuth consent, profile save, workspace isolation, logout-then-deny, and production redirects are still open. See [authentication.md](authentication.md).
 - Financial tables and a least-privilege runtime database role.
-- A successful live Gemini call. The client and prompts exist. The key was not configured.
+- A full live benchmark. One smoke call and a 10-record comparison succeeded on `gemini-3.5-flash`. The key stays out of Git.
 - Persisted agent runs and an API for the matcher. The investigation code is in memory only.
 - Real customer bank statements, ledgers, or invoices.
 

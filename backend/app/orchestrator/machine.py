@@ -44,8 +44,8 @@ def run_investigation(
     provider: Any,
     budget: InvestigationBudget | None = None,
     mode: Mode = "multi_agent",
-    investigator_model: str = "gemini-3.8-flash",
-    verifier_model: str = "gemini-3.8-flash",
+    investigator_model: str = "gemini-3.5-flash",
+    verifier_model: str = "gemini-3.5-flash",
     match_config: MatchConfig | None = None,
     run_id: str | None = None,
 ) -> InvestigationRun:
