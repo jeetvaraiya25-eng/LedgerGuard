@@ -18,11 +18,11 @@ export default function DevelopmentShellPage() {
         <PageHeader
           eyebrow="Not a signed-in workspace"
           title="Application shell preview"
-          description="This layout is a development preview of navigation that does not exist yet. Authentication is not implemented, and these modules do not open financial records."
+          description="This layout is a development preview. Signed-in account pages live at /account. These modules do not open financial records."
         />
         <EmptyState
           title="No workspace is available"
-          description="A private workspace will belong to a signed-in user. Sign-in, profile creation, and ownership checks are still unbuilt, so this preview does not load records."
+          description="A signed-in user manages workspaces from the account page. This preview does not load financial records."
         />
         <section aria-labelledby="api-status-heading" className="space-y-3">
           <h2 id="api-status-heading" className="text-base font-semibold">

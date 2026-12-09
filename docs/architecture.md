@@ -144,11 +144,11 @@ Applied tables:
 
 The migration does not create or alter `auth.users`. Row Level Security is enabled and forced on both application tables. Policies allow the `authenticated` role to read and change only rows whose id or `owner_id` equals `auth.uid()`. `anon` has no privileges. `authenticated` does not receive `TRUNCATE`.
 
-The session-pooler login in `DATABASE_URL` is the privileged `postgres` role. That role bypasses Row Level Security. SQLAlchemy queries are therefore not protected by the policies alone. Before any protected financial endpoint exists, the backend must enforce ownership from the verified token subject, and the runtime connection should move to a role that does not bypass Row Level Security. That role and those checks are not implemented. No profile or workspace HTTP routes exist yet.
+The session-pooler login in `DATABASE_URL` is the privileged `postgres` role. That role bypasses Row Level Security. Profile and workspace HTTP routes therefore filter by the verified token subject. A less privileged runtime role is still a later change. Financial endpoints do not exist.
 
 ### Security boundary
 
-Home: `backend/app/security/`. The package exists and does not yet verify tokens.
+Home: `backend/app/security/`. Access tokens are verified with the project JWKS using ES256 or RS256, audience `authenticated`, and issuer `{SUPABASE_URL}/auth/v1`. HS256 is not accepted.
 
 Secrets come from the environment, never from source. Names and safe defaults are listed in `backend/.env.example`. The running API does not return those values. Settings validation errors and `model_dump()` hide secret fields. Log records pass through redaction before they are formatted. Financial records are sensitive even in a hackathon prototype, and synthetic data should be the default for demos.
 

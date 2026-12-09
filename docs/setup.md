@@ -125,4 +125,4 @@ Use synthetic records for development, demos, and evaluation. Do not place real 
 
 ## Later milestones
 
-Authentication setup and Gemini calls are described as plans in [authentication.md](authentication.md) and [roadmap.md](roadmap.md). The public site, profile and workspace migration, and health client are already in the repository. Sign-in is not.
+Authentication screens and token checks are in the repository. Live inbox, OAuth consent, and production redirects are still manual. Gemini calls remain planned. See [authentication.md](authentication.md) and [roadmap.md](roadmap.md).

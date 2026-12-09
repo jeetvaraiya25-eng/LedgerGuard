@@ -1,8 +1,8 @@
 # Authentication
 
-**Status: planned. Not implemented.**
+**Status: implemented in code. Live email, OAuth consent, and production are not verified.**
 
-This document records the permanent authentication design for LedgerGuard. The current backend does not register users, log anyone in, verify tokens, send email, or protect financial data. No Google or GitHub OAuth application has been created. The Supabase Postgres database has profile and workspace tables. Authentication itself is not connected.
+This document records the permanent authentication design for LedgerGuard. The application now has email and password screens, Google and GitHub start buttons, confirmation and recovery routes, cookie sessions, logout, a protected `/account` page, and backend checks of Supabase access tokens. Automated tests use locally generated keys and an in-memory store. They do not prove inbox delivery, a completed Google or GitHub consent, or production configuration.
 
 Authentication is a later milestone. It has to work end to end on localhost and on the deployed production site before the hackathon submission. Buttons that do not complete a real sign-in flow are not acceptable.
 
@@ -46,7 +46,7 @@ Google and GitHub sign-in must succeed on `http://localhost:3000` and on the pro
 ## Proposed architecture
 
 ```text
-Browser (Next.js public site; auth screens not built)
+Browser (Next.js public site and authentication screens)
   |  Supabase client with the publishable key
   |  session persisted in the browser
   v
@@ -189,13 +189,11 @@ None of these checks have been run. They are required before submission, on loca
 
 ## What exists today
 
-`user_profiles.id` is reserved for the Supabase Auth user id and references `auth.users`. The table does not store passwords or session tokens. `workspaces.owner_id` references that profile. Row Level Security lets `authenticated` reach only its own rows. There is no HTTP route for either table.
+`user_profiles.id` is the Supabase Auth user id and references `auth.users`. The table does not store passwords or session tokens. `workspaces.owner_id` references that profile. Row Level Security lets `authenticated` reach only its own rows. `GET` and `PUT /me` and the `/workspaces` routes use the verified token subject. The SQLAlchemy session still uses the `postgres` pooler role, which bypasses Row Level Security, so those routes filter by that subject in application code.
 
-The database role used by `DATABASE_URL` bypasses Row Level Security. Backend ownership checks are still required and are not implemented. Google OAuth, GitHub OAuth, email verification, password recovery, sessions, and protected routes remain unbuilt and untested. `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_KEY`, and `FRONTEND_URL` are configuration names. Request handling does not call Supabase Auth. A manual health request to the configured project reached GoTrue with HTTP 200. That result does not implement signup, login, verification, recovery, or sessions.
+Google OAuth, GitHub OAuth, email delivery, and password recovery are wired to Supabase and have not been exercised against a real inbox or consent screen in this repository. Production redirect URLs are not configured. `frontend/.env.example` keeps the public Supabase names empty. A local untracked `frontend/.env.local` may hold the publishable key. Those names must never hold a database URL, service-role key, Gemini key, or OAuth client secret.
 
-The public site does not offer sign-in. `frontend/.env.example` reserves `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for the authentication milestone. Those names must never hold a database URL, service-role key, Gemini key, or OAuth client secret.
-
-Planned frontend routes, none of which exist yet:
+Frontend routes:
 
 - `/login` and `/signup` for email and password.
 - `/auth/callback` for Google and GitHub, with cancellation handled explicitly.

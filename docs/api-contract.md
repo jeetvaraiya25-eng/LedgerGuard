@@ -97,6 +97,20 @@ Handled errors use this JSON object and keep the HTTP status that matches the fa
 
 Validation `detail.errors` includes `type`, `loc`, and `msg`. It does not echo the raw request body. An unexpected error message is `An unexpected error occurred.` The client does not receive a stack trace, environment variables, or tokens.
 
+## Account routes
+
+These routes require `Authorization: Bearer` with a Supabase access token. The backend checks the signature against the project JWKS, the issuer `{SUPABASE_URL}/auth/v1`, the audience `authenticated`, and expiry. The user id is the token subject.
+
+| Method | Path | Success | Notes |
+| --- | --- | --- | --- |
+| `GET` | `/me` | 200 | 404 `profile_missing` when the profile row does not exist. |
+| `PUT` | `/me` | 200 | Body is display name and avatar URL. A client `id` is rejected. |
+| `GET` | `/workspaces` | 200 | Only workspaces owned by the token subject. |
+| `POST` | `/workspaces` | 201 | Owner is the token subject. A duplicate name returns 409. |
+| `GET` | `/workspaces/{workspace_id}` | 200 | Another user's workspace returns 404. |
+
+Missing or rejected tokens return 401 `unauthenticated` and the body does not include the token. Health routes stay public.
+
 ## Planned resources
 
 These routes are **not implemented**.

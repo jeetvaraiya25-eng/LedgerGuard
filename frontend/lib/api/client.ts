@@ -34,6 +34,8 @@ export function resolveApiBaseUrl(value: string | undefined = process.env.NEXT_P
 }
 
 type RequestOptions = {
+  method?: "GET" | "POST" | "PUT"
+  body?: unknown
   timeoutMs?: number
   accessToken?: string
   signal?: AbortSignal
@@ -50,9 +52,13 @@ async function requestJson(path: string, options: RequestOptions = {}): Promise<
     headers.Authorization = `Bearer ${options.accessToken}`
   }
   try {
+    if (options.body !== undefined) {
+      headers["Content-Type"] = "application/json"
+    }
     const response = await fetch(`${resolveApiBaseUrl()}${path}`, {
-      method: "GET",
+      method: options.method ?? "GET",
       headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: controller.signal,
       cache: "no-store",
     })

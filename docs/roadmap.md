@@ -30,7 +30,7 @@ Dates below are sequencing, not delivery commitments. The hackathon submission w
 - Pydantic Settings, structured logging, and a consistent JSON error body.
 - Pytest coverage for health, configuration, and CORS. Tests do not call external services.
 - The process starts without database, Supabase, or Gemini credentials.
-- Authentication is documented in [authentication.md](authentication.md) and is not implemented.
+- Authentication is documented in [authentication.md](authentication.md). The auth screens and token checks landed in a later milestone.
 
 ## Database foundation
 
@@ -43,25 +43,24 @@ Dates below are sequencing, not delivery commitments. The hackathon submission w
 - `GET /health/ready`.
 - No profile or workspace HTTP routes, no financial tables, and no authentication tests.
 
-The hosted migration was applied to the configured LedgerGuard Supabase database. A later check, using the saved `DATABASE_URL` with no temporary override, connected over client TLS, `SELECT 1` returned 1, and Alembic stayed at `0001_profiles_workspaces`. The same tables, forced RLS policies, and `authenticated` grants were still present. `GET /health/ready` on the running API returned HTTP 200. A GoTrue health request returned HTTP 200. Email signup, OAuth, recovery, sessions, and protected routes are still not implemented. The `postgres` pooler role bypasses Row Level Security. Backend ownership checks are still absent.
+The hosted migration was applied to the configured LedgerGuard Supabase database. A later check, using the saved `DATABASE_URL` with no temporary override, connected over client TLS, `SELECT 1` returned 1, and Alembic stayed at `0001_profiles_workspaces`. The same tables, forced RLS policies, and `authenticated` grants were still present. `GET /health/ready` on the running API returned HTTP 200. A GoTrue health request returned HTTP 200. The `postgres` pooler role bypasses Row Level Security. Application ownership checks now live on the account routes.
 
 ## Frontend foundation
 
-**Status: complete.** This does not start authentication.
+**Status: complete.** Sign-in was added in the authentication milestone.
 
 - Next.js 16 App Router application in `frontend/`, with TypeScript, Tailwind CSS, ESLint, and shadcn/ui.
 - Public landing page at `/`, with light, dark, and system themes.
 - Shared layout pieces for a future application shell. `/dev/shell` is development-only and returns 404 in production.
 - Typed client for `GET /health` and `GET /health/ready`. The public page does not depend on the API.
-- No sign-in, OAuth, password recovery, or protected routes.
 
 ## Milestone 2 — Authentication
 
-**Status: not started. Blocked on owner.**
+**Status: code complete on localhost. Live provider and production checks are still open.**
 
-This milestone comes before any protected financial-data endpoint. The permanent requirements are in [authentication.md](authentication.md). Supabase Auth is the identity provider. LedgerGuard will not build a separate password store.
+This milestone comes before any protected financial-data endpoint. The permanent requirements are in [authentication.md](authentication.md). Supabase Auth is the identity provider. LedgerGuard does not build a separate password store.
 
-Required behavior, none of which exists yet:
+The application now includes:
 
 - Email and password registration and login.
 - Google and GitHub OAuth on localhost and on the production website.
@@ -73,7 +72,7 @@ Required behavior, none of which exists yet:
 - PostgreSQL Row Level Security plus backend ownership checks. A privileged database credential that bypasses Row Level Security still has to enforce authorization in the backend.
 - Isolation of each user's financial data.
 
-Exit criteria include real end-to-end authentication tests on localhost and on the deployed production site. Authentication is not complete because a button or a configuration page exists. It is complete when the flows above succeed in both environments. Those tests have not been run.
+Exit criteria include real end-to-end authentication tests on localhost and on the deployed production site. Automated tests cover token rejection and ownership with fake keys and an in-memory store. Inbox delivery, Google consent, GitHub consent, and production redirects have not been recorded as passing. Authentication is complete when those flows succeed in both environments.
 
 ## Milestone 3 — Canonical records and storage
 

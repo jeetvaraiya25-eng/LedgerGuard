@@ -1,0 +1,264 @@
+"use client"
+
+import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
+
+import { Button } from "@/components/ui/button"
+import { ApiError } from "@/lib/api/client"
+import { passwordError } from "@/lib/auth/validation"
+import { createBrowserSupabase } from "@/lib/supabase/browser"
+
+type Profile = { id: string; display_name: string | null }
+type Workspace = { id: string; name: string; owner_id: string }
+
+async function accountRequest(path: string, accessToken: string, method: "GET" | "POST" | "PUT" = "GET", body?: unknown) {
+  const { resolveApiBaseUrl } = await import("@/lib/api/client")
+  const response = await fetch(`${resolveApiBaseUrl()}${path}`, {
+    method,
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${accessToken}`,
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: "no-store",
+  })
+  if (response.status === 401) {
+    throw new ApiError("Sign in is required.", 401, "http_error")
+  }
+  if (!response.ok && response.status !== 404) {
+    throw new ApiError("The LedgerGuard API did not accept the request.", response.status, "http_error")
+  }
+  return response
+}
+
+export function AccountPanel() {
+  const router = useRouter()
+  const [email, setEmail] = useState<string | null>(null)
+  const [confirmed, setConfirmed] = useState(true)
+  const [hasEmailIdentity, setHasEmailIdentity] = useState(false)
+  const [profileName, setProfileName] = useState("")
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([])
+  const [workspaceName, setWorkspaceName] = useState("")
+  const [password, setPassword] = useState("")
+  const [message, setMessage] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const supabase = createBrowserSupabase()
+    void (async () => {
+      await Promise.resolve()
+      if (!supabase) {
+        setError("Supabase is not configured for this frontend.")
+        setLoading(false)
+        return
+      }
+      const { data } = await supabase.auth.getSession()
+      const session = data.session
+      const user = session?.user
+      if (!session || !user) {
+        router.replace("/login?next=/account")
+        return
+      }
+      setEmail(user.email ?? null)
+      setConfirmed(Boolean(user.email_confirmed_at))
+      setHasEmailIdentity((user.identities ?? []).some((identity) => identity.provider === "email"))
+      try {
+        const profileResponse = await accountRequest("/me", session.access_token)
+        if (profileResponse.status === 404) {
+          const created = await accountRequest("/me", session.access_token, "PUT", {})
+          const profile = (await created.json()) as Profile
+          setProfileName(profile.display_name ?? "")
+        } else {
+          const profile = (await profileResponse.json()) as Profile
+          setProfileName(profile.display_name ?? "")
+        }
+        const workspaceResponse = await accountRequest("/workspaces", session.access_token)
+        setWorkspaces((await workspaceResponse.json()) as Workspace[])
+      } catch (caught) {
+        setError(caught instanceof ApiError ? caught.message : "The account could not be loaded.")
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }, [router])
+
+  async function accessToken() {
+    const supabase = createBrowserSupabase()
+    const { data } = await supabase!.auth.getSession()
+    if (!data.session) {
+      router.replace("/login?next=/account")
+      return null
+    }
+    return data.session.access_token
+  }
+
+  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    const token = await accessToken()
+    if (!token) {
+      return
+    }
+    const response = await accountRequest("/me", token, "PUT", { display_name: profileName })
+    if (!response.ok) {
+      setError("The profile could not be saved.")
+      return
+    }
+    setMessage("Profile saved.")
+  }
+
+  async function addWorkspace(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    const name = workspaceName.trim()
+    if (!name) {
+      setError("Enter a workspace name.")
+      return
+    }
+    const token = await accessToken()
+    if (!token) {
+      return
+    }
+    const response = await accountRequest("/workspaces", token, "POST", { name })
+    if (response.status === 409) {
+      setError("A workspace with that name already exists.")
+      return
+    }
+    if (!response.ok) {
+      setError("The workspace could not be created.")
+      return
+    }
+    const created = (await response.json()) as Workspace
+    setWorkspaces((current) => [...current, created])
+    setWorkspaceName("")
+  }
+
+  async function changePassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const validation = passwordError(password)
+    setError(validation)
+    if (validation) {
+      return
+    }
+    const supabase = createBrowserSupabase()
+    const { error: updateError } = await supabase!.auth.updateUser({ password })
+    if (updateError) {
+      setError("The password could not be changed.")
+      return
+    }
+    setPassword("")
+    setMessage("Password changed.")
+  }
+
+  async function resend() {
+    const supabase = createBrowserSupabase()
+    if (!email) {
+      return
+    }
+    const { error: resendError } = await supabase!.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: `${window.location.origin}/auth/confirm` },
+    })
+    setError(resendError ? "The confirmation email could not be sent." : null)
+    setMessage(resendError ? null : "Confirmation email sent.")
+  }
+
+  async function logout() {
+    const supabase = createBrowserSupabase()
+    await supabase?.auth.signOut()
+    router.replace("/login")
+    router.refresh()
+  }
+
+  if (loading) {
+    return <p className="text-base text-muted-foreground">Loading account…</p>
+  }
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-base">{email}</p>
+        <Button type="button" variant="outline" onClick={logout}>
+          Log out
+        </Button>
+      </div>
+      {!confirmed ? (
+        <div className="rounded-md border border-border p-4">
+          <p className="text-sm leading-6">Email confirmation is still pending.</p>
+          <Button type="button" className="mt-3" variant="outline" onClick={resend}>
+            Resend confirmation email
+          </Button>
+        </div>
+      ) : null}
+      {error ? (
+        <p role="alert" className="text-sm leading-6 text-destructive">
+          {error}
+        </p>
+      ) : null}
+      {message ? <p className="text-sm leading-6 text-muted-foreground">{message}</p> : null}
+      <form onSubmit={saveProfile} className="space-y-3">
+        <label className="block text-sm font-medium" htmlFor="display-name">
+          Display name
+          <input
+            id="display-name"
+            value={profileName}
+            onChange={(event) => setProfileName(event.target.value)}
+            maxLength={120}
+            className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+          />
+        </label>
+        <Button type="submit">Save profile</Button>
+      </form>
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Workspaces</h2>
+        {workspaces.length === 0 ? <p className="text-sm text-muted-foreground">No workspaces yet.</p> : null}
+        <ul className="space-y-2">
+          {workspaces.map((workspace) => (
+            <li key={workspace.id} className="rounded-md border border-border px-3 py-2 text-sm">
+              {workspace.name}
+            </li>
+          ))}
+        </ul>
+        <form onSubmit={addWorkspace} className="flex flex-col gap-3 sm:flex-row">
+          <label className="sr-only" htmlFor="workspace-name">
+            Workspace name
+          </label>
+          <input
+            id="workspace-name"
+            value={workspaceName}
+            onChange={(event) => setWorkspaceName(event.target.value)}
+            maxLength={120}
+            placeholder="Workspace name"
+            className="h-11 flex-1 rounded-md border border-input bg-background px-3 text-base"
+          />
+          <Button type="submit">Create workspace</Button>
+        </form>
+      </section>
+      {hasEmailIdentity ? (
+        <form onSubmit={changePassword} className="space-y-3">
+          <h2 className="text-lg font-semibold">Change password</h2>
+          <label className="block text-sm font-medium" htmlFor="new-password">
+            New password
+            <input
+              id="new-password"
+              type="password"
+              autoComplete="new-password"
+              minLength={12}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+            />
+          </label>
+          <Button type="submit">Change password</Button>
+        </form>
+      ) : (
+        <p className="text-sm leading-6 text-muted-foreground">
+          Password sign-in is not set up for this account. Use the provider you signed in with.
+        </p>
+      )}
+    </div>
+  )
+}

@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { Menu } from "lucide-react"
 
 import { ThemeSwitcher } from "@/components/layout/theme-switcher"
@@ -39,6 +40,12 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center gap-2">
           <ThemeSwitcher />
+          <Link
+            href="/login"
+            className="inline-flex h-11 items-center rounded-md px-3 text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
+            Sign in
+          </Link>
           <Sheet>
             <SheetTrigger
               render={

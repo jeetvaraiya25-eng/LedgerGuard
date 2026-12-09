@@ -43,9 +43,9 @@ The planned runtime is a set of narrow components coordinated by a custom Python
 | Orchestrator | Move each reconciliation through named states, including failure and recovery | `backend/app/orchestrator/` |
 | Workers | Run longer matching, investigation, and evaluation jobs outside the request cycle | `backend/app/workers/` |
 | Tools | Give agents bounded access to records, search, and calculations | `backend/app/tools/` |
-| Security | Hold authentication, authorization, and secret-handling boundaries. The package exists; Supabase Auth is specified and not built. | `backend/app/security/`, [docs/authentication.md](docs/authentication.md) |
+| Security | Verify Supabase access tokens and scope profile and workspace routes to the token subject. Live inbox and OAuth consent checks are still manual. | `backend/app/security/`, [docs/authentication.md](docs/authentication.md) |
 
-The design notes in [docs/architecture.md](docs/architecture.md) describe how these pieces are intended to interact. The directories other than the API shell exist so later milestones have a place to put code. They do not contain reconciliation implementations. The authentication design is in [docs/authentication.md](docs/authentication.md) and is not running.
+The design notes in [docs/architecture.md](docs/architecture.md) describe how these pieces are intended to interact. The directories other than the API shell, security, and account routes exist so later milestones have a place to put code. They do not contain reconciliation implementations. Authentication behavior is in [docs/authentication.md](docs/authentication.md).
 
 ## Independent financial verification
 
@@ -72,9 +72,9 @@ This repository has no datasets, no baselines, and no scores. Hackathon rules pr
 | Layer | Choice | Status |
 | --- | --- | --- |
 | Backend | Python 3.12, FastAPI | Health API running locally |
-| Frontend | Next.js, TypeScript, Tailwind CSS | Not initialized |
+| Frontend | Next.js, TypeScript, Tailwind CSS | Public site and authentication screens |
 | Database | PostgreSQL through Supabase | Profile and workspace tables migrated |
-| Identity | Supabase Auth | Specified, not implemented |
+| Identity | Supabase Auth | Local screens and token checks; live provider tests open |
 | Primary model | Google Gemini | Not connected |
 | Orchestration | Custom Python state machine | Not implemented |
 | Tests | Pytest | Backend suite in place |
@@ -137,13 +137,12 @@ Implemented:
 - `user_profiles` and `workspaces` tables, Alembic revision `0001_profiles_workspaces`, and Row Level Security policies.
 - `GET /health/ready`, which checks `SELECT 1` and does not report authentication or Gemini. With the saved local database URL, the live endpoint returned HTTP 200.
 - Credential redaction for logs, settings errors, and database failures. Automated tests use fake secrets.
-- Next.js public site, design system, light and dark themes, and a typed client for the health routes. Sign-in is not included.
+- Next.js public site, design system, light and dark themes, authentication screens, and a typed client for the health routes.
+- Supabase email, Google, and GitHub sign-in screens, cookie sessions, password recovery pages, and backend access-token checks for `/me` and `/workspaces`.
 
 Not implemented:
 
-- Supabase Auth, email verification, password recovery, Google OAuth, and GitHub OAuth.
-- Protected routes and backend enforcement of profile or workspace ownership. The design is in [docs/authentication.md](docs/authentication.md).
-- Authentication screens. The public Next.js site exists and does not sign anyone in.
+- Recorded live inbox, Google consent, GitHub consent, and production authentication checks.
 - Financial record tables.
 - Gemini client, prompts, and agents.
 - Deterministic matching, integrity checks, and the state machine.
@@ -151,7 +150,7 @@ Not implemented:
 - Chaos tests and the evaluation harness.
 - Deployment, demo video, and Devpost submission.
 
-The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication is the next product milestone and starts only when the owner explicitly asks for it.
+The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication code is in place. The next product milestone starts only when the owner explicitly asks for it.
 
 ## Frontend quick start
 
@@ -200,8 +199,8 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
 - AI coding assistance in Cursor was used for the foundation, the backend, and the frontend. No AI tool is a Git author or co-author.
-- Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, and next-themes. The app was initialized with `create-next-app` and the shadcn CLI.
-- Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, and Pytest 9.2.0.
+- Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, `@supabase/supabase-js`, and `@supabase/ssr`. The app was initialized with `create-next-app` and the shadcn CLI.
+- Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, PyJWT 2.10.1, and Pytest 9.2.0.
 - No pre-existing application code or starter template was imported.
 - No benchmarks or reconciliation results are claimed. Test results belong in the development report for the commit that ran them, not as product metrics.
 - Jeet Varaiya retains ownership of the project. A license file has not been added yet.

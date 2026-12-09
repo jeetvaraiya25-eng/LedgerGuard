@@ -95,15 +95,18 @@ export default function HomePage() {
               <span>Profile and workspace tables, with row level security defined in the database.</span>
             </li>
             <li className="flex items-start gap-3">
-              <StatusBadge tone="pending">Not built</StatusBadge>
+              <StatusBadge tone="success">Available</StatusBadge>
               <span>
-                Sign-in, email verification, Google and GitHub login, password recovery, and protected routes.
+                Email, Google, and GitHub sign-in screens, email confirmation, password recovery, logout, and
+                protected account routes. Live inbox delivery and provider consent still need a manual check.
               </span>
             </li>
           </ul>
           <p className="mt-6 text-base leading-7 text-muted-foreground">
-            Authentication is the next product milestone and has not started. This site does not offer a sign-in
-            control.
+            <a className="underline-offset-4 hover:underline" href="/login">
+              Sign in
+            </a>{" "}
+            opens the account form. Production authentication is not configured until the site is deployed.
           </p>
         </section>
       </main>
