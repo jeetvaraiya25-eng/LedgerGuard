@@ -1,38 +1,46 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
-import { useState } from "react"
+import { useSearchParams } from "next/navigation"
+import { useRef, useState } from "react"
 
 import { AuthShell } from "@/components/auth/auth-shell"
+import { PasswordField } from "@/components/auth/password-field"
 import { Button } from "@/components/ui/button"
-import { authFailureMessage, emailError, passwordError, safeNextPath } from "@/lib/auth/validation"
+import {
+  confirmationEmailWasSent,
+  linkFailureMessage,
+  rateLimitSeconds,
+  resendFeedback,
+  signInFeedback,
+} from "@/lib/auth/messages"
+import { authFailureMessage, emailError, passwordConfirmationError, passwordError, safeNextPath } from "@/lib/auth/validation"
 import { createBrowserSupabase } from "@/lib/supabase/browser"
 
-const notices: Record<string, string> = {
-  cancelled: "The provider sign-in was cancelled.",
-  provider: "The provider could not complete sign-in.",
-  expired: "That link is invalid or has expired. Request a new one.",
-  missing: "The sign-in link was incomplete. Try again.",
-  configuration: "Supabase is not configured for this frontend.",
-  confirmed: "Email confirmed. Sign in to continue.",
-}
-
 export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
-  const router = useRouter()
   const params = useSearchParams()
+  const linkMessage = linkFailureMessage(params.get("error"))
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [error, setError] = useState<string | null>(notices[params.get("error") ?? ""] ?? null)
+  const [confirmation, setConfirmation] = useState("")
+  const [error, setError] = useState<string | null>(linkMessage)
   const [info, setInfo] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const [offerResend, setOfferResend] = useState(linkMessage !== null && params.get("error") !== "cancelled" && params.get("error") !== "provider" && params.get("error") !== "configuration" && params.get("error") !== "session")
+  const [resendWait, setResendWait] = useState(0)
+  const resendTimer = useRef<number | null>(null)
   const nextPath = safeNextPath(params.get("next"))
   const configured = createBrowserSupabase() !== null
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setError(emailError(email) ?? passwordError(password))
-    if (emailError(email) || passwordError(password)) {
+    const validation =
+      emailError(email) ??
+      passwordError(password) ??
+      (mode === "signup" ? passwordConfirmationError(password, confirmation) : null)
+    setError(validation)
+    setInfo(null)
+    if (validation) {
       return
     }
     const supabase = createBrowserSupabase()
@@ -41,32 +49,108 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
       return
     }
     setPending(true)
-    setInfo(null)
     try {
       if (mode === "signup") {
-        const { error: signUpError } = await supabase.auth.signUp({
+        const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: { emailRedirectTo: `${window.location.origin}/auth/confirm` },
         })
         if (signUpError) {
-          setError(authFailureMessage(signUpError.message, "The account could not be created."))
+          const wait = rateLimitSeconds(signUpError.message)
+          setOfferResend(wait === null)
+          setError(
+            wait !== null
+              ? `Wait ${wait} seconds before trying again. No message was sent.`
+              : authFailureMessage(signUpError.message, "The account could not be created."),
+          )
           return
         }
-        setInfo("Check your email and open the confirmation link before signing in.")
+        const sent = confirmationEmailWasSent(data.user?.identities)
+        setOfferResend(true)
+        setError(null)
+        setInfo(
+          sent
+            ? "Check your email and open the confirmation link in this browser. The link works once. If it was opened on another device first, request another message below."
+            : "No new confirmation message was sent. If this email still needs confirmation, request one below. If it is already confirmed, sign in.",
+        )
         setPassword("")
+        setConfirmation("")
         return
       }
-      const { error: signInError } = await supabase.auth.signInWithPassword({
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       })
-      if (signInError) {
-        setError(authFailureMessage(signInError.message, "Sign-in could not be completed."))
+      const feedback = signInFeedback(signInError, Boolean(data.session))
+      if (feedback) {
+        setError(feedback.message)
+        setOfferResend(feedback.offerResend)
         return
       }
-      router.replace(nextPath)
-      router.refresh()
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      const stored = document.cookie.split(";").some((item) => item.includes("auth-token"))
+      if (userError || !userData.user || !stored) {
+        setError("Sign-in did not keep a session in this browser. Allow cookies for this site and try again.")
+        setOfferResend(false)
+        return
+      }
+      window.location.assign(nextPath)
+    } catch {
+      setError("The request could not be completed. Try again.")
+      setOfferResend(false)
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function resend() {
+    const validation = emailError(email)
+    setError(validation)
+    if (validation) {
+      return
+    }
+    const supabase = createBrowserSupabase()
+    if (!supabase) {
+      setError("Supabase is not configured for this frontend.")
+      return
+    }
+    setPending(true)
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: "signup",
+        email: email.trim(),
+        options: { emailRedirectTo: `${window.location.origin}/auth/confirm` },
+      })
+      const feedback = resendFeedback(resendError)
+      if (resendTimer.current !== null) {
+        window.clearInterval(resendTimer.current)
+      }
+      const wait = feedback.waitSeconds ?? 0
+      setResendWait(wait)
+      if (wait > 0) {
+        resendTimer.current = window.setInterval(() => {
+          setResendWait((current) => {
+            if (current <= 1) {
+              if (resendTimer.current !== null) {
+                window.clearInterval(resendTimer.current)
+              }
+              return 0
+            }
+            return current - 1
+          })
+        }, 1000)
+      }
+      if (feedback.sent) {
+        setError(null)
+        setInfo(feedback.message)
+      } else {
+        setInfo(null)
+        setError(feedback.message)
+      }
+    } catch {
+      setInfo(null)
+      setError("The confirmation email could not be sent.")
     } finally {
       setPending(false)
     }
@@ -98,7 +182,7 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
       description={
         mode === "login"
           ? "Use the email and password for your LedgerGuard account, or continue with Google or GitHub."
-          : "Password confirmation is required. Use at least 12 characters. A confirmation email is sent before the account can sign in."
+          : "Use at least 12 characters and confirm the password. Open the confirmation link in this browser. A link opened on another device works only once and cannot reach localhost."
       }
     >
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
@@ -115,20 +199,22 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
             className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-base"
           />
         </label>
-        <label className="block text-sm font-medium" htmlFor="password">
-          Password
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete={mode === "login" ? "current-password" : "new-password"}
-            required
-            minLength={12}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+        <PasswordField
+          id="password"
+          label="Password"
+          value={password}
+          onChange={setPassword}
+          autoComplete={mode === "login" ? "current-password" : "new-password"}
+        />
+        {mode === "signup" ? (
+          <PasswordField
+            id="confirm-password"
+            label="Confirm password"
+            value={confirmation}
+            onChange={setConfirmation}
+            autoComplete="new-password"
           />
-        </label>
+        ) : null}
         {error ? (
           <p role="alert" className="text-sm leading-6 text-destructive">
             {error}
@@ -139,6 +225,13 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
           {pending ? "Working…" : mode === "login" ? "Sign in" : "Create account"}
         </Button>
       </form>
+      {offerResend ? (
+        <div className="mt-4">
+          <Button type="button" variant="outline" className="h-11 w-full" disabled={pending || resendWait > 0 || !configured} onClick={resend}>
+            {resendWait > 0 ? `Wait ${resendWait} seconds` : "Resend confirmation email"}
+          </Button>
+        </div>
+      ) : null}
       <div className="mt-4 grid gap-2">
         <Button type="button" variant="outline" className="h-11" disabled={pending || !configured} onClick={() => signInWith("google")}>
           Continue with Google

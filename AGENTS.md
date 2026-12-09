@@ -89,9 +89,29 @@ Do not add a second orchestration framework, a second primary model provider, or
 - Do not start the next development milestone until Jeet Varaiya explicitly instructs you to do so.
 - Do not connect to Supabase or call Gemini unless the active milestone says to.
 
+## Development workflow
+
+Every later phase follows this order:
+
+1. Read the existing implementation and the phase requirements before changing code.
+2. Implement the required functionality.
+3. Automatically test the new functionality.
+4. Run the relevant existing regression tests.
+5. Investigate and fix failures before asking for a manual pass.
+6. Rerun the tests after each fix.
+7. Update the docs and `docs/testing-status.md` in the same change.
+8. Commit and push with the existing Git identity. Do not add an AI co-author.
+9. Report what was verified automatically, what was verified against the real providers, and what is still open.
+
+Do not ask for a manual check of an individual feature when an automated test can cover it. Use Playwright for later frontend work, including dashboards, uploads, reconciliation, agent activity, review queues, resilience views, benchmarks, and audit logs. Leave manual verification for the final pass, and for steps that need a real inbox, provider consent, CAPTCHA, or production DNS.
+
+A critical failure in authentication, security, foundational behavior, or financial integrity stays in the current phase until it is fixed or explicitly recorded as blocked. A non-blocking item that needs a person outside the app can be documented and left for the final pass.
+
+Mocked browser tests do not prove that Supabase, Brevo, Google, or GitHub accepted a real request. `docs/testing-status.md` must keep those statuses separate. Never mark an unverified feature as fully verified.
+
 ## Authentication requirements
 
-Supabase Auth is the identity provider. Do not build a separate password store or custom authentication system. The design lives in `docs/authentication.md`. None of the behavior below is implemented yet.
+Supabase Auth is the identity provider. Do not build a separate password store or custom authentication system. The design lives in `docs/authentication.md`. The screens, cookie session, and backend token checks exist. Live inbox, OAuth consent, and production redirects are not fully verified.
 
 - Email and password registration and login.
 - Google OAuth and GitHub OAuth registration and login, working on localhost and on the deployed production website.
@@ -114,4 +134,4 @@ Do not implement protected financial-data endpoints before this authentication m
 
 ## Current milestone
 
-Authentication screens, session cookies, and backend access-token checks are in place. Live email delivery, Google and GitHub consent, password recovery, and production configuration still need a manual test. Further product work waits for an explicit instruction from the owner.
+Authentication screens, session cookies, backend token checks, password visibility, and Playwright coverage are in place. A real signup email was delivered once. Cross-device confirmation, a completed browser session, Google, GitHub, recovery, and production are not fully verified. Further product work waits for an explicit instruction from the owner. Do not start the next phase until that instruction.

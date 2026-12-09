@@ -6,13 +6,16 @@ import { Suspense, useEffect, useState } from "react"
 import { AuthShell } from "@/components/auth/auth-shell"
 import { Button } from "@/components/ui/button"
 import { LoadingState } from "@/components/shared/loading-state"
-import { passwordError } from "@/lib/auth/validation"
+import { PasswordField } from "@/components/auth/password-field"
+import { confirmationRedirectCode } from "@/lib/auth/messages"
+import { passwordConfirmationError, passwordError } from "@/lib/auth/validation"
 import { createBrowserSupabase } from "@/lib/supabase/browser"
 
 function ResetPasswordForm() {
   const router = useRouter()
   const params = useSearchParams()
   const [password, setPassword] = useState("")
+  const [confirmation, setConfirmation] = useState("")
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -31,7 +34,7 @@ function ResetPasswordForm() {
       if (code) {
         const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
         if (exchangeError) {
-          router.replace("/forgot-password?error=expired")
+          router.replace(`/forgot-password?error=${confirmationRedirectCode(exchangeError.code, exchangeError.message)}`)
           return
         }
         window.history.replaceState({}, "", "/reset-password")
@@ -41,7 +44,7 @@ function ResetPasswordForm() {
           type: type === "recovery" ? "recovery" : "email",
         })
         if (verifyError) {
-          router.replace("/forgot-password?error=expired")
+          router.replace(`/forgot-password?error=${confirmationRedirectCode(verifyError.code, verifyError.message)}`)
           return
         }
         window.history.replaceState({}, "", "/reset-password")
@@ -58,7 +61,7 @@ function ResetPasswordForm() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const validation = passwordError(password)
+    const validation = passwordError(password) ?? passwordConfirmationError(password, confirmation)
     setError(validation)
     if (validation) {
       return
@@ -85,20 +88,14 @@ function ResetPasswordForm() {
     >
       {ready ? (
         <form onSubmit={onSubmit} className="space-y-4">
-          <label className="block text-sm font-medium" htmlFor="password">
-            New password
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={12}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-base"
-            />
-          </label>
+          <PasswordField id="new-password" label="New password" value={password} onChange={setPassword} autoComplete="new-password" />
+          <PasswordField
+            id="confirm-password"
+            label="Confirm password"
+            value={confirmation}
+            onChange={setConfirmation}
+            autoComplete="new-password"
+          />
           {error ? (
             <p role="alert" className="text-sm leading-6 text-destructive">
               {error}

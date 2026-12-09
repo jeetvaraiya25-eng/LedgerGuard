@@ -1,8 +1,8 @@
 # Authentication
 
-**Status: implemented in code. Live email, OAuth consent, and production are not verified.**
+**Status: implemented in code. One real confirmation email was delivered. A completed browser session, OAuth consent, recovery, and production are not verified.**
 
-This document records the permanent authentication design for LedgerGuard. The application now has email and password screens, Google and GitHub start buttons, confirmation and recovery routes, cookie sessions, logout, a protected `/account` page, and backend checks of Supabase access tokens. Automated tests use locally generated keys and an in-memory store. They do not prove inbox delivery, a completed Google or GitHub consent, or production configuration.
+This document records the permanent authentication design for LedgerGuard. The application has email and password screens, Google and GitHub start buttons, confirmation and recovery routes, cookie sessions, logout, a protected `/account` page, and backend checks of Supabase access tokens. Automated tests use locally generated keys, an in-memory store, and Playwright mocks. A mocked browser flow does not prove that Supabase, Brevo, Google, or GitHub accepted a real request.
 
 Authentication is a later milestone. It has to work end to end on localhost and on the deployed production site before the hackathon submission. Buttons that do not complete a real sign-in flow are not acceptable.
 
@@ -63,9 +63,9 @@ PostgreSQL
   |  backend ownership checks on every financial query
 ```
 
-The frontend will call Supabase Auth directly for registration, login, OAuth, resend, recovery, logout, and session refresh. The backend will not accept a raw password except where a future profile or password-change route must hand the current session to Supabase. The API's job is to verify the access token and authorize access to that user's records.
+The frontend calls Supabase Auth directly for registration, login, OAuth, resend, recovery, logout, and session refresh. The backend does not accept a raw password. The API verifies the access token and authorizes that user's profile and workspaces.
 
-Planned backend home: `backend/app/security/`. That package currently has no token verification code.
+Backend home: `backend/app/security/`. Access tokens are checked there. Financial routes still do not exist.
 
 ### Token verification
 
@@ -160,13 +160,31 @@ An authenticated user with an email password can change it from the profile area
 - The API treats an expired access token as unauthenticated even if the browser still has a stale copy.
 - Logs and error responses never include passwords, access tokens, refresh tokens, authorization headers, or recovery tokens.
 
+## Confirmation links
+
+Supabase email links are single-use. With the default template, the message opens `https://<project>.supabase.co/auth/v1/verify` and then redirects to this site with a `code`. That code can be exchanged only in the browser that requested it, because the PKCE verifier stays in that browser. Opening the link on a phone while the site is `localhost` still consumes the link: the phone reaches Supabase, then cannot load `localhost`. A second open on the computer is rejected.
+
+The account can already be confirmed after that first Supabase visit. Signing up again with the same email returns an empty `identities` array and does not send another message. The form must not say that a new message was sent in that case. Resend is a separate action. A rate limit or other failure must say that no message was sent.
+
+For production, and for any device other than the one that requested the message, change the Supabase email templates to the token-hash form. Signup:
+
+`{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`
+
+Recovery:
+
+`{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=recovery`
+
+`/auth/confirm` and `/reset-password` already accept `token_hash`. That path does not need the original browser. The dashboard template is not changed by this repository.
+
+A successful password grant must leave an auth cookie and then open `/account`. If the cookie is missing, or the protected route sees a cookie it cannot use, the sign-in page says the session was not kept. It does not return to a blank form.
+
 ## Protected routes
 
-The future Next.js app will keep private pages behind a session check. The API will reject protected routes that arrive without a valid access token. Neither side is implemented. The health endpoint is public and does not imply that any other route is public.
+`/account` redirects unsigned visitors to `/login`. The API rejects `/me` and `/workspaces` without a valid access token. Health routes stay public.
 
-## Future testing checklist
+## Testing checklist
 
-None of these checks have been run. They are required before submission, on localhost and, where a deployed site is involved, on production.
+The current result for each item is in [testing-status.md](testing-status.md). These checks are required before submission, on localhost and on production. A mocked Playwright run does not close an item.
 
 - Register with email and password.
 - Reject a duplicate registration in a controlled way.

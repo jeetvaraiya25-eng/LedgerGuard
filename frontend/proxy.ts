@@ -39,6 +39,10 @@ export async function proxy(request: NextRequest) {
   if (path.startsWith(protectedPrefix) && !signedIn) {
     const login = new URL("/login", request.url)
     login.searchParams.set("next", safeNextPath(path))
+    const hasAuthCookie = request.cookies.getAll().some((cookie) => cookie.name.includes("auth-token"))
+    if (hasAuthCookie) {
+      login.searchParams.set("error", "session")
+    }
     return NextResponse.redirect(login)
   }
   if (signedIn && (path === "/login" || path === "/signup")) {

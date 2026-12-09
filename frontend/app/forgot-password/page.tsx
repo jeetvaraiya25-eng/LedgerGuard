@@ -7,15 +7,14 @@ import { Suspense, useState } from "react"
 import { AuthShell } from "@/components/auth/auth-shell"
 import { Button } from "@/components/ui/button"
 import { LoadingState } from "@/components/shared/loading-state"
+import { linkFailureMessage, rateLimitSeconds } from "@/lib/auth/messages"
 import { emailError } from "@/lib/auth/validation"
 import { createBrowserSupabase } from "@/lib/supabase/browser"
 
 function ForgotPasswordForm() {
   const params = useSearchParams()
   const [email, setEmail] = useState("")
-  const [error, setError] = useState<string | null>(
-    params.get("error") ? "That recovery link is invalid or has expired." : null,
-  )
+  const [error, setError] = useState<string | null>(linkFailureMessage(params.get("error")))
   const [info, setInfo] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
@@ -32,16 +31,28 @@ function ForgotPasswordForm() {
       return
     }
     setPending(true)
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
-    })
-    setPending(false)
-    if (resetError && /rate/i.test(resetError.message)) {
-      setError("Wait a moment and try again.")
-      return
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/reset-password`,
+      })
+      if (resetError) {
+        const wait = rateLimitSeconds(resetError.message)
+        setInfo(null)
+        setError(
+          wait !== null
+            ? `Wait ${wait} seconds before requesting another recovery email. No message was sent.`
+            : "The recovery email could not be sent.",
+        )
+        return
+      }
+      setInfo("If an account exists for that email, a recovery message has been sent.")
+      setError(null)
+    } catch {
+      setInfo(null)
+      setError("The recovery email could not be sent.")
+    } finally {
+      setPending(false)
     }
-    setInfo("If an account exists for that email, a recovery message has been sent.")
-    setError(null)
   }
 
   return (

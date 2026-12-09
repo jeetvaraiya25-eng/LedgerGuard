@@ -5,7 +5,9 @@ import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/lib/api/client"
-import { passwordError } from "@/lib/auth/validation"
+import { PasswordField } from "@/components/auth/password-field"
+import { resendFeedback } from "@/lib/auth/messages"
+import { passwordConfirmationError, passwordError } from "@/lib/auth/validation"
 import { createBrowserSupabase } from "@/lib/supabase/browser"
 
 type Profile = { id: string; display_name: string | null }
@@ -40,7 +42,9 @@ export function AccountPanel() {
   const [profileName, setProfileName] = useState("")
   const [workspaces, setWorkspaces] = useState<Workspace[]>([])
   const [workspaceName, setWorkspaceName] = useState("")
+  const [currentPassword, setCurrentPassword] = useState("")
   const [password, setPassword] = useState("")
+  const [confirmation, setConfirmation] = useState("")
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -137,18 +141,32 @@ export function AccountPanel() {
 
   async function changePassword(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const validation = passwordError(password)
+    const validation = passwordError(currentPassword) ?? passwordError(password) ?? passwordConfirmationError(password, confirmation)
     setError(validation)
-    if (validation) {
+    setMessage(null)
+    if (validation || !email) {
+      if (!email) {
+        setError("This account has no email address for a password change.")
+      }
       return
     }
     const supabase = createBrowserSupabase()
+    const { error: currentError } = await supabase!.auth.signInWithPassword({
+      email,
+      password: currentPassword,
+    })
+    if (currentError) {
+      setError("The current password is not correct.")
+      return
+    }
     const { error: updateError } = await supabase!.auth.updateUser({ password })
     if (updateError) {
       setError("The password could not be changed.")
       return
     }
+    setCurrentPassword("")
     setPassword("")
+    setConfirmation("")
     setMessage("Password changed.")
   }
 
@@ -162,8 +180,9 @@ export function AccountPanel() {
       email,
       options: { emailRedirectTo: `${window.location.origin}/auth/confirm` },
     })
-    setError(resendError ? "The confirmation email could not be sent." : null)
-    setMessage(resendError ? null : "Confirmation email sent.")
+    const feedback = resendFeedback(resendError)
+    setError(feedback.sent ? null : feedback.message)
+    setMessage(feedback.sent ? feedback.message : null)
   }
 
   async function logout() {
@@ -240,18 +259,21 @@ export function AccountPanel() {
       {hasEmailIdentity ? (
         <form onSubmit={changePassword} className="space-y-3">
           <h2 className="text-lg font-semibold">Change password</h2>
-          <label className="block text-sm font-medium" htmlFor="new-password">
-            New password
-            <input
-              id="new-password"
-              type="password"
-              autoComplete="new-password"
-              minLength={12}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-base"
-            />
-          </label>
+          <PasswordField
+            id="current-password"
+            label="Current password"
+            value={currentPassword}
+            onChange={setCurrentPassword}
+            autoComplete="current-password"
+          />
+          <PasswordField id="new-password" label="New password" value={password} onChange={setPassword} autoComplete="new-password" />
+          <PasswordField
+            id="confirm-password"
+            label="Confirm password"
+            value={confirmation}
+            onChange={setConfirmation}
+            autoComplete="new-password"
+          />
           <Button type="submit">Change password</Button>
         </form>
       ) : (

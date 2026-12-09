@@ -1,14 +1,16 @@
 import { type NextRequest, NextResponse } from "next/server"
 import type { EmailOtpType } from "@supabase/supabase-js"
 
+import { confirmationRedirectCode } from "@/lib/auth/messages"
 import { createRouteSupabase } from "@/lib/supabase/route-client"
 
 const otpTypes = new Set<EmailOtpType>(["signup", "invite", "magiclink", "recovery", "email_change", "email"])
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url)
-  if (url.searchParams.get("error")) {
-    return NextResponse.redirect(new URL("/login?error=expired", url.origin))
+  if (url.searchParams.get("error") || url.searchParams.get("error_code")) {
+    const reason = confirmationRedirectCode(url.searchParams.get("error_code"), null)
+    return NextResponse.redirect(new URL(`/login?error=${reason}`, url.origin))
   }
   const response = NextResponse.redirect(new URL("/account", url.origin))
   const supabase = createRouteSupabase(request, response)
@@ -21,7 +23,8 @@ export async function GET(request: NextRequest) {
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     if (error) {
-      return NextResponse.redirect(new URL("/login?error=expired", url.origin))
+      const reason = confirmationRedirectCode(error.code, error.message)
+      return NextResponse.redirect(new URL(`/login?error=${reason}`, url.origin))
     }
     return response
   }
@@ -31,7 +34,8 @@ export async function GET(request: NextRequest) {
       type: type as EmailOtpType,
     })
     if (error) {
-      return NextResponse.redirect(new URL("/login?error=expired", url.origin))
+      const reason = confirmationRedirectCode(error.code, error.message)
+      return NextResponse.redirect(new URL(`/login?error=${reason}`, url.origin))
     }
     return response
   }

@@ -19,6 +19,13 @@ export function passwordError(password: string): string | null {
   return null
 }
 
+export function passwordConfirmationError(password: string, confirmation: string): string | null {
+  if (confirmation.length === 0 || password !== confirmation) {
+    return "Those passwords do not match."
+  }
+  return null
+}
+
 export function safeNextPath(value: string | null | undefined): string {
   if (!value) {
     return "/account"

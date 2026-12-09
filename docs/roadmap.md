@@ -56,7 +56,7 @@ The hosted migration was applied to the configured LedgerGuard Supabase database
 
 ## Milestone 2 — Authentication
 
-**Status: code complete on localhost. Live provider and production checks are still open.**
+**Status: code in place, with auth fixes and Playwright. Live provider and production checks are still open.**
 
 This milestone comes before any protected financial-data endpoint. The permanent requirements are in [authentication.md](authentication.md). Supabase Auth is the identity provider. LedgerGuard does not build a separate password store.
 

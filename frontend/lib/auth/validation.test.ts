@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { authFailureMessage, emailError, passwordError, safeNextPath } from "./validation.ts"
+import { authFailureMessage, emailError, passwordConfirmationError, passwordError, safeNextPath } from "./validation.ts"
 
 test("password validation matches the 12 character minimum", () => {
   assert.equal(passwordError("short-pass"), "Use at least 12 characters.")
@@ -22,6 +22,11 @@ test("auth errors do not repeat tokens", () => {
   assert.equal(message, "Try again.")
   assert.equal(message.includes("fake-access-token-value"), false)
   assert.equal(authFailureMessage("Invalid login credentials", "Try again."), "That email or password is not correct.")
+})
+
+test("password confirmation must match", () => {
+  assert.equal(passwordConfirmationError("a".repeat(12), "a".repeat(11) + "b"), "Those passwords do not match.")
+  assert.equal(passwordConfirmationError("a".repeat(12), "a".repeat(12)), null)
 })
 
 test("email validation rejects a blank address", () => {
