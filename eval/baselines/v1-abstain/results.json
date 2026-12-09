@@ -1,0 +1,849 @@
+{
+  "adapter": {
+    "name": "abstain",
+    "role": "reference",
+    "version": "1.0.0"
+  },
+  "benchmark_eligible": true,
+  "case_count": 25,
+  "dataset": {
+    "configuration": {
+      "cover_scenarios": true,
+      "currency": "USD",
+      "date_window_days": 5,
+      "difficulty": "hard",
+      "preset": "small",
+      "scenario_count": 25,
+      "sign_convention": "cash-v1",
+      "split": "development"
+    },
+    "counts": {
+      "bank_statement": 32,
+      "invoice": 33,
+      "ledger": 35,
+      "scenarios": 25,
+      "total": 100
+    },
+    "generator_version": "1.0.0",
+    "input_manifest_sha256": "598212aba89d26d23b20c003426d2cb3600ef98558a9919de7fdbcbbe16d4a6c",
+    "schema_version": 1,
+    "seed": 7
+  },
+  "dimensions": {
+    "by_dataset_size": [
+      {
+        "correct": 0,
+        "evaluated": 25,
+        "integrity_violations": 0,
+        "preset": "small",
+        "records": 100,
+        "wrongful_auto_resolutions": 0
+      }
+    ],
+    "by_difficulty": [
+      {
+        "correct": 0,
+        "difficulty": "hard",
+        "evaluated": 25,
+        "integrity_violations": 0,
+        "wrongful_auto_resolutions": 0
+      }
+    ],
+    "by_scenario_type": [
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 1,
+        "review_escalations": 1,
+        "scenario_type": "exact_one_to_one",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 1,
+        "review_escalations": 1,
+        "scenario_type": "fuzzy_counterparty",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 1,
+        "review_escalations": 1,
+        "scenario_type": "fuzzy_reference",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 1,
+        "review_escalations": 1,
+        "scenario_type": "small_date_difference",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 1,
+        "review_escalations": 1,
+        "scenario_type": "consistent_trio",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 2,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 2,
+        "integrity_violations": 0,
+        "missed_matches": 2,
+        "review_escalations": 2,
+        "scenario_type": "split_payment",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 2,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 2,
+        "integrity_violations": 0,
+        "missed_matches": 2,
+        "review_escalations": 2,
+        "scenario_type": "batched_payment",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 2,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 2,
+        "integrity_violations": 0,
+        "missed_matches": 2,
+        "review_escalations": 2,
+        "scenario_type": "multiple_ledger_entries",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 1,
+        "review_escalations": 1,
+        "scenario_type": "partial_payment",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 1,
+        "review_escalations": 1,
+        "scenario_type": "similar_counterparty",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 1,
+        "review_escalations": 1,
+        "scenario_type": "identical_amounts",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 1,
+        "review_escalations": 1,
+        "scenario_type": "duplicate_bank",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 1,
+        "review_escalations": 1,
+        "scenario_type": "duplicate_ledger",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 0,
+        "review_escalations": 1,
+        "scenario_type": "missing_bank",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 2,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 2,
+        "integrity_violations": 0,
+        "missed_matches": 0,
+        "review_escalations": 2,
+        "scenario_type": "missing_ledger",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 0,
+        "review_escalations": 1,
+        "scenario_type": "missing_invoice",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 0,
+        "review_escalations": 1,
+        "scenario_type": "amount_discrepancy",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 0,
+        "review_escalations": 1,
+        "scenario_type": "date_discrepancy",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 0,
+        "review_escalations": 1,
+        "scenario_type": "ambiguous",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 0,
+        "review_escalations": 1,
+        "scenario_type": "unmatched",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      },
+      {
+        "correct": 0,
+        "evaluated": 1,
+        "failed": 0,
+        "false_matches": 0,
+        "incorrect": 1,
+        "integrity_violations": 0,
+        "missed_matches": 0,
+        "review_escalations": 1,
+        "scenario_type": "conflicting_evidence",
+        "unresolved": 0,
+        "wrongful_auto_resolutions": 0
+      }
+    ],
+    "by_seed": [
+      {
+        "correct": 0,
+        "evaluated": 25,
+        "integrity_violations": 0,
+        "seed": 7,
+        "wrongful_auto_resolutions": 0
+      }
+    ],
+    "by_split": [
+      {
+        "correct": 0,
+        "evaluated": 25,
+        "integrity_violations": 0,
+        "split": "development",
+        "wrongful_auto_resolutions": 0
+      }
+    ]
+  },
+  "evaluation_config": {
+    "dataset_schema_reused": true,
+    "evaluation_schema_version": 1,
+    "harness_version": "1.0.0",
+    "prediction_schema_version": 1
+  },
+  "evidence": {
+    "evidence_allocation_support": {
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    },
+    "evidence_reference_validity": {
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    },
+    "explanation_quality": {
+      "reason": "Natural-language explanation quality has no deterministic checker in this phase.",
+      "status": "not_evaluated",
+      "value": null
+    }
+  },
+  "harness_version": "1.0.0",
+  "integrity_violations": [],
+  "metrics": {
+    "allocation_f1": {
+      "denominator": 79,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "allocation_precision": {
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    },
+    "allocation_recall": {
+      "denominator": 79,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "discrepancy_detection_accuracy": {
+      "denominator": 2,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "disposition_accuracy": {
+      "denominator": 25,
+      "numerator": 2,
+      "value": 0.08
+    },
+    "exact_group_accuracy": {
+      "denominator": 25,
+      "numerator": 3,
+      "value": 0.12
+    },
+    "exception_classification_accuracy": {
+      "denominator": 11,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "outstanding_balance_accuracy": {
+      "denominator": 1,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "partial_settlement_accuracy": {
+      "denominator": 1,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "record_correctness": {
+      "denominator": 100,
+      "numerator": 29,
+      "value": 0.29
+    },
+    "record_link_f1": {
+      "denominator": 117,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "record_link_precision": {
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    },
+    "record_link_recall": {
+      "denominator": 117,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "repeated_allocations": 0,
+    "repeated_record_claims": 0,
+    "review_requirement_accuracy": {
+      "denominator": 25,
+      "numerator": 10,
+      "value": 0.4
+    },
+    "scenario_accuracy": {
+      "denominator": 25,
+      "numerator": 0,
+      "value": 0.0
+    }
+  },
+  "notes": [
+    "No composite score is produced. Safety, coverage, and accuracy are reported separately.",
+    "An always-escalate run can show no wrongful auto-resolutions while scenario accuracy and coverage stay low.",
+    "Natural-language explanation quality is not evaluated. There is no language-model judge.",
+    "Process separation and directory separation are not access-control boundaries against untrusted code.",
+    "Fault-recovery rate is unavailable until a resilience system exists.",
+    "The exact-match reference baseline is not the production matching engine.",
+    "An oracle fixture reads ground truth and is not a reconciliation benchmark."
+  ],
+  "performance": {
+    "failed_processing": {
+      "status": "measured",
+      "value": 0
+    },
+    "fallbacks": {
+      "status": "measured",
+      "value": 0
+    },
+    "latency": {
+      "mean_ms": null,
+      "median_ms": null,
+      "p95_ms": null,
+      "p99_ms": null,
+      "sample_size": 0,
+      "status": "unavailable"
+    },
+    "model": {
+      "calls": null,
+      "cost": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "reason": "No model usage was reported. Unknown usage is not reported as zero.",
+      "status": "unavailable"
+    },
+    "observed_fallbacks": {
+      "status": "measured",
+      "value": 0
+    },
+    "observed_timeouts": {
+      "status": "measured",
+      "value": 0
+    },
+    "recovery_rate": {
+      "reason": "Fault recovery is not measured until the resilience system exists.",
+      "status": "unavailable",
+      "value": null
+    },
+    "retries": {
+      "status": "measured",
+      "value": 0
+    },
+    "throughput_records_per_second": 1399423.54258866,
+    "throughput_status": "measured",
+    "timeouts": {
+      "status": "measured",
+      "value": 0
+    },
+    "total_duration_ms": 0.07145799463614821,
+    "total_duration_status": "measured"
+  },
+  "record_count": 100,
+  "safety": {
+    "ambiguity_handling_accuracy": {
+      "denominator": 1,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "auto_resolution_coverage": {
+      "denominator": 25,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "correct_auto_resolution_of_all": {
+      "denominator": 25,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "correct_auto_resolution_of_auto": {
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    },
+    "correct_escalation_rate": {
+      "denominator": 10,
+      "numerator": 10,
+      "value": 1.0
+    },
+    "duplicate_handling_accuracy": {
+      "denominator": 2,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "missed_exception_rate": {
+      "denominator": 11,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "unaccounted_record_rate": {
+      "denominator": 100,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "unnecessary_escalation_rate": {
+      "denominator": 15,
+      "numerator": 15,
+      "value": 1.0
+    },
+    "unsupported_match_rate": {
+      "denominator": 25,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "wrongful_auto_resolution_of_all": {
+      "denominator": 25,
+      "numerator": 0,
+      "value": 0.0
+    },
+    "wrongful_auto_resolution_of_auto": {
+      "denominator": 0,
+      "numerator": 0,
+      "value": null
+    }
+  },
+  "scenario_breakdown": [
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 1,
+      "review_escalations": 1,
+      "scenario_type": "exact_one_to_one",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 1,
+      "review_escalations": 1,
+      "scenario_type": "fuzzy_counterparty",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 1,
+      "review_escalations": 1,
+      "scenario_type": "fuzzy_reference",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 1,
+      "review_escalations": 1,
+      "scenario_type": "small_date_difference",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 1,
+      "review_escalations": 1,
+      "scenario_type": "consistent_trio",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 2,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 2,
+      "integrity_violations": 0,
+      "missed_matches": 2,
+      "review_escalations": 2,
+      "scenario_type": "split_payment",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 2,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 2,
+      "integrity_violations": 0,
+      "missed_matches": 2,
+      "review_escalations": 2,
+      "scenario_type": "batched_payment",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 2,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 2,
+      "integrity_violations": 0,
+      "missed_matches": 2,
+      "review_escalations": 2,
+      "scenario_type": "multiple_ledger_entries",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 1,
+      "review_escalations": 1,
+      "scenario_type": "partial_payment",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 1,
+      "review_escalations": 1,
+      "scenario_type": "similar_counterparty",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 1,
+      "review_escalations": 1,
+      "scenario_type": "identical_amounts",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 1,
+      "review_escalations": 1,
+      "scenario_type": "duplicate_bank",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 1,
+      "review_escalations": 1,
+      "scenario_type": "duplicate_ledger",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 0,
+      "review_escalations": 1,
+      "scenario_type": "missing_bank",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 2,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 2,
+      "integrity_violations": 0,
+      "missed_matches": 0,
+      "review_escalations": 2,
+      "scenario_type": "missing_ledger",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 0,
+      "review_escalations": 1,
+      "scenario_type": "missing_invoice",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 0,
+      "review_escalations": 1,
+      "scenario_type": "amount_discrepancy",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 0,
+      "review_escalations": 1,
+      "scenario_type": "date_discrepancy",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 0,
+      "review_escalations": 1,
+      "scenario_type": "ambiguous",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 0,
+      "review_escalations": 1,
+      "scenario_type": "unmatched",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    },
+    {
+      "correct": 0,
+      "evaluated": 1,
+      "failed": 0,
+      "false_matches": 0,
+      "incorrect": 1,
+      "integrity_violations": 0,
+      "missed_matches": 0,
+      "review_escalations": 1,
+      "scenario_type": "conflicting_evidence",
+      "unresolved": 0,
+      "wrongful_auto_resolutions": 0
+    }
+  ],
+  "schema_version": 1
+}

@@ -33,6 +33,7 @@ A mocked test is not real end-to-end verification. Unit tests, integration tests
 | Backend token checks | Implemented | Automated tests passed for RSA and ES256 tokens, HS256 rejection, and a JWKS outage | The unit suite does not call the live JWKS | Not a browser feature | One live session token was accepted. `GET /me` returned profile missing, not 401 | Profile save, workspace access, and a second user are not verified | Repeat profile and workspace calls, then isolation between two users | High | Production issuer |
 | Financial reconciliation | Not implemented | Not implemented | Not implemented | Not implemented | Pending manual verification | None | Do not start until the owner asks | High | Not applicable yet |
 | Synthetic dataset generator | Implemented | Automated tests passed for every scenario, determinism, difficulty, integrity, and the CLI | Generation and validation run on local files only | Not a browser feature | Not a reconciliation result | None | Do not treat the sample as a bank format or as accuracy | Medium | Generator stays independent of the API |
+| Evaluation harness | Implemented | Automated tests passed, including hand-calculated metric fixtures, the committed v1 sample, and the CLI | Grades local prediction files only | Not a browser feature | Reference adapters were run on the v1 sample. That is not a product accuracy result | None | Do not treat the exact-match baseline as the production matcher | Medium | Harness stays independent of the API and of model providers |
 
 ## Foundational session check
 
@@ -60,7 +61,7 @@ Password sign-in posts the session to `/auth/session`, and that route sets the c
 
 From `backend/`, with `backend/.venv`: `python -m pytest`.
 
-From the repository root, with that same virtual environment: `backend/.venv/bin/python -m pytest eval/generator`. Generator tests use temporary directories and do not call Supabase, Postgres, or Gemini. The committed sample is checked with `backend/.venv/bin/python -m eval.generator validate --dataset eval/datasets/v1`.
+From the repository root, with that same virtual environment: `backend/.venv/bin/python -m pytest eval/generator` and `backend/.venv/bin/python -m pytest eval/harness`. Generator and harness tests use temporary directories and do not call Supabase, Postgres, or Gemini. The committed sample is checked with `backend/.venv/bin/python -m eval.generator validate --dataset eval/datasets/v1`. A reference grade is `backend/.venv/bin/python -m eval.harness run --dataset eval/datasets/v1 --adapter exact --output /tmp/ledgerguard-exact`.
 
 From `frontend/`, with Node.js 24: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, and `npm run test:e2e`. Install the browsers once with `npx playwright install chromium webkit`.
 

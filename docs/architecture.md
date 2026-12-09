@@ -1,6 +1,6 @@
 # LedgerGuard architecture
 
-**Status: partial.** The FastAPI process, health checks, configuration, logging, error handling, the profile/workspace database, authentication screens, and the synthetic dataset generator exist. Financial tables, agents, matching, and the evaluation runner are still design. Directory names without an implementation note below are reserved locations.
+**Status: partial.** The FastAPI process, health checks, configuration, logging, error handling, the profile/workspace database, authentication screens, the synthetic dataset generator, and the evaluation harness exist. Financial tables, agents, and the production matcher are still design. Directory names without an implementation note below are reserved locations.
 
 ## Purpose
 
@@ -184,9 +184,9 @@ Pytest covers the health API, configuration, CORS, database URL handling, readin
 
 ### Evaluation
 
-**Status: generator and one sample dataset.** The package is `eval/generator/`. The committed sample is `eval/datasets/v1/`. The schema and commands are in [datasets.md](datasets.md).
+**Status: generator, harness, and reference baselines.** The generator is `eval/generator/`. The committed sample is `eval/datasets/v1/`. The grader is `eval/harness/`. Reference runs of an abstaining adapter and an exact-match adapter are in `eval/baselines/`. The schema and commands are in [datasets.md](datasets.md) and [evaluation.md](evaluation.md).
 
-Inputs are fictional bank, ledger, and invoice records. Labels live in a sibling directory and record the expected disposition: matched, exception, or needs review. A future harness should compare system output with those labels. Baselines under `eval/baselines/` are still only a placeholder. The generator does not produce accuracy, latency, or cost figures, and the sample is not a real bank format.
+Inputs are fictional bank, ledger, and invoice records. Labels live in a sibling directory. The harness opens them only after a prediction exists. That order is not an access-control boundary. The sample is not a real bank format. The reference baselines are not a product accuracy claim, and the production matcher is not implemented.
 
 ## Frontend
 
@@ -210,6 +210,7 @@ The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css
 - Backend Pytest suite.
 - Authentication screens, cookie sessions, and backend token checks. Live inbox, OAuth consent, and production remain open.
 - Synthetic dataset generator in `eval/generator/` and the small sample in `eval/datasets/v1/`.
+- Evaluation harness in `eval/harness/`, plus reference baseline reports in `eval/baselines/`.
 
 `GET /health` reports process liveness only. `GET /health/ready` reports database connectivity only. Neither route claims that authentication or Gemini is available.
 
@@ -218,8 +219,7 @@ The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css
 - A completed live authentication proof. Screens, cookies, and token checks exist. Inbox delivery, OAuth consent, profile save, workspace isolation, logout-then-deny, and production redirects are still open. See [authentication.md](authentication.md).
 - Financial tables and a least-privilege runtime database role.
 - A Gemini client and prompts.
-- Agent, matcher, verifier, integrity, and orchestrator code.
-- An evaluation grader and saved baselines.
+- Agent, production matcher, verifier, and orchestrator code.
 - Real customer bank statements, ledgers, or invoices.
 
 When a later milestone implements a box in the diagram, update this document in the same change and move that box from "planned" to "implemented," with the module path that actually contains the code.
