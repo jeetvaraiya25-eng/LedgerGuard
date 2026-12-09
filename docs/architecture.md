@@ -1,6 +1,6 @@
 # LedgerGuard architecture
 
-**Status: partial.** The FastAPI process, health checks, configuration, logging, error handling, and the profile/workspace database exist. Authentication, financial records, agents, matching, and the orchestrator are still design. Directory names without an implementation note below are reserved locations.
+**Status: partial.** The FastAPI process, health checks, configuration, logging, error handling, the profile/workspace database, authentication screens, and the synthetic dataset generator exist. Financial tables, agents, matching, and the evaluation runner are still design. Directory names without an implementation note below are reserved locations.
 
 ## Purpose
 
@@ -184,9 +184,9 @@ Pytest covers the health API, configuration, CORS, database URL handling, readin
 
 ### Evaluation
 
-Planned homes: `eval/datasets/`, `eval/baselines/`.
+**Status: generator and one sample dataset.** The package is `eval/generator/`. The committed sample is `eval/datasets/v1/`. The schema and commands are in [datasets.md](datasets.md).
 
-A ground-truth case should contain synthetic source records and the expected disposition of each item: matched, exception, or needs review. The harness should compare system output with that label. Baselines are saved outputs of a named system version so later changes can be compared. Until a harness and a dataset exist, the project has no accuracy, latency, or cost figures.
+Inputs are fictional bank, ledger, and invoice records. Labels live in a sibling directory and record the expected disposition: matched, exception, or needs review. A future harness should compare system output with those labels. Baselines under `eval/baselines/` are still only a placeholder. The generator does not produce accuracy, latency, or cost figures, and the sample is not a real bank format.
 
 ## Frontend
 
@@ -208,17 +208,18 @@ The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css
 - Environment configuration, JSON logs, and JSON error responses.
 - Alembic migration `0001_profiles_workspaces` for `user_profiles` and `workspaces`, including Row Level Security.
 - Backend Pytest suite.
+- Authentication screens, cookie sessions, and backend token checks. Live inbox, OAuth consent, and production remain open.
+- Synthetic dataset generator in `eval/generator/` and the small sample in `eval/datasets/v1/`.
 
 `GET /health` reports process liveness only. `GET /health/ready` reports database connectivity only. Neither route claims that authentication or Gemini is available.
 
 ## What is intentionally absent
 
-- Authentication endpoints, Supabase Auth calls, and OAuth applications.
-- Authentication screens and protected frontend routes. The public Next.js site exists and does not sign anyone in.
-- Profile and workspace HTTP routes.
-- Financial tables, a least-privilege runtime database role, and backend ownership checks.
+- A completed live authentication proof. Screens, cookies, and token checks exist. Inbox delivery, OAuth consent, profile save, workspace isolation, logout-then-deny, and production redirects are still open. See [authentication.md](authentication.md).
+- Financial tables and a least-privilege runtime database role.
 - A Gemini client and prompts.
 - Agent, matcher, verifier, integrity, and orchestrator code.
-- Sample customer data.
+- An evaluation grader and saved baselines.
+- Real customer bank statements, ledgers, or invoices.
 
 When a later milestone implements a box in the diagram, update this document in the same change and move that box from "planned" to "implemented," with the module path that actually contains the code.

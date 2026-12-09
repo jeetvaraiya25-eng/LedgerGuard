@@ -8,7 +8,7 @@ LedgerGuard is an autonomous multi-agent financial reconciliation platform for t
 
 The product goal is a reviewable reconciliation workflow: source documents go in, proposed matches and exceptions come out, and a person accepts anything that deterministic rules and integrity checks cannot settle on their own. The system is a solo project owned by Jeet Varaiya.
 
-The repository contains the project foundation, a FastAPI backend, the profile and workspace database schema, Supabase authentication screens and token checks, and a Next.js public site. Agents, financial storage, and evaluation runs are later milestones. Do not describe planned work as implemented. Do not invent performance metrics, test results, or completed functionality. Authentication is not treated as finished until email delivery, OAuth consent, and production redirects are tested on localhost and production.
+The repository contains the project foundation, a FastAPI backend, the profile and workspace database schema, Supabase authentication screens and token checks, a Next.js public site, and a synthetic dataset generator. Agents, financial storage, matching, and evaluation runs are later milestones. Do not describe planned work as implemented. Do not invent performance metrics, test results, or completed functionality. Authentication is not treated as finished until email delivery, OAuth consent, and production redirects are tested on localhost and production.
 
 ## Ownership
 
@@ -42,7 +42,7 @@ Authorship rules:
 - Never commit secrets, API keys, tokens, passwords, or private financial information.
 - `backend/.env.example` may list variable names and safe non-secret defaults. Real secrets belong in an untracked local `.env`.
 - Do not commit customer bank statements, ledgers, invoices, exports, or other private datasets.
-- Synthetic evaluation data, when it is added later, must be clearly synthetic and free of real account numbers, names, and transaction histories.
+- Synthetic evaluation data must stay clearly synthetic and free of real account numbers, names, and transaction histories.
 - Do not log passwords, access tokens, refresh tokens, authorization headers, or recovery tokens.
 - Do not expose secret values through API responses, exception messages, or logs.
 - OAuth client secrets belong in Supabase and the provider dashboards, not in Git.
@@ -134,4 +134,4 @@ Do not implement protected financial-data endpoints before this authentication m
 
 ## Current milestone
 
-Authentication screens, session cookies, backend token checks, password visibility, and Playwright coverage are in place. Password sign-in posts the session to a same-origin route that sets the cookie after Supabase accepts it. Chromium and WebKit tests cover that cookie and still reject a fake token. A real Safari sign-in reached `/account`, showed the registered email, and stayed there after refresh. Backend profile save, workspace access, user isolation, logout-then-deny, Google, GitHub, recovery, and production are not fully verified. The owner has asked for a Phase 6 synthetic-dataset plan. Do not implement that generator until the plan is approved.
+Authentication screens, session cookies, backend token checks, password visibility, and Playwright coverage are in place. Password sign-in posts the session to a same-origin route that sets the cookie after Supabase accepts it. Chromium and WebKit tests cover that cookie and still reject a fake token. A real Safari sign-in reached `/account`, showed the registered email, and stayed there after refresh. Backend profile save, workspace access, user isolation, logout-then-deny, Google, GitHub, recovery, and production are not fully verified. Phase 6 adds the synthetic dataset generator in `eval/generator/` and one small sample in `eval/datasets/v1`. The matching engine, evaluation grader, agents, and financial tables are not started. Do not start Phase 7 until the owner asks.

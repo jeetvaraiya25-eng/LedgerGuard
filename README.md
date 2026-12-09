@@ -2,7 +2,7 @@
 
 LedgerGuard is a solo project by Jeet Varaiya for the [Zyrelyx Global AI Hackathon 2026](https://zyrelyx-global-ai-hackathon.devpost.com/). It is the foundation of an autonomous multi-agent platform for reconciling bank statements, accounting ledgers, and invoices.
 
-The repository contains the project layout, design notes, and a FastAPI backend with a health check. No reconciliation engine, authentication flow, user interface, database, or model integration is implemented yet.
+The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens, profile and workspace storage, and a synthetic dataset generator. No reconciliation engine, financial tables, or model integration is implemented yet.
 
 ## The problem
 
@@ -26,7 +26,7 @@ LedgerGuard is designed to run that workflow as an explicit, reviewable pipeline
 8. Keep an audit trail of each state change, and test failure and recovery on purpose.
 9. Score the system against labelled evaluation sets when those sets exist.
 
-Every step above is a design goal. None of it runs in this repository yet.
+The pipeline above is a design goal. The synthetic dataset generator runs on its own. Matching, agents, and scoring do not.
 
 ## Specialized multi-agent architecture
 
@@ -63,9 +63,9 @@ The orchestrator is intended to persist the current state of each run, retry tra
 
 ## Ground-truth evaluation and benchmarking
 
-Later evaluation is planned around labelled datasets in `eval/datasets/` and recorded baselines in `eval/baselines/`. A useful case will include the source rows, the expected links, and the expected exceptions. The harness should report match quality, exception quality, and how often the verifier or the integrity checks catch a bad proposal.
+The generator in `eval/generator/` writes fictional bank, ledger, and invoice records under `eval/datasets/`, with expected settlements kept in a separate labels file. The schema, scenarios, and commands are in [docs/datasets.md](docs/datasets.md). One small sample is committed at `eval/datasets/v1`. Larger sets are generated when a run needs them.
 
-This repository has no datasets, no baselines, and no scores. Hackathon rules prohibit fabricated benchmarks. Numbers will be added only after a real run against data that is safe to publish.
+A future harness should compare system output with those labels and record baselines in `eval/baselines/`. That harness does not exist. The sample is not a bank-file format and it is not a reconciliation accuracy result. Hackathon rules prohibit fabricated benchmarks.
 
 ## Technology stack
 
@@ -77,7 +77,8 @@ This repository has no datasets, no baselines, and no scores. Hackathon rules pr
 | Identity | Supabase Auth | Local screens and token checks; live provider tests open |
 | Primary model | Google Gemini | Not connected |
 | Orchestration | Custom Python state machine | Not implemented |
-| Tests | Pytest | Backend suite in place |
+| Tests | Pytest | Backend suite and generator suite in place |
+| Evaluation data | Synthetic generator, standard library only | Small v1 sample committed. No grader or baselines |
 | Version control | Git and GitHub | In use |
 
 Backend dependencies are installed inside `backend/.venv`. That directory is not committed. SQLAlchemy, psycopg, and Alembic are used by the database foundation. pandas, RapidFuzz, HTTPX, and python-multipart are installed for later milestones and are not used by the current API.
@@ -108,6 +109,8 @@ LedgerGuard/
 ├── frontend/
 ├── eval/
 │   ├── datasets/
+│   │   └── v1/
+│   ├── generator/
 │   └── baselines/
 ├── docs/
 │   ├── architecture.md
@@ -120,7 +123,7 @@ LedgerGuard/
 └── README.md
 ```
 
-Python packages contain `__init__.py`. `frontend/` and `eval/` still use `.gitkeep`. `backend/.venv` is local and gitignored.
+Python packages contain `__init__.py`. `eval/baselines/` is still only a placeholder. `backend/.venv` is local and gitignored.
 
 ## Current development status
 
@@ -139,6 +142,7 @@ Implemented:
 - Credential redaction for logs, settings errors, and database failures. Automated tests use fake secrets.
 - Next.js public site, design system, light and dark themes, authentication screens, and a typed client for the health routes.
 - Supabase email, Google, and GitHub sign-in screens, cookie sessions, password recovery pages, and backend access-token checks for `/me` and `/workspaces`.
+- Synthetic dataset generator and the small `eval/datasets/v1` sample. See [docs/datasets.md](docs/datasets.md).
 
 Not implemented:
 
@@ -147,10 +151,10 @@ Not implemented:
 - Gemini client, prompts, and agents.
 - Deterministic matching, integrity checks, and the state machine.
 - Human-review interface.
-- Chaos tests and the evaluation harness.
+- Chaos tests, the evaluation grader, and baselines.
 - Deployment, demo video, and Devpost submission.
 
-The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication code is in place. The next product milestone starts only when the owner explicitly asks for it.
+The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication code is in place, and the dataset generator is in place. The next product milestone starts only when the owner explicitly asks for it.
 
 ## Frontend quick start
 
@@ -187,7 +191,8 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 ## Documentation
 
 - [Architecture](docs/architecture.md) — running API shell and the remaining design.
-- [Authentication](docs/authentication.md) — planned Supabase Auth design. Not implemented.
+- [Authentication](docs/authentication.md) — Supabase Auth design. Screens and token checks exist. Live provider checks are still open.
+- [Datasets](docs/datasets.md) — synthetic generator, schema, and scenarios.
 - [Roadmap](docs/roadmap.md) — milestone sequence and status.
 - [API contract](docs/api-contract.md) — implemented health contract and planned routes.
 - [Setup](docs/setup.md) — backend virtual environment, startup, and tests.
@@ -198,7 +203,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - Owner and sole participant: Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)).
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
-- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, and the browser tests. No AI tool is a Git author or co-author.
+- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, and the synthetic dataset generator. No AI tool is a Git author or co-author.
 - Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, `@supabase/supabase-js`, `@supabase/ssr`, and Playwright 1.65.2. The app was initialized with `create-next-app` and the shadcn CLI.
 - Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, PyJWT 2.10.1, and Pytest 9.2.0.
 - No pre-existing application code or starter template was imported.

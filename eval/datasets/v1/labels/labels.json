@@ -1,0 +1,1077 @@
+{
+  "cases": [
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 119100,
+              "invoice_id": "rec-d15dbe863dd9",
+              "record_id": "rec-8de1eea2425a"
+            },
+            {
+              "amount_cents": 119100,
+              "invoice_id": "rec-d15dbe863dd9",
+              "record_id": "rec-76fd6825c2b4"
+            },
+            {
+              "amount_cents": 119100,
+              "invoice_id": "rec-d15dbe863dd9",
+              "record_id": "rec-d15dbe863dd9"
+            },
+            {
+              "amount_cents": 87200,
+              "invoice_id": "rec-d5125de8d696",
+              "record_id": "rec-8de1eea2425a"
+            },
+            {
+              "amount_cents": 87200,
+              "invoice_id": "rec-d5125de8d696",
+              "record_id": "rec-76fd6825c2b4"
+            },
+            {
+              "amount_cents": 87200,
+              "invoice_id": "rec-d5125de8d696",
+              "record_id": "rec-d5125de8d696"
+            },
+            {
+              "amount_cents": 114200,
+              "invoice_id": "rec-155735c58b8d",
+              "record_id": "rec-8de1eea2425a"
+            },
+            {
+              "amount_cents": 114200,
+              "invoice_id": "rec-155735c58b8d",
+              "record_id": "rec-76fd6825c2b4"
+            },
+            {
+              "amount_cents": 114200,
+              "invoice_id": "rec-155735c58b8d",
+              "record_id": "rec-155735c58b8d"
+            }
+          ],
+          "group_id": "grp-603602e0239d",
+          "record_ids": [
+            "rec-8de1eea2425a",
+            "rec-76fd6825c2b4",
+            "rec-d15dbe863dd9",
+            "rec-d5125de8d696",
+            "rec-155735c58b8d"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-05181b1f7693",
+      "scenario_type": "batched_payment",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 1,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 103200,
+              "invoice_id": "rec-861ae6b07e2d",
+              "record_id": "rec-934494f4ffe3"
+            },
+            {
+              "amount_cents": 103200,
+              "invoice_id": "rec-861ae6b07e2d",
+              "record_id": "rec-d1a1ea179c94"
+            },
+            {
+              "amount_cents": 103200,
+              "invoice_id": "rec-861ae6b07e2d",
+              "record_id": "rec-861ae6b07e2d"
+            }
+          ],
+          "group_id": "grp-0add9108595e",
+          "record_ids": [
+            "rec-934494f4ffe3",
+            "rec-d1a1ea179c94",
+            "rec-861ae6b07e2d"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-1be97145d0f7",
+      "scenario_type": "small_date_difference",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [
+        "rec-dff2dad7b29d",
+        "rec-0f46230793e1",
+        "rec-e99654fd5327",
+        "rec-4dba5982ee37"
+      ],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "needs_review",
+      "duplicate_record_ids": [],
+      "exception_type": "ambiguous",
+      "groups": [],
+      "outstanding_cents": 0,
+      "review_required": true,
+      "scenario_id": "scn-30254f3f324b",
+      "scenario_type": "ambiguous",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 427200,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "exception",
+      "duplicate_record_ids": [
+        "rec-cfb53967a5d2",
+        "rec-de303bd6c740"
+      ],
+      "exception_type": "duplicate_bank",
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 427200,
+              "invoice_id": "rec-91246cc74c5e",
+              "record_id": "rec-f3990e8e7d87"
+            },
+            {
+              "amount_cents": 427200,
+              "invoice_id": "rec-91246cc74c5e",
+              "record_id": "rec-91246cc74c5e"
+            }
+          ],
+          "group_id": "grp-289ac1804c36",
+          "record_ids": [
+            "rec-cfb53967a5d2",
+            "rec-f3990e8e7d87",
+            "rec-91246cc74c5e",
+            "rec-de303bd6c740"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": true,
+      "scenario_id": "scn-3ddaa23651a0",
+      "scenario_type": "duplicate_bank",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "exception",
+      "duplicate_record_ids": [],
+      "exception_type": "missing_ledger",
+      "groups": [
+        {
+          "allocations": [],
+          "group_id": "grp-1bf5b53e251d",
+          "record_ids": [
+            "rec-13a229a9d4e6",
+            "rec-932de8756a90"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": true,
+      "scenario_id": "scn-40b3d085cec8",
+      "scenario_type": "missing_ledger",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 50500,
+              "invoice_id": "rec-6ee7d8c3eb72",
+              "record_id": "rec-fca74873264c"
+            },
+            {
+              "amount_cents": 55200,
+              "invoice_id": "rec-6ee7d8c3eb72",
+              "record_id": "rec-2716226404c5"
+            },
+            {
+              "amount_cents": 35500,
+              "invoice_id": "rec-6ee7d8c3eb72",
+              "record_id": "rec-d6488cd41739"
+            },
+            {
+              "amount_cents": 50500,
+              "invoice_id": "rec-6ee7d8c3eb72",
+              "record_id": "rec-b5fb84e5019e"
+            },
+            {
+              "amount_cents": 55200,
+              "invoice_id": "rec-6ee7d8c3eb72",
+              "record_id": "rec-325ac12ac371"
+            },
+            {
+              "amount_cents": 35500,
+              "invoice_id": "rec-6ee7d8c3eb72",
+              "record_id": "rec-9bdfc197c65d"
+            },
+            {
+              "amount_cents": 141200,
+              "invoice_id": "rec-6ee7d8c3eb72",
+              "record_id": "rec-6ee7d8c3eb72"
+            }
+          ],
+          "group_id": "grp-ec1619ac2ce3",
+          "record_ids": [
+            "rec-fca74873264c",
+            "rec-2716226404c5",
+            "rec-d6488cd41739",
+            "rec-b5fb84e5019e",
+            "rec-325ac12ac371",
+            "rec-9bdfc197c65d",
+            "rec-6ee7d8c3eb72"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-69b14415c428",
+      "scenario_type": "split_payment",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 60500,
+              "invoice_id": "rec-357e6ce2dfec",
+              "record_id": "rec-fddc1b325337"
+            },
+            {
+              "amount_cents": 60500,
+              "invoice_id": "rec-357e6ce2dfec",
+              "record_id": "rec-14e518497116"
+            },
+            {
+              "amount_cents": 60500,
+              "invoice_id": "rec-357e6ce2dfec",
+              "record_id": "rec-357e6ce2dfec"
+            }
+          ],
+          "group_id": "grp-8d69adb04c99",
+          "record_ids": [
+            "rec-fddc1b325337",
+            "rec-14e518497116",
+            "rec-357e6ce2dfec"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-715f4158439f",
+      "scenario_type": "fuzzy_counterparty",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [
+        "rec-ac7dc36dc4d2",
+        "rec-202fd53b6053",
+        "rec-f97e6c5f886a",
+        "rec-c2deaddc20ca"
+      ],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 3200,
+      "disposition": "needs_review",
+      "duplicate_record_ids": [],
+      "exception_type": "conflicting_evidence",
+      "groups": [],
+      "outstanding_cents": 0,
+      "review_required": true,
+      "scenario_id": "scn-851940ac9fbe",
+      "scenario_type": "conflicting_evidence",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 162300,
+              "invoice_id": "rec-3350d99d4b72",
+              "record_id": "rec-062f093165c9"
+            },
+            {
+              "amount_cents": 162300,
+              "invoice_id": "rec-3350d99d4b72",
+              "record_id": "rec-3169f67730c7"
+            },
+            {
+              "amount_cents": 162300,
+              "invoice_id": "rec-3350d99d4b72",
+              "record_id": "rec-3350d99d4b72"
+            }
+          ],
+          "group_id": "grp-1df27309c841",
+          "record_ids": [
+            "rec-062f093165c9",
+            "rec-3169f67730c7",
+            "rec-3350d99d4b72"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-8883ae4ce78c",
+      "scenario_type": "consistent_trio",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 67100,
+              "invoice_id": "rec-9ae3a61f2b5b",
+              "record_id": "rec-bbe8f9adece9"
+            },
+            {
+              "amount_cents": 67100,
+              "invoice_id": "rec-9ae3a61f2b5b",
+              "record_id": "rec-3b5ceb77739e"
+            },
+            {
+              "amount_cents": 67100,
+              "invoice_id": "rec-9ae3a61f2b5b",
+              "record_id": "rec-9ae3a61f2b5b"
+            }
+          ],
+          "group_id": "grp-6bcb14f42be1",
+          "record_ids": [
+            "rec-bbe8f9adece9",
+            "rec-3b5ceb77739e",
+            "rec-9ae3a61f2b5b"
+          ]
+        },
+        {
+          "allocations": [
+            {
+              "amount_cents": 67100,
+              "invoice_id": "rec-a557b7b31346",
+              "record_id": "rec-c8af7a79f6e0"
+            },
+            {
+              "amount_cents": 67100,
+              "invoice_id": "rec-a557b7b31346",
+              "record_id": "rec-d43e11e346a9"
+            },
+            {
+              "amount_cents": 67100,
+              "invoice_id": "rec-a557b7b31346",
+              "record_id": "rec-a557b7b31346"
+            }
+          ],
+          "group_id": "grp-4c2cd7d12d3c",
+          "record_ids": [
+            "rec-c8af7a79f6e0",
+            "rec-d43e11e346a9",
+            "rec-a557b7b31346"
+          ]
+        },
+        {
+          "allocations": [
+            {
+              "amount_cents": 67100,
+              "invoice_id": "rec-224ecd75bde0",
+              "record_id": "rec-0c4151be3245"
+            },
+            {
+              "amount_cents": 67100,
+              "invoice_id": "rec-224ecd75bde0",
+              "record_id": "rec-16a4953d5892"
+            },
+            {
+              "amount_cents": 67100,
+              "invoice_id": "rec-224ecd75bde0",
+              "record_id": "rec-224ecd75bde0"
+            }
+          ],
+          "group_id": "grp-7b19cbc86def",
+          "record_ids": [
+            "rec-0c4151be3245",
+            "rec-16a4953d5892",
+            "rec-224ecd75bde0"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-8db00cd201ee",
+      "scenario_type": "identical_amounts",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 23300,
+              "invoice_id": "rec-a5f5be2cda8c",
+              "record_id": "rec-29b4d900467b"
+            },
+            {
+              "amount_cents": 23300,
+              "invoice_id": "rec-a5f5be2cda8c",
+              "record_id": "rec-4c6fc551837c"
+            },
+            {
+              "amount_cents": 23300,
+              "invoice_id": "rec-a5f5be2cda8c",
+              "record_id": "rec-a5f5be2cda8c"
+            }
+          ],
+          "group_id": "grp-588ea4759adf",
+          "record_ids": [
+            "rec-29b4d900467b",
+            "rec-4c6fc551837c",
+            "rec-a5f5be2cda8c"
+          ]
+        }
+      ],
+      "outstanding_cents": 178100,
+      "review_required": false,
+      "scenario_id": "scn-91a84c343333",
+      "scenario_type": "partial_payment",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "exception",
+      "duplicate_record_ids": [],
+      "exception_type": "missing_invoice",
+      "groups": [
+        {
+          "allocations": [],
+          "group_id": "grp-5ad292cb57a8",
+          "record_ids": [
+            "rec-0e538087fe1c",
+            "rec-d585a5927855"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": true,
+      "scenario_id": "scn-96c09cccee70",
+      "scenario_type": "missing_invoice",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "exception",
+      "duplicate_record_ids": [],
+      "exception_type": "missing_bank",
+      "groups": [
+        {
+          "allocations": [],
+          "group_id": "grp-53c5f554e1b0",
+          "record_ids": [
+            "rec-9fa964049b58",
+            "rec-ed2cec787738"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": true,
+      "scenario_id": "scn-9e730008d550",
+      "scenario_type": "missing_bank",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 3700,
+      "disposition": "exception",
+      "duplicate_record_ids": [],
+      "exception_type": "amount_discrepancy",
+      "groups": [
+        {
+          "allocations": [],
+          "group_id": "grp-57281acc38af",
+          "record_ids": [
+            "rec-45e9b4cf3acc",
+            "rec-f2c47ef7dcae",
+            "rec-03098f8eb0a1"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": true,
+      "scenario_id": "scn-bcd44a21dabf",
+      "scenario_type": "amount_discrepancy",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 6800,
+              "invoice_id": "rec-617d416fde94",
+              "record_id": "rec-c808947fb224"
+            },
+            {
+              "amount_cents": 6800,
+              "invoice_id": "rec-617d416fde94",
+              "record_id": "rec-a22ac8a7dec4"
+            },
+            {
+              "amount_cents": 6800,
+              "invoice_id": "rec-617d416fde94",
+              "record_id": "rec-617d416fde94"
+            }
+          ],
+          "group_id": "grp-af584e94398e",
+          "record_ids": [
+            "rec-c808947fb224",
+            "rec-a22ac8a7dec4",
+            "rec-617d416fde94"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-c12b0df3905f",
+      "scenario_type": "exact_one_to_one",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 32,
+      "discrepancy_cents": 0,
+      "disposition": "exception",
+      "duplicate_record_ids": [],
+      "exception_type": "date_discrepancy",
+      "groups": [
+        {
+          "allocations": [],
+          "group_id": "grp-acc31c3b139e",
+          "record_ids": [
+            "rec-259ca26e07e6",
+            "rec-0394574fafdc",
+            "rec-8fe55db3cb14"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": true,
+      "scenario_id": "scn-c9eb2088cab3",
+      "scenario_type": "date_discrepancy",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 205500,
+              "invoice_id": "rec-30d0ac355e66",
+              "record_id": "rec-1b06b2372437"
+            },
+            {
+              "amount_cents": 205500,
+              "invoice_id": "rec-30d0ac355e66",
+              "record_id": "rec-0144f0374c79"
+            },
+            {
+              "amount_cents": 205500,
+              "invoice_id": "rec-30d0ac355e66",
+              "record_id": "rec-30d0ac355e66"
+            }
+          ],
+          "group_id": "grp-360cc47f6f62",
+          "record_ids": [
+            "rec-1b06b2372437",
+            "rec-0144f0374c79",
+            "rec-30d0ac355e66"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-cdc9891e6cb4",
+      "scenario_type": "fuzzy_reference",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 103400,
+              "invoice_id": "rec-c5502f107617",
+              "record_id": "rec-8034e44a950a"
+            },
+            {
+              "amount_cents": 103400,
+              "invoice_id": "rec-c5502f107617",
+              "record_id": "rec-0970f99ebabc"
+            },
+            {
+              "amount_cents": 103400,
+              "invoice_id": "rec-c5502f107617",
+              "record_id": "rec-c5502f107617"
+            },
+            {
+              "amount_cents": 94000,
+              "invoice_id": "rec-e069efffb1a1",
+              "record_id": "rec-8034e44a950a"
+            },
+            {
+              "amount_cents": 94000,
+              "invoice_id": "rec-e069efffb1a1",
+              "record_id": "rec-0970f99ebabc"
+            },
+            {
+              "amount_cents": 94000,
+              "invoice_id": "rec-e069efffb1a1",
+              "record_id": "rec-e069efffb1a1"
+            },
+            {
+              "amount_cents": 58500,
+              "invoice_id": "rec-b4a945a1ae0e",
+              "record_id": "rec-8034e44a950a"
+            },
+            {
+              "amount_cents": 58500,
+              "invoice_id": "rec-b4a945a1ae0e",
+              "record_id": "rec-0970f99ebabc"
+            },
+            {
+              "amount_cents": 58500,
+              "invoice_id": "rec-b4a945a1ae0e",
+              "record_id": "rec-b4a945a1ae0e"
+            }
+          ],
+          "group_id": "grp-aa204e869cac",
+          "record_ids": [
+            "rec-8034e44a950a",
+            "rec-0970f99ebabc",
+            "rec-c5502f107617",
+            "rec-e069efffb1a1",
+            "rec-b4a945a1ae0e"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-d52b63673daa",
+      "scenario_type": "batched_payment",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 12500,
+              "invoice_id": "rec-4f1b0d1fb7f7",
+              "record_id": "rec-e702377a244b"
+            },
+            {
+              "amount_cents": 27900,
+              "invoice_id": "rec-4f1b0d1fb7f7",
+              "record_id": "rec-be77e7150567"
+            },
+            {
+              "amount_cents": 33300,
+              "invoice_id": "rec-4f1b0d1fb7f7",
+              "record_id": "rec-07ef0485d4dc"
+            },
+            {
+              "amount_cents": 12500,
+              "invoice_id": "rec-4f1b0d1fb7f7",
+              "record_id": "rec-d055776cc9d6"
+            },
+            {
+              "amount_cents": 27900,
+              "invoice_id": "rec-4f1b0d1fb7f7",
+              "record_id": "rec-d47c925c5b77"
+            },
+            {
+              "amount_cents": 33300,
+              "invoice_id": "rec-4f1b0d1fb7f7",
+              "record_id": "rec-4d8c06bd05c5"
+            },
+            {
+              "amount_cents": 73700,
+              "invoice_id": "rec-4f1b0d1fb7f7",
+              "record_id": "rec-4f1b0d1fb7f7"
+            }
+          ],
+          "group_id": "grp-04a1dd47a5e0",
+          "record_ids": [
+            "rec-e702377a244b",
+            "rec-be77e7150567",
+            "rec-07ef0485d4dc",
+            "rec-d055776cc9d6",
+            "rec-d47c925c5b77",
+            "rec-4d8c06bd05c5",
+            "rec-4f1b0d1fb7f7"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-dab172a4f7a0",
+      "scenario_type": "split_payment",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "exception",
+      "duplicate_record_ids": [],
+      "exception_type": "missing_ledger",
+      "groups": [
+        {
+          "allocations": [],
+          "group_id": "grp-0465fc48bc4e",
+          "record_ids": [
+            "rec-2a679f746a57",
+            "rec-82ad2e249c7c"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": true,
+      "scenario_id": "scn-dda8bfa2904d",
+      "scenario_type": "missing_ledger",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "exception",
+      "duplicate_record_ids": [],
+      "exception_type": "unmatched",
+      "groups": [],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-e11c7567e427",
+      "scenario_type": "unmatched",
+      "unmatched_record_ids": [
+        "rec-949d0ff02231",
+        "rec-be58f5f284ae",
+        "rec-720eba7ef887"
+      ]
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 149400,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "exception",
+      "duplicate_record_ids": [
+        "rec-61e732655c35",
+        "rec-b063ca16737b"
+      ],
+      "exception_type": "duplicate_ledger",
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 149400,
+              "invoice_id": "rec-a13ddc2571c2",
+              "record_id": "rec-4a4e13210b04"
+            },
+            {
+              "amount_cents": 149400,
+              "invoice_id": "rec-a13ddc2571c2",
+              "record_id": "rec-a13ddc2571c2"
+            }
+          ],
+          "group_id": "grp-a86de8c6f7b3",
+          "record_ids": [
+            "rec-4a4e13210b04",
+            "rec-61e732655c35",
+            "rec-a13ddc2571c2",
+            "rec-b063ca16737b"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": true,
+      "scenario_id": "scn-e168ef4fc367",
+      "scenario_type": "duplicate_ledger",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 196700,
+              "invoice_id": "rec-59608e67c781",
+              "record_id": "rec-1ea5640de697"
+            },
+            {
+              "amount_cents": 196700,
+              "invoice_id": "rec-59608e67c781",
+              "record_id": "rec-59608e67c781"
+            },
+            {
+              "amount_cents": 78300,
+              "invoice_id": "rec-59608e67c781",
+              "record_id": "rec-85fbd380057e"
+            },
+            {
+              "amount_cents": 85100,
+              "invoice_id": "rec-59608e67c781",
+              "record_id": "rec-090114ea24a0"
+            },
+            {
+              "amount_cents": 33300,
+              "invoice_id": "rec-59608e67c781",
+              "record_id": "rec-047f678034a3"
+            }
+          ],
+          "group_id": "grp-aa3e5af59bc1",
+          "record_ids": [
+            "rec-1ea5640de697",
+            "rec-85fbd380057e",
+            "rec-090114ea24a0",
+            "rec-047f678034a3",
+            "rec-59608e67c781"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-e965695116d4",
+      "scenario_type": "multiple_ledger_entries",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 158800,
+              "invoice_id": "rec-5532d5b8d829",
+              "record_id": "rec-dbd586b201d0"
+            },
+            {
+              "amount_cents": 158800,
+              "invoice_id": "rec-5532d5b8d829",
+              "record_id": "rec-e8ee429dcf8e"
+            },
+            {
+              "amount_cents": 158800,
+              "invoice_id": "rec-5532d5b8d829",
+              "record_id": "rec-5532d5b8d829"
+            }
+          ],
+          "group_id": "grp-038e99eb8ebb",
+          "record_ids": [
+            "rec-dbd586b201d0",
+            "rec-e8ee429dcf8e",
+            "rec-5532d5b8d829"
+          ]
+        },
+        {
+          "allocations": [
+            {
+              "amount_cents": 75700,
+              "invoice_id": "rec-127f80071cd0",
+              "record_id": "rec-3f218d956294"
+            },
+            {
+              "amount_cents": 75700,
+              "invoice_id": "rec-127f80071cd0",
+              "record_id": "rec-a58e4da0bae8"
+            },
+            {
+              "amount_cents": 75700,
+              "invoice_id": "rec-127f80071cd0",
+              "record_id": "rec-127f80071cd0"
+            }
+          ],
+          "group_id": "grp-765c18d2456c",
+          "record_ids": [
+            "rec-3f218d956294",
+            "rec-a58e4da0bae8",
+            "rec-127f80071cd0"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-f5e72e064fbe",
+      "scenario_type": "similar_counterparty",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 158900,
+              "invoice_id": "rec-e4b6da3080a4",
+              "record_id": "rec-496212bf08a3"
+            },
+            {
+              "amount_cents": 158900,
+              "invoice_id": "rec-e4b6da3080a4",
+              "record_id": "rec-e4b6da3080a4"
+            },
+            {
+              "amount_cents": 55100,
+              "invoice_id": "rec-e4b6da3080a4",
+              "record_id": "rec-9df1b1a22b77"
+            },
+            {
+              "amount_cents": 77200,
+              "invoice_id": "rec-e4b6da3080a4",
+              "record_id": "rec-cd82110f52ce"
+            },
+            {
+              "amount_cents": 26600,
+              "invoice_id": "rec-e4b6da3080a4",
+              "record_id": "rec-1b246d1e60cd"
+            }
+          ],
+          "group_id": "grp-7abd6db3f4b5",
+          "record_ids": [
+            "rec-496212bf08a3",
+            "rec-9df1b1a22b77",
+            "rec-cd82110f52ce",
+            "rec-1b246d1e60cd",
+            "rec-e4b6da3080a4"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-ffccbe53b5c2",
+      "scenario_type": "multiple_ledger_entries",
+      "unmatched_record_ids": []
+    }
+  ],
+  "date_window_days": 5,
+  "schema_version": 1,
+  "sign_convention": "cash-v1"
+}

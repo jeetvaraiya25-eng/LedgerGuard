@@ -1,6 +1,6 @@
 # LedgerGuard roadmap
 
-**Status: Milestone 0 and Milestone 1 are complete.** Later milestones are not started. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
+**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. Milestone 10 has a synthetic dataset generator and one sample. Matching, agents, and the evaluation runner are not started. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
 
 Dates below are sequencing, not delivery commitments. The hackathon submission window ends December 31, 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 
@@ -9,6 +9,7 @@ Dates below are sequencing, not delivery commitments. The hackathon submission w
 | Status | Meaning |
 | --- | --- |
 | Complete | The work is in the repository and was exercised by tests or a local run. |
+| Partial | Some of the milestone is in the repository. The rest is not started. |
 | Not started | No implementation for this work. |
 | Blocked on owner | Waiting for an explicit instruction before any work begins. |
 
@@ -135,12 +136,12 @@ Do not add financial endpoints that read or write user data before Milestone 2 i
 
 ## Milestone 10 — Evaluation harness
 
-**Status: not started. Blocked on owner.**
+**Status: partial.** The synthetic generator and one small sample exist. The runner and baselines do not.
 
-- Synthetic labelled datasets under `eval/datasets/`.
-- A runner that compares system output with those labels.
-- Saved baselines under `eval/baselines/` from real runs only.
-- Published metrics only after a run, with the dataset and command recorded.
+- Synthetic labelled datasets under `eval/datasets/`. The generator is `eval/generator/`. `eval/datasets/v1/` is the committed small sample. Medium and large sets are generated on demand. See [datasets.md](datasets.md).
+- A runner that compares system output with those labels. Not started.
+- Saved baselines under `eval/baselines/` from real runs only. Not started.
+- Published metrics only after a run, with the dataset and command recorded. None are claimed.
 
 ## Milestone 11 — Hackathon submission
 
