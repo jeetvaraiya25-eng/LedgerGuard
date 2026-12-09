@@ -1,6 +1,6 @@
 # LedgerGuard architecture
 
-**Status: partial.** The FastAPI process, health checks, configuration, logging, error handling, the profile/workspace database, authentication screens, the synthetic dataset generator, and the evaluation harness exist. Financial tables, agents, and the production matcher are still design. Directory names without an implementation note below are reserved locations.
+**Status: partial.** The FastAPI process, health checks, configuration, logging, error handling, the profile/workspace database, authentication screens, the synthetic dataset generator, the evaluation harness, and the in-memory deterministic matcher exist. Financial tables and agents are still design. Directory names without an implementation note below are reserved locations.
 
 ## Purpose
 
@@ -55,17 +55,19 @@ No parser, table, or storage client is implemented.
 
 ### Deterministic matcher
 
-Planned home: `backend/app/matching/`.
+**Status: in memory.** The implementation is `backend/app/matching/`. The algorithm, limits, and synthetic measurements are in [matching.md](matching.md).
 
-The matcher should link records with rules that can be unit-tested without a model. Initial rule families to design later:
+The matcher links records with rules that are unit-tested without a model:
 
-- Exact amount, currency, and a shared reference.
-- One-to-many links where several invoices sum to one settlement, within an explicit tolerance and date window.
-- Many-to-one links where several cash movements settle one invoice.
-- Duplicate detection for the same source row imported twice.
-- Sign and direction checks so a payment is not matched to another payment.
+- Exact amount, currency, normalized reference, normalized counterparty, and cash-v1 direction.
+- A bank date one to four days away when the rest of the trio is exact.
+- A fuzzy counterparty only when the normalized reference already matches and the candidate is unique.
+- One payment settling several invoices, and several payments settling one invoice, when one subset sums exactly.
+- Several ledger lines that sum to one bank row and one invoice.
+- Duplicate detection by raw-row hash, without deleting either copy.
+- Supported exceptions for a missing source, a wide date gap, ambiguity, and conflicting references.
 
-A rule match should record which rule fired and the row identifiers it used. Anything the rules cannot settle goes to investigation. The matcher must not call Gemini.
+A rule match records the rule id, the row identifiers, and source-field evidence. Partial payments and amount gaps are escalated together because the input rows look the same. The matcher does not call Gemini. It does not write financial tables.
 
 ### Discrepancy investigator
 
@@ -184,9 +186,9 @@ Pytest covers the health API, configuration, CORS, database URL handling, readin
 
 ### Evaluation
 
-**Status: generator, harness, and reference baselines.** The generator is `eval/generator/`. The committed sample is `eval/datasets/v1/`. The grader is `eval/harness/`. Reference runs of an abstaining adapter and an exact-match adapter are in `eval/baselines/`. The schema and commands are in [datasets.md](datasets.md) and [evaluation.md](evaluation.md).
+**Status: generator, harness, reference baselines, and a deterministic matcher adapter.** The generator is `eval/generator/`. The committed sample is `eval/datasets/v1/`. The grader is `eval/harness/`. Reference runs of an abstaining adapter and an exact-match adapter are in `eval/baselines/`. The production matcher is scored through the `deterministic` adapter. The schema and commands are in [datasets.md](datasets.md), [evaluation.md](evaluation.md), and [matching.md](matching.md).
 
-Inputs are fictional bank, ledger, and invoice records. Labels live in a sibling directory. The harness opens them only after a prediction exists. That order is not an access-control boundary. The sample is not a real bank format. The reference baselines are not a product accuracy claim, and the production matcher is not implemented.
+Inputs are fictional bank, ledger, and invoice records. Labels live in a sibling directory. The harness opens them only after a prediction exists. That order is not an access-control boundary. The sample is not a real bank format. Synthetic scores are not a product accuracy claim.
 
 ## Frontend
 
@@ -211,6 +213,7 @@ The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css
 - Authentication screens, cookie sessions, and backend token checks. Live inbox, OAuth consent, and production remain open.
 - Synthetic dataset generator in `eval/generator/` and the small sample in `eval/datasets/v1/`.
 - Evaluation harness in `eval/harness/`, plus reference baseline reports in `eval/baselines/`.
+- In-memory deterministic matcher in `backend/app/matching/`, with a harness adapter named `deterministic`.
 
 `GET /health` reports process liveness only. `GET /health/ready` reports database connectivity only. Neither route claims that authentication or Gemini is available.
 
@@ -219,7 +222,7 @@ The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css
 - A completed live authentication proof. Screens, cookies, and token checks exist. Inbox delivery, OAuth consent, profile save, workspace isolation, logout-then-deny, and production redirects are still open. See [authentication.md](authentication.md).
 - Financial tables and a least-privilege runtime database role.
 - A Gemini client and prompts.
-- Agent, production matcher, verifier, and orchestrator code.
+- Agent, verifier, and orchestrator code. The deterministic matcher exists in memory and is not exposed as an API.
 - Real customer bank statements, ledgers, or invoices.
 
 When a later milestone implements a box in the diagram, update this document in the same change and move that box from "planned" to "implemented," with the module path that actually contains the code.

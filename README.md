@@ -2,7 +2,7 @@
 
 LedgerGuard is a solo project by Jeet Varaiya for the [Zyrelyx Global AI Hackathon 2026](https://zyrelyx-global-ai-hackathon.devpost.com/). It is the foundation of an autonomous multi-agent platform for reconciling bank statements, accounting ledgers, and invoices.
 
-The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens, profile and workspace storage, a synthetic dataset generator, and an evaluation harness. No production reconciliation engine, financial tables, or model integration is implemented yet.
+The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens, profile and workspace storage, a synthetic dataset generator, an evaluation harness, and an in-memory deterministic matcher. Financial tables and model integration are not implemented yet.
 
 ## The problem
 
@@ -26,7 +26,7 @@ LedgerGuard is designed to run that workflow as an explicit, reviewable pipeline
 8. Keep an audit trail of each state change, and test failure and recovery on purpose.
 9. Score the system against labelled evaluation sets when those sets exist.
 
-The pipeline above is a design goal. The synthetic dataset generator and the evaluation harness run on their own. The production matcher, agents, and model calls do not.
+The pipeline above is a design goal. The synthetic dataset generator, the evaluation harness, and the in-memory deterministic matcher run on their own. Agents and model calls do not.
 
 ## Specialized multi-agent architecture
 
@@ -35,7 +35,7 @@ The planned runtime is a set of narrow components coordinated by a custom Python
 | Component | Planned responsibility | Location |
 | --- | --- | --- |
 | Intake | Accept source files and normalize them into canonical records | `backend/app/schemas/`, `backend/app/database/` |
-| Deterministic matcher | Link records with explicit rules: amount, date window, reference, counterparty, currency | `backend/app/matching/` |
+| Deterministic matcher | Link records with explicit rules: amount, date window, reference, counterparty, currency. The in-memory engine exists. It is not an HTTP route. | `backend/app/matching/` |
 | Discrepancy investigator | Ask Gemini to explain unmatched items and propose a link or an exception, with citations | `backend/app/agents/`, `backend/app/llm_client/` |
 | Independent verifier | Re-check a proposal without treating the investigator's prose as evidence | `backend/app/agents/` |
 | Integrity checker | Enforce accounting invariants and reject results that break them | `backend/app/integrity/` |
@@ -45,7 +45,7 @@ The planned runtime is a set of narrow components coordinated by a custom Python
 | Tools | Give agents bounded access to records, search, and calculations | `backend/app/tools/` |
 | Security | Verify Supabase access tokens and scope profile and workspace routes to the token subject. Live inbox and OAuth consent checks are still manual. | `backend/app/security/`, [docs/authentication.md](docs/authentication.md) |
 
-The design notes in [docs/architecture.md](docs/architecture.md) describe how these pieces are intended to interact. The directories other than the API shell, security, and account routes exist so later milestones have a place to put code. They do not contain reconciliation implementations. Authentication behavior is in [docs/authentication.md](docs/authentication.md).
+The design notes in [docs/architecture.md](docs/architecture.md) describe how these pieces are intended to interact. The matcher algorithm is in [docs/matching.md](docs/matching.md). The directories other than the API shell, security, account routes, and the matcher exist so later milestones have a place to put code. They do not contain agent implementations. Authentication behavior is in [docs/authentication.md](docs/authentication.md).
 
 ## Independent financial verification
 
@@ -65,7 +65,7 @@ The orchestrator is intended to persist the current state of each run, retry tra
 
 The generator in `eval/generator/` writes fictional bank, ledger, and invoice records under `eval/datasets/`, with expected settlements kept in a separate labels file. The schema and commands are in [docs/datasets.md](docs/datasets.md). One small sample is committed at `eval/datasets/v1`.
 
-The harness in `eval/harness/` grades a prediction file against that sample. Metric definitions and commands are in [docs/evaluation.md](docs/evaluation.md). `eval/baselines/` holds reference runs of an abstaining adapter and a conservative exact-match adapter on the v1 sample. Those runs are not the production matcher and they are not a product accuracy claim. Hackathon rules prohibit fabricated benchmarks.
+The harness in `eval/harness/` grades a prediction file against that sample. Metric definitions and commands are in [docs/evaluation.md](docs/evaluation.md). `eval/baselines/` holds reference runs of an abstaining adapter and a conservative exact-match adapter on the v1 sample. The production matcher is a separate `deterministic` adapter. Synthetic measurements are in [docs/matching.md](docs/matching.md). They are not a product accuracy claim. Hackathon rules prohibit fabricated benchmarks.
 
 ## Technology stack
 
@@ -78,10 +78,10 @@ The harness in `eval/harness/` grades a prediction file against that sample. Met
 | Primary model | Google Gemini | Not connected |
 | Orchestration | Custom Python state machine | Not implemented |
 | Tests | Pytest | Backend suite and generator suite in place |
-| Evaluation data | Synthetic generator and a local grader | Small v1 sample and reference baseline reports. No model and no product matcher |
+| Evaluation data | Synthetic generator, a local grader, and an in-memory matcher | Small v1 sample, reference baselines, and synthetic matcher measurements. No model |
 | Version control | Git and GitHub | In use |
 
-Backend dependencies are installed inside `backend/.venv`. That directory is not committed. SQLAlchemy, psycopg, and Alembic are used by the database foundation. pandas, RapidFuzz, HTTPX, and python-multipart are installed for later milestones and are not used by the current API.
+Backend dependencies are installed inside `backend/.venv`. That directory is not committed. SQLAlchemy, psycopg, and Alembic are used by the database foundation. RapidFuzz is used by the deterministic matcher. pandas, HTTPX, and python-multipart are installed for later milestones and are not used by the current API.
 
 ## Directory structure
 
@@ -145,18 +145,19 @@ Implemented:
 - Supabase email, Google, and GitHub sign-in screens, cookie sessions, password recovery pages, and backend access-token checks for `/me` and `/workspaces`.
 - Synthetic dataset generator and the small `eval/datasets/v1` sample. See [docs/datasets.md](docs/datasets.md).
 - Evaluation harness, prediction schema, and reference-adapter reports. See [docs/evaluation.md](docs/evaluation.md).
+- In-memory deterministic matcher and the `deterministic` harness adapter. See [docs/matching.md](docs/matching.md).
 
 Not implemented:
 
 - Recorded live inbox, Google consent, GitHub consent, and production authentication checks.
-- Financial record tables.
+- Financial record tables and an authenticated reconciliation API.
 - Gemini client, prompts, and agents.
-- Deterministic matching, integrity checks, and the state machine.
+- Independent verification, integrity as a separate production stage, and the state machine.
 - Human-review interface.
-- Chaos tests and the production matcher.
+- Chaos tests.
 - Deployment, demo video, and Devpost submission.
 
-The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication code, the dataset generator, and the evaluation harness are in place. The next product milestone starts only when the owner explicitly asks for it.
+The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication code, the dataset generator, the evaluation harness, and the in-memory matcher are in place. The next product milestone starts only when the owner explicitly asks for it.
 
 ## Frontend quick start
 
@@ -196,6 +197,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - [Authentication](docs/authentication.md) — Supabase Auth design. Screens and token checks exist. Live provider checks are still open.
 - [Datasets](docs/datasets.md) — synthetic generator, schema, and scenarios.
 - [Evaluation](docs/evaluation.md) — prediction schema, metrics, and the harness CLI.
+- [Matching](docs/matching.md) — deterministic matcher, evidence, and synthetic measurements.
 - [Roadmap](docs/roadmap.md) — milestone sequence and status.
 - [API contract](docs/api-contract.md) — implemented health contract and planned routes.
 - [Setup](docs/setup.md) — backend virtual environment, startup, and tests.
@@ -206,11 +208,11 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - Owner and sole participant: Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)).
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
-- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, and the evaluation harness. No AI tool is a Git author or co-author.
+- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, and the deterministic matcher. No AI tool is a Git author or co-author.
 - Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, `@supabase/supabase-js`, `@supabase/ssr`, and Playwright 1.65.2. The app was initialized with `create-next-app` and the shadcn CLI.
 - Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, PyJWT 2.10.1, and Pytest 9.2.0.
 - No pre-existing application code or starter template was imported.
-- No benchmarks or reconciliation results are claimed. Test results belong in the development report for the commit that ran them, not as product metrics.
+- Synthetic matcher measurements are recorded in [docs/matching.md](docs/matching.md) with their commands. They are not real-world financial accuracy. Test results belong in the development report for the commit that ran them, not as product metrics.
 - Jeet Varaiya retains ownership of the project. A license file has not been added yet.
 
 ## Security note

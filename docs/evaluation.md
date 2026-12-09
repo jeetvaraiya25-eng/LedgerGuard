@@ -1,8 +1,8 @@
 # Evaluation harness
 
-The harness in `eval/harness/` grades a reconciliation prediction against a Phase 6 dataset. It does not match records, call a model, or talk to FastAPI, Supabase, or PostgreSQL. Future deterministic, single-agent, and multi-agent systems are meant to be scored with this same contract.
+The harness in `eval/harness/` grades a reconciliation prediction against a Phase 6 dataset. It does not call a model or talk to FastAPI, Supabase, or PostgreSQL. The `deterministic` adapter calls the in-memory matcher. Single-agent and multi-agent systems are meant to be scored with this same contract later.
 
-The committed files under `eval/baselines/` are runs of the reference adapters on `eval/datasets/v1`. They are not a product accuracy claim and they are not the production matcher.
+The committed files under `eval/baselines/` are runs of the abstain and exact reference adapters on `eval/datasets/v1`. They were not regenerated for the matcher. Synthetic matcher measurements are in [matching.md](matching.md). They are not a product accuracy claim.
 
 ## Commands
 
@@ -23,6 +23,13 @@ backend/.venv/bin/python -m eval.harness run \
 ```
 
 ```bash
+backend/.venv/bin/python -m eval.harness run \
+  --dataset eval/datasets/v1 \
+  --adapter deterministic \
+  --output /tmp/ledgerguard-deterministic
+```
+
+```bash
 backend/.venv/bin/python -m eval.harness grade \
   --dataset eval/datasets/v1 \
   --predictions /tmp/ledgerguard-exact/predictions.json \
@@ -33,7 +40,7 @@ backend/.venv/bin/python -m eval.harness grade \
 backend/.venv/bin/python -m pytest eval/harness
 ```
 
-`--adapter` is `exact` or `abstain`. `run` writes `predictions.json`, `results.json`, and `report.md`. `grade` writes `results.json` and `report.md`. If the output directory contains any other file, the command stops before writing. A malformed prediction or an unknown record id exits 2 and does not produce a score.
+`--adapter` is `exact`, `abstain`, or `deterministic`. `run` writes `predictions.json`, `results.json`, and `report.md`. `grade` writes `results.json` and `report.md`. If the output directory contains any other file, the command stops before writing. A malformed prediction or an unknown record id exits 2 and does not produce a score.
 
 ## What a system is allowed to see
 

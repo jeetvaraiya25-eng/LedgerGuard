@@ -23,6 +23,13 @@ backend/.venv/bin/python -m eval.harness run \
 ```
 
 ```bash
+backend/.venv/bin/python -m eval.harness run \
+  --dataset eval/datasets/v1 \
+  --adapter deterministic \
+  --output /tmp/ledgerguard-deterministic
+```
+
+```bash
 backend/.venv/bin/python -m eval.harness grade \
   --dataset eval/datasets/v1 \
   --predictions /tmp/ledgerguard-exact/predictions.json \
@@ -33,7 +40,7 @@ backend/.venv/bin/python -m eval.harness grade \
 backend/.venv/bin/python -m pytest eval/harness
 ```
 
-`exact` links a bank row, a ledger row, and an invoice only when the amount, currency, date, counterparty, reference, and cash direction all agree and no second candidate shares that key. Everything else is escalated. `abstain` escalates every record and links nothing.
+`exact` links a bank row, a ledger row, and an invoice only when the amount, currency, date, counterparty, reference, and cash direction all agree and no second candidate shares that key. Everything else is escalated. `abstain` escalates every record and links nothing. `deterministic` calls the in-memory matcher in `backend/app/matching/` and still receives no labels. Its measurements are in [docs/matching.md](../../docs/matching.md).
 
 Adapters receive input records only. The grader opens `labels/` after the prediction exists. That order is not an access-control boundary. An oracle fixture inside the tests reads labels to check the math and is not a benchmark.
 

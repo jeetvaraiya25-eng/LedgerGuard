@@ -22,7 +22,7 @@ class HarnessError(ValueError):
 
 def run_adapter(dataset_dir: Path, adapter_name: str, output_dir: Path) -> dict[str, Any]:
     if adapter_name not in ADAPTERS:
-        raise HarnessError("Adapter must be exact or abstain.")
+        raise HarnessError("Unknown adapter.")
     request = load_adapter_request(dataset_dir)
     adapter = build_adapter(adapter_name)
     started = time.perf_counter()

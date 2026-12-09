@@ -1,6 +1,6 @@
 # LedgerGuard roadmap
 
-**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. Milestone 10 has a synthetic dataset generator, an evaluation harness, and reference baseline reports. The production matcher and agents are not started. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
+**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. Milestone 4 has an in-memory deterministic matcher. Milestone 10 has a synthetic dataset generator, an evaluation harness, reference baselines, and a deterministic-matcher adapter. Agents are not started. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
 
 Dates below are sequencing, not delivery commitments. The hackathon submission window ends December 31, 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 
@@ -88,11 +88,11 @@ Do not add financial endpoints that read or write user data before Milestone 2 i
 
 ## Milestone 4 — Deterministic matching
 
-**Status: not started. Blocked on owner.**
+**Status: partial.** The in-memory engine is in `backend/app/matching/`. It is not stored in PostgreSQL and it has no HTTP route. See [matching.md](matching.md).
 
-- Rule-based linker for exact, split, and duplicate cases.
-- Persisted explanation of which rule matched which rows.
-- Pytest coverage for the rules, including near-miss cases that must remain unmatched.
+- Rule-based linker for exact, fuzzy, split, batch, duplicate, and supported exception cases.
+- Structured evidence and an investigation payload for cases the rules do not settle.
+- Pytest coverage for the rules, including near-miss cases that must remain unresolved.
 
 ## Milestone 5 — Orchestrator
 
@@ -136,12 +136,12 @@ Do not add financial endpoints that read or write user data before Milestone 2 i
 
 ## Milestone 10 — Evaluation harness
 
-**Status: partial.** The generator, the grader, and two reference-adapter runs exist. The production matcher and the dashboard do not.
+**Status: partial.** The generator, the grader, the reference adapters, and the deterministic matcher adapter exist. The review dashboard does not.
 
 - Synthetic labelled datasets under `eval/datasets/`. The generator is `eval/generator/`. `eval/datasets/v1/` is the committed small sample. Medium and large sets are generated on demand. See [datasets.md](datasets.md).
-- A runner that compares predictions with those labels. `eval/harness/` grades prediction files and can run the `abstain` and `exact` reference adapters. See [evaluation.md](evaluation.md).
-- Saved baselines under `eval/baselines/` from those reference runs. They are not a product score.
-- Published product metrics only after a real matcher run, with the dataset and command recorded. The reference-adapter counts live with the harness docs and are not a LedgerGuard accuracy claim.
+- A runner that compares predictions with those labels. `eval/harness/` grades prediction files and can run the `abstain`, `exact`, and `deterministic` adapters. See [evaluation.md](evaluation.md).
+- Saved baselines under `eval/baselines/` from the abstain and exact reference runs. They are not a product score.
+- Synthetic matcher measurements live in [matching.md](matching.md), with the dataset and command recorded. They are not a real-world accuracy claim.
 
 ## Milestone 11 — Hackathon submission
 
