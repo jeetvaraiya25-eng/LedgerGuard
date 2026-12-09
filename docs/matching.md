@@ -130,7 +130,7 @@ The following block is an illustration of the shape, not a measured dataset row:
 }
 ```
 
-An investigation is the handoff for a later agent. Phase 8 does not call Gemini and does not write prompts. The illustration below is the partial-or-gap shape:
+The matcher does not call Gemini. The later investigation runtime reads this object. See [agents.md](agents.md). The illustration below is the partial-or-gap shape:
 
 ```json
 {

@@ -2,7 +2,7 @@
 
 LedgerGuard is a solo project by Jeet Varaiya for the [Zyrelyx Global AI Hackathon 2026](https://zyrelyx-global-ai-hackathon.devpost.com/). It is the foundation of an autonomous multi-agent platform for reconciling bank statements, accounting ledgers, and invoices.
 
-The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens, profile and workspace storage, a synthetic dataset generator, an evaluation harness, and an in-memory deterministic matcher. Financial tables and model integration are not implemented yet.
+The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens, profile and workspace storage, a synthetic dataset generator, an evaluation harness, an in-memory deterministic matcher, and an in-memory investigator and verifier. Financial tables are not implemented. A live Gemini call has not been verified.
 
 ## The problem
 
@@ -26,7 +26,7 @@ LedgerGuard is designed to run that workflow as an explicit, reviewable pipeline
 8. Keep an audit trail of each state change, and test failure and recovery on purpose.
 9. Score the system against labelled evaluation sets when those sets exist.
 
-The pipeline above is a design goal. The synthetic dataset generator, the evaluation harness, and the in-memory deterministic matcher run on their own. Agents and model calls do not.
+The pipeline above is a design goal. The synthetic dataset generator, the evaluation harness, the in-memory matcher, and the in-memory investigator and verifier run without a database. A live model call runs only when a Gemini key is configured. That call has not been verified.
 
 ## Specialized multi-agent architecture
 
@@ -75,13 +75,13 @@ The harness in `eval/harness/` grades a prediction file against that sample. Met
 | Frontend | Next.js, TypeScript, Tailwind CSS | Public site and authentication screens |
 | Database | PostgreSQL through Supabase | Profile and workspace tables migrated |
 | Identity | Supabase Auth | Local screens and token checks; live provider tests open |
-| Primary model | Google Gemini | Not connected |
-| Orchestration | Custom Python state machine | Not implemented |
+| Primary model | Google Gemini through the Gen AI SDK | Client implemented. Live call blocked until a key succeeds |
+| Orchestration | Custom Python state machine | In-memory investigation run. Persisted recovery is not implemented |
 | Tests | Pytest | Backend suite and generator suite in place |
 | Evaluation data | Synthetic generator, a local grader, and an in-memory matcher | Small v1 sample, reference baselines, and synthetic matcher measurements. No model |
 | Version control | Git and GitHub | In use |
 
-Backend dependencies are installed inside `backend/.venv`. That directory is not committed. SQLAlchemy, psycopg, and Alembic are used by the database foundation. RapidFuzz is used by the deterministic matcher. pandas, HTTPX, and python-multipart are installed for later milestones and are not used by the current API.
+Backend dependencies are installed inside `backend/.venv`. That directory is not committed. SQLAlchemy, psycopg, and Alembic are used by the database foundation. RapidFuzz is used by the deterministic matcher. `google-genai` is the Gemini client. pandas, HTTPX, and python-multipart are installed for later milestones and are not used by the current API.
 
 ## Directory structure
 
@@ -146,18 +146,18 @@ Implemented:
 - Synthetic dataset generator and the small `eval/datasets/v1` sample. See [docs/datasets.md](docs/datasets.md).
 - Evaluation harness, prediction schema, and reference-adapter reports. See [docs/evaluation.md](docs/evaluation.md).
 - In-memory deterministic matcher and the `deterministic` harness adapter. See [docs/matching.md](docs/matching.md).
+- In-memory investigator, verifier, coordinator, and `single_agent` / `multi_agent` adapters. See [docs/agents.md](docs/agents.md).
 
 Not implemented:
 
 - Recorded live inbox, Google consent, GitHub consent, and production authentication checks.
+- A successful live Gemini call. The client is present and the key was not configured.
 - Financial record tables and an authenticated reconciliation API.
-- Gemini client, prompts, and agents.
-- Independent verification, integrity as a separate production stage, and the state machine.
-- Human-review interface.
+- The Phase 10 production integrity gate, persisted orchestration, and a human-review API.
 - Chaos tests.
 - Deployment, demo video, and Devpost submission.
 
-The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication code, the dataset generator, the evaluation harness, and the in-memory matcher are in place. The next product milestone starts only when the owner explicitly asks for it.
+The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication code, the dataset generator, the evaluation harness, the in-memory matcher, and the in-memory investigation runtime are in place. Phase 10 starts only when the owner explicitly asks for it.
 
 ## Frontend quick start
 
@@ -198,6 +198,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - [Datasets](docs/datasets.md) — synthetic generator, schema, and scenarios.
 - [Evaluation](docs/evaluation.md) — prediction schema, metrics, and the harness CLI.
 - [Matching](docs/matching.md) — deterministic matcher, evidence, and synthetic measurements.
+- [Agents](docs/agents.md) — investigator, verifier, budgets, and fake-provider results.
 - [Roadmap](docs/roadmap.md) — milestone sequence and status.
 - [API contract](docs/api-contract.md) — implemented health contract and planned routes.
 - [Setup](docs/setup.md) — backend virtual environment, startup, and tests.
@@ -208,9 +209,9 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - Owner and sole participant: Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)).
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
-- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, and the deterministic matcher. No AI tool is a Git author or co-author.
+- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, and the investigation runtime. No AI tool is a Git author or co-author.
 - Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, `@supabase/supabase-js`, `@supabase/ssr`, and Playwright 1.65.2. The app was initialized with `create-next-app` and the shadcn CLI.
-- Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, PyJWT 2.10.1, and Pytest 9.2.0.
+- Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, PyJWT 2.10.1, google-genai 3.8.0, and Pytest 9.2.0.
 - No pre-existing application code or starter template was imported.
 - Synthetic matcher measurements are recorded in [docs/matching.md](docs/matching.md) with their commands. They are not real-world financial accuracy. Test results belong in the development report for the commit that ran them, not as product metrics.
 - Jeet Varaiya retains ownership of the project. A license file has not been added yet.

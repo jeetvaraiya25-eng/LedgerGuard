@@ -18,7 +18,7 @@ The process reads the variables in `backend/.env.example`. Database, Supabase, a
 | `SUPABASE_URL` | Future Supabase project URL. | No |
 | `SUPABASE_PUBLISHABLE_KEY` | Future client-safe Supabase key. | No |
 | `SUPABASE_KEY` | Legacy placeholder. Do not put a privileged secret here. | No |
-| `GEMINI_API_KEY` | Future Gemini key. | No |
+| `GEMINI_API_KEY` | Optional Gemini key for the investigation client. Empty means the fake or missing-key path. | No |
 | `CORS_ORIGINS` | Comma-separated explicit origins. Default `http://localhost:3000`. | No |
 | `FRONTEND_URL` | Future frontend origin. Default `http://localhost:3000`. | No |
 

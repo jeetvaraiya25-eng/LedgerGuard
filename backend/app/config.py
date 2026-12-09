@@ -67,6 +67,14 @@ class Settings(BaseSettings):
     supabase_publishable_key: SecretStr | None = None
     supabase_key: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-3.8-flash"
+    gemini_verifier_model: str = "gemini-3.8-flash"
+    gemini_timeout_seconds: float = 20.0
+    gemini_max_output_tokens: int = 2048
+    max_model_calls: int = 8
+    max_investigation_seconds: float = 45.0
+    max_tool_calls: int = 4
+    max_investigation_attempts: int = 1
     cors_origins: str = DEFAULT_CORS_ORIGINS
     frontend_url: str = DEFAULT_FRONTEND_URL
 
@@ -97,6 +105,17 @@ class Settings(BaseSettings):
             "app_env": DEFAULT_APP_ENV,
         }
         return defaults[info.field_name]
+
+    @field_validator(
+        "gemini_model",
+        "gemini_verifier_model",
+        mode="before",
+    )
+    @classmethod
+    def blank_model_uses_default(cls, value: object, info: ValidationInfo) -> object:
+        if _blank(value):
+            return "gemini-3.8-flash"
+        return value
 
     @field_validator("log_level", mode="before")
     @classmethod

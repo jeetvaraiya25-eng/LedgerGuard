@@ -1,1 +1,5 @@
-"""Agent tool package. No tools are implemented yet."""
+"""Read-only financial tools scoped to one investigation."""
+
+from app.tools.finance import ALLOWLIST, CaseTools, ToolError
+
+__all__ = ["ALLOWLIST", "CaseTools", "ToolError"]

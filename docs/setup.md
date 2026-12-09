@@ -125,4 +125,4 @@ Use synthetic records for development, demos, and evaluation. Do not place real 
 
 ## Later milestones
 
-Authentication screens and token checks are in the repository. Live inbox, OAuth consent, and production redirects are still manual. Gemini calls remain planned. See [authentication.md](authentication.md) and [roadmap.md](roadmap.md).
+Authentication screens and token checks are in the repository. Live inbox, OAuth consent, and production redirects are still manual. The Gemini client is in the repository. A live call stays off until `GEMINI_API_KEY` is set in `backend/.env`. See [authentication.md](authentication.md) and [agents.md](agents.md).

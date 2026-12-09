@@ -1,6 +1,6 @@
 # LedgerGuard roadmap
 
-**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. Milestone 4 has an in-memory deterministic matcher. Milestone 10 has a synthetic dataset generator, an evaluation harness, reference baselines, and a deterministic-matcher adapter. Agents are not started. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
+**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. Milestone 4 has an in-memory deterministic matcher. Milestones 5 through 7 have an in-memory investigation state machine, a Gemini client, and a separate verifier call. They do not persist runs or authorize final allocations. Milestone 10 has the generator, harness, reference baselines, and matcher and agent adapters. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
 
 Dates below are sequencing, not delivery commitments. The hackathon submission window ends December 31, 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 
@@ -96,28 +96,27 @@ Do not add financial endpoints that read or write user data before Milestone 2 i
 
 ## Milestone 5 — Orchestrator
 
-**Status: not started. Blocked on owner.**
+**Status: partial.** The in-memory investigation machine is `backend/app/orchestrator/`. See [agents.md](agents.md).
 
-- Custom Python state machine and the states listed in [architecture.md](architecture.md).
-- Persisted transitions, idempotent retries, and recovery from the last committed state.
-- Tests for illegal transitions and interrupted runs.
+- Explicit states from deterministic matching through verification and coordination.
+- Budgets for calls, time, tools, and payload size. A limit escalates the remaining records.
+- Persisted transitions and crash recovery are not implemented.
 
 ## Milestone 6 — Discrepancy investigation
 
-**Status: not started. Blocked on owner.**
+**Status: partial.** The Gemini client and fake provider are in `backend/app/llm_client/`. Live calls stay skipped until `LEDGERGUARD_LIVE_GEMINI=1` and a key are both present.
 
-- Gemini client behind `backend/app/llm_client/`.
-- Investigator prompt and structured proposal schema.
-- Bounded tools for reading records and checking arithmetic.
-- Tests with a fake model client, plus a clearly marked live-call test that does not run unless a key is present.
+- Structured investigator turn and read-only case tools.
+- Fake-provider tests, including prompt injection and budget stops.
+- No live Gemini result is claimed while the key is unset.
 
 ## Milestone 7 — Independent verification and integrity
 
-**Status: not started. Blocked on owner.**
+**Status: partial.** The verifier and coordinator exist. The separate production integrity engine does not.
 
-- Verifier that judges proposals from source rows.
-- Deterministic integrity checks that can reject an agent-approved link.
-- Human-review state when the verifier disagrees or evidence is insufficient.
+- Verifier verdicts are `SUPPORTED`, `UNSUPPORTED`, `INSUFFICIENT_EVIDENCE`, and `CONFLICTING_EVIDENCE`.
+- The Phase 8 books check rejects an agent-approved allocation that breaks currency, direction, or totals.
+- A surviving proposal stays in human review. It is not auto-resolved.
 
 ## Milestone 8 — Review API and frontend
 

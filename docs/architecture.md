@@ -1,6 +1,6 @@
 # LedgerGuard architecture
 
-**Status: partial.** The FastAPI process, health checks, configuration, logging, error handling, the profile/workspace database, authentication screens, the synthetic dataset generator, the evaluation harness, and the in-memory deterministic matcher exist. Financial tables and agents are still design. Directory names without an implementation note below are reserved locations.
+**Status: partial.** The FastAPI process, health checks, configuration, logging, error handling, the profile/workspace database, authentication screens, the synthetic dataset generator, the evaluation harness, the in-memory deterministic matcher, and the in-memory investigator and verifier exist. Financial tables and persisted orchestration are still design. Directory names without an implementation note below are reserved locations.
 
 ## Purpose
 
@@ -71,19 +71,13 @@ A rule match records the rule id, the row identifiers, and source-field evidence
 
 ### Discrepancy investigator
 
-Planned home: `backend/app/agents/`, with model access isolated in `backend/app/llm_client/`.
+**Status: in memory.** The implementation is `backend/app/agents/` and `backend/app/llm_client/`. The contract is in [agents.md](agents.md).
 
-The investigator is the Gemini-backed agent. Its planned input is the unmatched or ambiguous canonical records, plus the tool results it is allowed to request. Its planned output is a structured proposal: link, exception, or insufficient evidence, with citations to record identifiers. Free-form prose can accompany the proposal. It cannot be the only result.
-
-Tools in `backend/app/tools/` are planned as the only way the investigator reads records or runs arithmetic. The tool boundary should refuse arbitrary code execution and refuse access to secrets.
+The investigator receives only cases the matcher did not auto-resolve. Source text is untrusted data. Tools in `backend/app/tools/` are read-only and limited to that case. The structured turn can propose integer-cent allocations. A summary is not treated as evidence. Gemini is optional. Tests use a fake provider. A missing key does not invent a settlement.
 
 ### Independent verifier
 
-Planned home: `backend/app/agents/`, as a separate role from the investigator.
-
-The verifier checks a proposal against source rows and constraints. It should see the proposed links and the cited records. It should not treat the investigator's explanation as evidence. A verifier pass means the cited rows exist, the amounts and currencies support the proposal, and the rows are not already consumed by another accepted link. A verifier failure sends the item to human review together with both outcomes.
-
-Using a second model call for the verifier is an open design choice. The independence requirement is logical: separate prompt, separate decision, no shared scratchpad. The first implementation milestone that builds this component should record which choice it made.
+**Status: in memory.** The verifier is a second model call with a separate instruction. It does not receive the investigator summary and it cannot commit allocations. The default model id is the same `gemini-3.8-flash` used by the investigator, so the two calls are not statistically independent. The coordinator in `backend/app/agents/coordinator.py` still requires the Phase 8 books check. A supported proposal stays a review-gated candidate until Phase 10. Verifier disagreement, insufficient evidence, and an ambiguous shortfall stay in human review.
 
 ### Integrity checks
 
@@ -108,9 +102,9 @@ A reviewer should see the source rows, the rule or proposal that fired, the veri
 
 ### Orchestrator and failure recovery
 
-Planned home: `backend/app/orchestrator/`.
+**Status: partial.** `backend/app/orchestrator/machine.py` runs the matcher and then the bounded investigation. States for that run are listed in [agents.md](agents.md). Persisted transitions, retries, and crash recovery are not implemented. No third-party agent framework is used.
 
-Orchestration is a custom Python state machine. No third-party agent graph framework is part of the plan. A reconciliation run should move through named states:
+The longer product state list remains the design for a later persisted run:
 
 | State | Meaning |
 | --- | --- |
@@ -214,6 +208,7 @@ The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css
 - Synthetic dataset generator in `eval/generator/` and the small sample in `eval/datasets/v1/`.
 - Evaluation harness in `eval/harness/`, plus reference baseline reports in `eval/baselines/`.
 - In-memory deterministic matcher in `backend/app/matching/`, with a harness adapter named `deterministic`.
+- In-memory investigator, verifier, coordinator, and orchestrator. See [agents.md](agents.md). Live Gemini is not verified.
 
 `GET /health` reports process liveness only. `GET /health/ready` reports database connectivity only. Neither route claims that authentication or Gemini is available.
 
@@ -221,8 +216,8 @@ The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css
 
 - A completed live authentication proof. Screens, cookies, and token checks exist. Inbox delivery, OAuth consent, profile save, workspace isolation, logout-then-deny, and production redirects are still open. See [authentication.md](authentication.md).
 - Financial tables and a least-privilege runtime database role.
-- A Gemini client and prompts.
-- Agent, verifier, and orchestrator code. The deterministic matcher exists in memory and is not exposed as an API.
+- A successful live Gemini call. The client and prompts exist. The key was not configured.
+- Persisted agent runs and an API for the matcher. The investigation code is in memory only.
 - Real customer bank statements, ledgers, or invoices.
 
 When a later milestone implements a box in the diagram, update this document in the same change and move that box from "planned" to "implemented," with the module path that actually contains the code.
