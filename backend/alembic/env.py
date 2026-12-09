@@ -26,6 +26,15 @@ for _logger_name in ("sqlalchemy", "sqlalchemy.engine", "sqlalchemy.pool", "sqla
 target_metadata = Base.metadata
 
 
+def include_object(object_, name, type_, reflected, compare_to) -> bool:
+    """Keep Supabase-managed auth tables out of generated migrations."""
+    schema = getattr(object_, "schema", None)
+    if schema == "auth":
+        return False
+    table = getattr(object_, "table", None)
+    return not (table is not None and getattr(table, "schema", None) == "auth")
+
+
 def run_migrations_offline() -> None:
     from app.database.url import sqlalchemy_database_url
 
@@ -38,6 +47,7 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        include_object=include_object,
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -46,7 +56,11 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     connectable = create_db_engine(get_settings())
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            include_object=include_object,
+        )
         with context.begin_transaction():
             context.run_migrations()
 

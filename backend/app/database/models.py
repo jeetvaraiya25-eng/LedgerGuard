@@ -16,10 +16,12 @@ from datetime import datetime
 
 from sqlalchemy import (
     CheckConstraint,
+    Column,
     DateTime,
     ForeignKey,
     Index,
     String,
+    Table,
     UniqueConstraint,
     Uuid,
     func,
@@ -27,6 +29,15 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
+
+# Supabase owns this table. It is registered so the ORM can resolve the profile
+# foreign key during flush. Alembic ignores the auth schema and does not create it.
+auth_users = Table(
+    "users",
+    Base.metadata,
+    Column("id", Uuid(as_uuid=True), primary_key=True),
+    schema="auth",
+)
 
 
 def _timestamp() -> Mapped[datetime]:

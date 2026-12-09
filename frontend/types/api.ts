@@ -15,3 +15,5 @@ export type ApiErrorCode =
   | "unavailable"
   | "invalid_response"
   | "invalid_base_url"
+  | "unauthenticated"
+  | "auth_unavailable"

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/lib/api/client"
+import { accountRequestError, showEmptyWorkspaces } from "@/lib/auth/account-load"
 import { PasswordField } from "@/components/auth/password-field"
 import { resendFeedback } from "@/lib/auth/messages"
 import { passwordConfirmationError, passwordError } from "@/lib/auth/validation"
@@ -25,11 +26,9 @@ async function accountRequest(path: string, accessToken: string, method: "GET" |
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
   })
-  if (response.status === 401) {
-    throw new ApiError("Sign in is required.", 401, "http_error")
-  }
-  if (!response.ok && response.status !== 404) {
-    throw new ApiError("The LedgerGuard API did not accept the request.", response.status, "http_error")
+  const failure = accountRequestError(response.status)
+  if (failure) {
+    throw new ApiError(failure.message, response.status, failure.code)
   }
   return response
 }
@@ -47,6 +46,7 @@ export function AccountPanel() {
   const [confirmation, setConfirmation] = useState("")
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [accountLoaded, setAccountLoaded] = useState(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -92,6 +92,7 @@ export function AccountPanel() {
           return
         }
         setWorkspaces(workspaceBody)
+        setAccountLoaded(true)
       } catch (caught) {
         setError(caught instanceof ApiError ? caught.message : "The account could not be loaded.")
       } finally {
@@ -253,7 +254,9 @@ export function AccountPanel() {
       </form>
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Workspaces</h2>
-        {workspaces.length === 0 ? <p className="text-sm text-muted-foreground">No workspaces yet.</p> : null}
+        {showEmptyWorkspaces(accountLoaded, workspaces.length) ? (
+          <p className="text-sm text-muted-foreground">No workspaces yet.</p>
+        ) : null}
         <ul className="space-y-2">
           {workspaces.map((workspace) => (
             <li key={workspace.id} className="rounded-md border border-border px-3 py-2 text-sm">

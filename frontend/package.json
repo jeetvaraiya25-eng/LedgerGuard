@@ -11,7 +11,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test lib/utils.test.ts lib/status.test.ts lib/api/client.test.ts lib/auth/validation.test.ts lib/auth/messages.test.ts lib/auth/session-cookie.test.ts",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test lib/utils.test.ts lib/status.test.ts lib/api/client.test.ts lib/auth/validation.test.ts lib/auth/messages.test.ts lib/auth/session-cookie.test.ts lib/auth/account-load.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

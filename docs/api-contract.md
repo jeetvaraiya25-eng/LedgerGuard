@@ -109,7 +109,7 @@ These routes require `Authorization: Bearer` with a Supabase access token. The b
 | `POST` | `/workspaces` | 201 | Owner is the token subject. A duplicate name returns 409. |
 | `GET` | `/workspaces/{workspace_id}` | 200 | Another user's workspace returns 404. |
 
-Missing or rejected tokens return 401 `unauthenticated` and the body does not include the token. Health routes stay public.
+Missing or rejected tokens return 401 `unauthenticated` and the body does not include the token. If the signing keys cannot be fetched, the response is 503 `auth_unavailable` rather than a missing sign-in. Health routes stay public.
 
 ## Planned resources
 

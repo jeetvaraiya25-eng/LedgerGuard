@@ -1,12 +1,21 @@
 """FastAPI dependencies for the verified Supabase user."""
 
+import logging
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import Header, Request
 
 from app.exceptions import AppError
-from app.security.tokens import TokenRejected, issuer_for, jwks_key_resolver, verify_access_token
+from app.security.tokens import (
+    TokenRejected,
+    header_facts,
+    issuer_for,
+    jwks_key_resolver,
+    verify_access_token,
+)
+
+logger = logging.getLogger(__name__)
 
 
 def get_current_user_id(
@@ -25,7 +34,20 @@ def get_current_user_id(
     try:
         issuer = issuer_for(settings.supabase_url)
         return verify_access_token(token, issuer=issuer, key_resolver=jwks_key_resolver(issuer))
-    except TokenRejected:
+    except TokenRejected as rejected:
+        algorithm, kid_present = header_facts(token)
+        logger.warning(
+            "Access token rejected reason=%s alg=%s kid_present=%s",
+            rejected.reason,
+            algorithm,
+            kid_present,
+        )
+        if rejected.reason == "jwks_unavailable":
+            raise AppError(
+                code="auth_unavailable",
+                message="Sign-in could not be verified.",
+                status_code=503,
+            ) from None
         raise AppError(
             code="unauthenticated",
             message="Sign in is required.",

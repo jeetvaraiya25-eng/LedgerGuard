@@ -157,7 +157,8 @@ An authenticated user with an email password can change it from the profile area
 - The client refreshes the access token before it expires.
 - If refresh fails, the frontend clears the session and sends the person to login.
 - Logout calls Supabase sign-out and clears local session state.
-- The API treats an expired access token as unauthenticated even if the browser still has a stale copy.
+- The API treats an expired or rejected access token as unauthenticated even if the browser still has a stale copy.
+- If the API cannot fetch the project signing keys, it returns 503. That is not shown as a missing sign-in. The account page does not treat that failure as an empty workspace list.
 - Logs and error responses never include passwords, access tokens, refresh tokens, authorization headers, or recovery tokens.
 
 ## Confirmation links

@@ -5,10 +5,18 @@ from uuid import UUID
 from urllib.parse import urlparse
 
 import jwt
-from jwt import PyJWKClient
+from jwt import PyJWKClient, PyJWKClientConnectionError, PyJWKClientError
+
+_KNOWN_ALGS = {"HS256", "RS256", "RS384", "RS512", "ES256", "ES384", "ES512", "EdDSA"}
+_ASYMMETRIC_ALGS = ["ES256", "RS256"]
+
 
 class TokenRejected(Exception):
     """The access token cannot be used. The message stays empty on purpose."""
+
+    def __init__(self, reason: str = "rejected") -> None:
+        self.reason = reason
+        super().__init__()
 
 
 _jwks_clients: dict[str, PyJWKClient] = {}
@@ -33,9 +41,25 @@ def jwks_key_resolver(issuer: str) -> Callable[[str], object]:
         _jwks_clients[url] = client
 
     def resolve(token: str) -> object:
-        return client.get_signing_key_from_jwt(token).key
+        try:
+            return client.get_signing_key_from_jwt(token).key
+        except PyJWKClientConnectionError:
+            raise TokenRejected("jwks_unavailable") from None
+        except PyJWKClientError:
+            raise TokenRejected("unknown_key") from None
 
     return resolve
+
+
+def header_facts(token: str) -> tuple[str, bool]:
+    """Return a non-secret algorithm label and whether a key id is present."""
+    try:
+        header = jwt.get_unverified_header(token)
+    except Exception:
+        return "unreadable", False
+    algorithm = header.get("alg")
+    label = algorithm if isinstance(algorithm, str) and algorithm in _KNOWN_ALGS else "other"
+    return label, bool(header.get("kid"))
 
 
 def verify_access_token(
@@ -47,16 +71,36 @@ def verify_access_token(
 ) -> UUID:
     """Return the token subject after signature, issuer, audience, and expiry checks."""
     if not token or token.count(".") != 2:
-        raise TokenRejected
+        raise TokenRejected("malformed")
+    algorithm, _kid_present = header_facts(token)
+    if algorithm not in {"ES256", "RS256"}:
+        raise TokenRejected("algorithm")
+    try:
+        key = key_resolver(token)
+    except TokenRejected:
+        raise
+    except Exception:
+        raise TokenRejected("unknown_key") from None
     try:
         payload = jwt.decode(
             token,
-            key_resolver(token),
-            algorithms=["ES256", "RS256"],
+            key,
+            algorithms=_ASYMMETRIC_ALGS,
             audience=audience,
             issuer=issuer,
             options={"require": ["exp", "sub", "iss", "aud"]},
         )
+    except jwt.ExpiredSignatureError:
+        raise TokenRejected("expired") from None
+    except jwt.InvalidIssuerError:
+        raise TokenRejected("issuer") from None
+    except jwt.InvalidAudienceError:
+        raise TokenRejected("audience") from None
+    except jwt.InvalidSignatureError:
+        raise TokenRejected("signature") from None
+    except Exception:
+        raise TokenRejected("rejected") from None
+    try:
         return UUID(str(payload["sub"]))
     except Exception:
-        raise TokenRejected from None
+        raise TokenRejected("subject") from None

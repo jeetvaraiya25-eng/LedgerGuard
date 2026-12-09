@@ -148,23 +148,23 @@ The session-pooler login in `DATABASE_URL` is the privileged `postgres` role. Th
 
 ### Security boundary
 
-Home: `backend/app/security/`. Access tokens are verified with the project JWKS using ES256 or RS256, audience `authenticated`, and issuer `{SUPABASE_URL}/auth/v1`. HS256 is not accepted.
+Home: `backend/app/security/`. Access tokens are verified with the project JWKS using ES256 or RS256, audience `authenticated`, and issuer `{SUPABASE_URL}/auth/v1`. HS256 is not accepted. A failure to fetch the JWKS is `503 auth_unavailable`. A rejected token stays `401 unauthenticated`. The profile foreign key targets `auth.users`, which stays a Supabase-owned table. The ORM registers that table only so a profile insert can be ordered. Alembic does not create or alter it.
 
 Secrets come from the environment, never from source. Names and safe defaults are listed in `backend/.env.example`. The running API does not return those values. Settings validation errors and `model_dump()` hide secret fields. Log records pass through redaction before they are formatted. Financial records are sensitive even in a hackathon prototype, and synthetic data should be the default for demos.
 
 ### Authentication
 
-**Status: planned. Not implemented.** The full design is in [authentication.md](authentication.md).
+**Status: screens, cookies, and token checks exist. Live profile, workspace, isolation, and production checks are not complete.** The full design is in [authentication.md](authentication.md).
 
 Supabase Auth is the identity provider. LedgerGuard will not store passwords itself. The future frontend uses the publishable key. The API verifies Supabase access tokens for signature, issuer, audience, and expiration, then authorizes with the token subject. Client-supplied user ids are not authorization.
 
-Row Level Security is enabled on `user_profiles` and `workspaces`. Financial tables do not exist yet. The current database login bypasses those policies, and the backend does not yet perform its own ownership checks. Those checks are required before protected data routes exist.
+Row Level Security is enabled on `user_profiles` and `workspaces`. Financial tables do not exist yet. The current database login bypasses those policies, and the account routes enforce ownership from the verified token subject.
 
-Required flows, all still unbuilt, include email and password registration and login, Google and GitHub OAuth on localhost and production, email verification and resend, forgot password, recovery, secure reset, change password, persistent sessions, refresh, logout, protected routes, and profile management. Expired sessions, invalid recovery links, cancelled OAuth, and provider errors must be handled explicitly. Each user's financial data stays isolated.
+The screens cover email and password registration and login, Google and GitHub OAuth, email verification and resend, forgot password, recovery, reset, change password, sessions, refresh, logout, protected routes, and profile management. Google, GitHub, recovery, production, and live profile isolation are not fully verified. Expired sessions, invalid recovery links, cancelled OAuth, and provider errors stay explicit. Each user's financial data stays isolated.
 
 OAuth client secrets stay in Supabase and the provider dashboards. `SUPABASE_KEY` remains a legacy placeholder and is not a privileged server key. No privileged Supabase secret is part of this backend.
 
-Authentication has to pass real end-to-end tests on localhost and on the production website before submission. That testing has not started.
+Authentication has to pass real end-to-end tests on localhost and on the production website before submission. A real Safari password sign-in reached the account page and survived refresh. Profile save, workspace access, isolation, and production are still open.
 
 ### Chaos testing
 
