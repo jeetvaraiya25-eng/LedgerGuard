@@ -197,7 +197,7 @@ test("cancelled provider and consumed confirmation links are explained", async (
   expect(text).not.toContain("token_hash")
 })
 
-test("a fake session is not treated as a successful sign-in", async ({ page }) => {
+test("a password grant stores a session cookie and a fake token is still rejected", async ({ page }) => {
   await mockSupabase(page, async (route, url) => {
     if (url.pathname.endsWith("/token")) {
       await fulfillJson(route, 200, {
@@ -231,8 +231,61 @@ test("a fake session is not treated as a successful sign-in", async ({ page }) =
   await page.goto("/login")
   await textbox(page, "Email").fill("person@example.com")
   await textbox(page, "Password").fill("correct-horse-1")
+  const posted = page.waitForRequest((request) => new URL(request.url()).pathname === "/auth/session" && request.method() === "POST")
   await page.getByRole("button", { name: "Sign in" }).click()
-  await expect(alert(page)).toContainText("did not keep a session")
+  const request = await posted
+  const body = request.postData() ?? ""
+  expect(body.includes("access_token=")).toBe(true)
+  expect(body.includes("refresh_token=")).toBe(true)
+  expect(body.includes("eyJ")).toBe(false)
+  await expect(page).toHaveURL(/error=verify/)
+  await expect(alert(page)).toContainText("could not be verified")
+  await expect(page).not.toHaveURL(/\/account/)
+  const cookies = await page.context().cookies()
+  const authCookies = cookies
+    .filter((cookie) => cookie.name.includes("auth-token") && !cookie.name.includes("code-verifier"))
+    .map((cookie) => ({
+      secure: cookie.secure,
+      sameSite: cookie.sameSite,
+      path: cookie.path,
+      httpOnly: cookie.httpOnly,
+      domain: cookie.domain,
+      hasValue: cookie.value.length > 0,
+    }))
+  expect(authCookies.length).toBeGreaterThan(0)
+  expect(authCookies.every((cookie) => cookie.secure === false && cookie.sameSite === "Lax" && cookie.path === "/" && cookie.httpOnly === false && cookie.domain === "localhost" && cookie.hasValue)).toBe(true)
+})
+
+test("a small attempt cookie without a session cookie explains the missing session", async ({ page }) => {
+  await page.context().addCookies([
+    {
+      name: "lg-auth-check",
+      value: "1",
+      domain: "localhost",
+      path: "/",
+      sameSite: "Lax",
+      expires: Math.floor(Date.now() / 1000) + 120,
+    },
+  ])
+  await page.goto("/account")
+  await expect(page).toHaveURL(/error=session/)
+  await expect(alert(page)).toContainText("Allow cookies")
+  await expect(page).not.toHaveURL(/\/account/)
+})
+
+test("an auth cookie that the server cannot verify does not open the account page", async ({ page }) => {
+  await page.context().addCookies([
+    {
+      name: "sb-example-auth-token",
+      value: "base64-not-a-session",
+      domain: "localhost",
+      path: "/",
+      sameSite: "Lax",
+      expires: Math.floor(Date.now() / 1000) + 3600,
+    },
+  ])
+  await page.goto("/account")
+  await expect(page).toHaveURL(/error=verify/)
   await expect(page).not.toHaveURL(/\/account$/)
 })
 

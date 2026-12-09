@@ -176,7 +176,7 @@ Recovery:
 
 `/auth/confirm` and `/reset-password` already accept `token_hash`. That path does not need the original browser. The dashboard template is not changed by this repository.
 
-A successful password grant must leave an auth cookie and then open `/account`. If the cookie is missing, or the protected route sees a cookie it cannot use, the sign-in page says the session was not kept. It does not return to a blank form.
+A successful password grant returns the session to the browser, then posts it to `/auth/session` on this site. That route checks the session with Supabase and sets the auth cookie on the redirect to `/account`. The cookie is not trusted from `document.cookie` alone, and the access token is not put in the redirect URL. If the browser keeps a small cookie but drops the session cookie, the sign-in page says the session was not kept. If a session cookie is present but Supabase does not accept it, the page says sign-in could not be verified. It does not return to a blank form.
 
 ## Protected routes
 

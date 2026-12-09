@@ -26,7 +26,14 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
   const [error, setError] = useState<string | null>(linkMessage)
   const [info, setInfo] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
-  const [offerResend, setOfferResend] = useState(linkMessage !== null && params.get("error") !== "cancelled" && params.get("error") !== "provider" && params.get("error") !== "configuration" && params.get("error") !== "session")
+  const [offerResend, setOfferResend] = useState(
+    linkMessage !== null &&
+      params.get("error") !== "cancelled" &&
+      params.get("error") !== "provider" &&
+      params.get("error") !== "configuration" &&
+      params.get("error") !== "session" &&
+      params.get("error") !== "verify",
+  )
   const [resendWait, setResendWait] = useState(0)
   const resendTimer = useRef<number | null>(null)
   const nextPath = safeNextPath(params.get("next"))
@@ -78,6 +85,7 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
         setConfirmation("")
         return
       }
+      await supabase.auth.initialize()
       const { data, error: signInError } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
@@ -88,14 +96,29 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
         setOfferResend(feedback.offerResend)
         return
       }
-      const { data: userData, error: userError } = await supabase.auth.getUser()
-      const stored = document.cookie.split(";").some((item) => item.includes("auth-token"))
-      if (userError || !userData.user || !stored) {
+      const accessToken = data.session?.access_token
+      const refreshToken = data.session?.refresh_token
+      if (!accessToken || !refreshToken) {
         setError("Sign-in did not keep a session in this browser. Allow cookies for this site and try again.")
         setOfferResend(false)
         return
       }
-      window.location.assign(nextPath)
+      const form = document.createElement("form")
+      form.method = "post"
+      form.action = "/auth/session"
+      for (const [name, value] of [
+        ["access_token", accessToken],
+        ["refresh_token", refreshToken],
+        ["next", nextPath],
+      ] as const) {
+        const input = document.createElement("input")
+        input.type = "hidden"
+        input.name = name
+        input.value = value
+        form.append(input)
+      }
+      document.body.append(form)
+      form.submit()
     } catch {
       setError("The request could not be completed. Try again.")
       setOfferResend(false)

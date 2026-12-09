@@ -18,7 +18,10 @@ export default defineConfig({
     video: "off",
     actionTimeout: 10_000,
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+  ],
   webServer: {
     command: `npm run start -- --hostname localhost --port ${port}`,
     url: `${baseURL}/login`,

@@ -134,4 +134,4 @@ Do not implement protected financial-data endpoints before this authentication m
 
 ## Current milestone
 
-Authentication screens, session cookies, backend token checks, password visibility, and Playwright coverage are in place. A real signup email was delivered once. Cross-device confirmation, a completed browser session, Google, GitHub, recovery, and production are not fully verified. Further product work waits for an explicit instruction from the owner. Do not start the next phase until that instruction.
+Authentication screens, session cookies, backend token checks, password visibility, and Playwright coverage are in place. Password sign-in posts the session to a same-origin route that sets the cookie after Supabase accepts it. Chromium and WebKit tests cover that cookie and still reject a fake token. A real signup email was delivered once. A completed real browser session, cross-device confirmation, Google, GitHub, recovery, and production are not fully verified. Further product work waits for an explicit instruction from the owner. Do not start the next phase until that instruction.

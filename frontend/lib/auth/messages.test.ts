@@ -28,6 +28,11 @@ test("duplicate signup does not count as a sent email", () => {
   assert.equal(confirmationEmailWasSent(undefined), false)
 })
 
+test("a rejected session is not described as a blocked cookie", () => {
+  assert.equal(linkFailureMessage("verify")?.includes("could not be verified"), true)
+  assert.equal(linkFailureMessage("session")?.includes("Allow cookies"), true)
+})
+
 test("unconfirmed sign-in offers a resend and does not claim success", () => {
   const feedback = signInFeedback({ code: "email_not_confirmed", message: "Email not confirmed" }, false)
   assert.equal(feedback?.offerResend, true)

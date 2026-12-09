@@ -7,6 +7,7 @@ export type AuthLinkCode =
   | "provider"
   | "configuration"
   | "session"
+  | "verify"
 
 const linkMessages: Record<AuthLinkCode, string> = {
   expired: "That link is invalid or has expired. Request a new one and open it in this browser.",
@@ -19,6 +20,7 @@ const linkMessages: Record<AuthLinkCode, string> = {
   provider: "The provider could not complete sign-in.",
   configuration: "Supabase is not configured for this frontend.",
   session: "Sign-in did not keep a session in this browser. Allow cookies for this site and try again.",
+  verify: "Sign-in could not be verified. Try again.",
 }
 
 export function linkFailureMessage(code: string | null | undefined): string | null {
