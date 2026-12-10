@@ -2,7 +2,7 @@
 
 import { Menu } from "lucide-react"
 
-import { plannedModules } from "@/components/layout/navigation"
+import { productNav } from "@/components/layout/navigation"
 import { ThemeSwitcher } from "@/components/layout/theme-switcher"
 import { Button } from "@/components/ui/button"
 import {
@@ -16,20 +16,22 @@ import {
 function ModuleList({ label }: { label: string }) {
   return (
     <nav aria-label={label} className="flex flex-col gap-1">
-      {plannedModules.map((item) => {
-        const Icon = item.icon
-        return (
-          <div
-            key={item.label}
-            aria-disabled="true"
-            className="flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80"
-          >
-            <Icon aria-hidden="true" className="size-4 shrink-0" />
-            <span className="flex-1">{item.label}</span>
-            <span className="text-xs font-medium tracking-wide uppercase">Planned</span>
-          </div>
-        )
-      })}
+      {productNav.map((group) => (
+        <div key={group.label} className="mb-3">
+          {group.items.map((item) => {
+            const Icon = item.icon
+            return (
+              <div
+                key={item.label}
+                className="flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/80"
+              >
+                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                <span className="flex-1">{item.label}</span>
+              </div>
+            )
+          })}
+        </div>
+      ))}
     </nav>
   )
 }

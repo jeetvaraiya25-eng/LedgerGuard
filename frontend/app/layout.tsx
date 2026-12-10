@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "LedgerGuard",
   description:
-    "LedgerGuard is a financial reconciliation platform in development. Deterministic matching, independent verification, and human review are planned and not yet operational.",
+    "LedgerGuard reconciles bank statements, ledgers, and invoices with deterministic matching, a separate verifier, an integrity gate, and human review.",
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

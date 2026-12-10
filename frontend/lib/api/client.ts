@@ -111,6 +111,87 @@ function readReadiness(value: unknown): ReadinessResponse {
     : { status: "unavailable", database: "disconnected" }
 }
 
+const KNOWN_CODES = new Set<ApiErrorCode>([
+  "http_error",
+  "timeout",
+  "unavailable",
+  "invalid_response",
+  "invalid_base_url",
+  "unauthenticated",
+  "auth_unavailable",
+  "validation_error",
+  "integrity_rejected",
+  "conflict",
+  "not_found",
+  "database_unavailable",
+  "rate_limited",
+])
+
+export type ApiFailure = {
+  status: number
+  code: ApiErrorCode
+  message: string
+  detail: unknown
+}
+
+export async function apiRequest(path: string, options: RequestOptions = {}): Promise<unknown> {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
+  const abortFromCaller = () => controller.abort()
+  options.signal?.addEventListener("abort", abortFromCaller)
+  const headers: Record<string, string> = { Accept: "application/json" }
+  if (options.accessToken) {
+    headers.Authorization = `Bearer ${options.accessToken}`
+  }
+  try {
+    if (options.body !== undefined) {
+      headers["Content-Type"] = "application/json"
+    }
+    const response = await fetch(`${resolveApiBaseUrl()}${path}`, {
+      method: options.method ?? "GET",
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: controller.signal,
+      cache: "no-store",
+    })
+    const payload = await response.json().catch(() => null)
+    if (!response.ok) {
+      const record = payload && typeof payload === "object" ? (payload as Record<string, unknown>) : {}
+      const code = typeof record.code === "string" && KNOWN_CODES.has(record.code as ApiErrorCode)
+        ? (record.code as ApiErrorCode)
+        : response.status === 401
+          ? "unauthenticated"
+          : response.status === 404
+            ? "not_found"
+            : response.status === 409
+              ? "conflict"
+              : response.status === 422
+                ? "validation_error"
+                : response.status === 429
+                  ? "rate_limited"
+                  : response.status === 503
+                    ? "database_unavailable"
+                    : "http_error"
+      const message = typeof record.message === "string" && record.message.length < 240
+        ? record.message
+        : "The LedgerGuard API did not accept the request."
+      throw new ApiError(message, response.status, code)
+    }
+    return payload
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error
+    }
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new ApiError("The LedgerGuard API did not respond in time.", null, "timeout")
+    }
+    throw new ApiError("The LedgerGuard API is unavailable.", null, "unavailable")
+  } finally {
+    clearTimeout(timeout)
+    options.signal?.removeEventListener("abort", abortFromCaller)
+  }
+}
+
 export function getHealth(options?: RequestOptions): Promise<HealthResponse> {
   return requestJson("/health", options).then(readHealth)
 }

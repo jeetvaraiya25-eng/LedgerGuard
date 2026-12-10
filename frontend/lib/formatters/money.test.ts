@@ -1,0 +1,32 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+
+import { reviewCommentError } from "./labels.ts"
+import { formatCents, formatCount, formatPercentRatio } from "./money.ts"
+
+test("formatCents keeps exact cents without floating division", () => {
+  assert.equal(formatCents(0), "$0.00")
+  assert.equal(formatCents(5), "$0.05")
+  assert.equal(formatCents(5000), "$50.00")
+  assert.equal(formatCents(10000), "$100.00")
+  assert.equal(formatCents(-4000), "-$40.00")
+  assert.equal(formatCents("123456789012"), "$1,234,567,890.12")
+})
+
+test("formatCents rejects unsafe numbers and non-USD currency", () => {
+  assert.equal(formatCents(Number.MAX_SAFE_INTEGER + 2), "Unavailable")
+  assert.equal(formatCents(1.5), "Unavailable")
+  assert.equal(formatCents("10.00"), "Unavailable")
+  assert.equal(formatCents(5000, "EUR"), "Unavailable")
+})
+
+test("review comments must explain the decision", () => {
+  assert.equal(reviewCommentError("too short"), "The comment must explain the decision in at least 12 characters.")
+  assert.equal(reviewCommentError("Supplier confirmed this partial payment."), null)
+})
+
+test("ratios and counts stay honest when the denominator is zero", () => {
+  assert.equal(formatPercentRatio(22, 25), "88.0%")
+  assert.equal(formatPercentRatio(0, 0), "Unavailable")
+  assert.equal(formatCount(null), "Unavailable")
+})

@@ -2,7 +2,7 @@
 
 LedgerGuard is a solo project by Jeet Varaiya for the [Zyrelyx Global AI Hackathon 2026](https://zyrelyx-global-ai-hackathon.devpost.com/). It is the foundation of an autonomous multi-agent platform for reconciling bank statements, accounting ledgers, and invoices.
 
-The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens, profile and workspace storage, financial tables, a worker, a synthetic dataset generator, an evaluation harness, a deterministic matcher, an investigator and verifier, an integrity gate, and a human-review API. The dashboard is not implemented. Live Gemini checks have been run on small synthetic sets. That is not a production reconciliation result.
+The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens and a workspace dashboard, profile and workspace storage, financial tables, a worker, a synthetic dataset generator, an evaluation harness, a deterministic matcher, an investigator and verifier, an integrity gate, and a human-review API. The dashboard calls the financial API. A signed-in browser workflow has not been verified end to end. Live Gemini checks have been run on small synthetic sets. That is not a production reconciliation result.
 
 ## The problem
 
@@ -59,7 +59,7 @@ A failed integrity check stops the item even if both agents agree. Disagreement 
 
 Reconciliation software fails in ordinary ways: a truncated export, a duplicate upload, a Gemini timeout, a verifier that contradicts the investigator, or a worker that stops halfway through a batch. LedgerGuard's plan is to treat those as first-class cases.
 
-The worker persists checkpoints and resumes from the last valid version. Restored allocations are sent through the integrity gate again. Chaos tests inject faults with a fake provider. A development experiment route stays disabled unless `CHAOS_EXPERIMENTS_ENABLED` is true. There is no frontend Chaos Lab.
+The worker persists checkpoints and resumes from the last valid version. Restored allocations are sent through the integrity gate again. Chaos tests inject faults with a fake provider. A development experiment route stays disabled unless `CHAOS_EXPERIMENTS_ENABLED` is true. The Resilience Lab page calls that route and shows a disabled state when the API returns 404. A fake-provider result is not live independent-provider failover.
 
 ## Ground-truth evaluation and benchmarking
 
@@ -159,10 +159,10 @@ Not implemented:
 
 - Recorded live inbox, Google consent, GitHub consent, and production authentication checks.
 - A full live benchmark. One smoke call and a 10-record comparison succeeded. The 100-record sample was not sent to Gemini. Phase 12 made no live Gemini call.
-- The frontend dashboard, upload screen, review queue, and Chaos Lab page.
+- A verified signed-in pass through upload, review, and chaos in the browser. The screens exist. See [docs/frontend.md](docs/frontend.md).
 - Deployment, demo video, and Devpost submission.
 
-The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Phase 12 is in the repository. Do not start Phase 13 until the owner asks.
+The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Phase 13 is in the repository. Do not start Phase 14 until the owner asks.
 
 ## Frontend quick start
 
@@ -213,7 +213,8 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - [Resilience](docs/resilience.md) — retries, failover, checkpoints, and fallback.
 - [Chaos lab](docs/chaos-lab.md) — fake-provider fault scenarios and measured recovery.
 - [Roadmap](docs/roadmap.md) — milestone sequence and status.
-- [API contract](docs/api-contract.md) — health, account, and financial routes for the later frontend.
+- [Frontend](docs/frontend.md) — routes, design system, API client, and the development preview.
+- [API contract](docs/api-contract.md) — health, account, and financial routes used by the workspace.
 - [Setup](docs/setup.md) — backend virtual environment, startup, and tests.
 - [AGENTS.md](AGENTS.md) — ownership, Git, security, authentication, and hackathon rules.
 
@@ -222,7 +223,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - Owner and sole participant: Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)).
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
-- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, the investigation runtime, the integrity gate, the resilience layer, and the persistent financial workflow. No AI tool is a Git author or co-author.
+- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, the investigation runtime, the integrity gate, the resilience layer, the persistent financial workflow, and the workspace dashboard. No AI tool is a Git author or co-author.
 - Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, `@supabase/supabase-js`, `@supabase/ssr`, and Playwright 1.65.2. The app was initialized with `create-next-app` and the shadcn CLI.
 - Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, PyJWT 2.10.1, google-genai 3.8.0, and Pytest 9.2.0.
 - No pre-existing application code or starter template was imported.

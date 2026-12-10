@@ -1,6 +1,6 @@
 # LedgerGuard roadmap
 
-**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. The matcher, investigator, verifier, integrity gate, and in-process resilience layer exist. Phase 12 adds persistent financial records, a worker, human review, and audit logs. The frontend dashboard is not started. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
+**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. The matcher, investigator, verifier, integrity gate, and in-process resilience layer exist. Phase 12 adds persistent financial records, a worker, human review, and audit logs. Phase 13 adds the workspace screens. Signed-in browser verification of those screens is Phase 14 and has not started. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
 
 Dates below are sequencing, not delivery commitments. The hackathon submission window ends December 31, 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 
@@ -120,21 +120,21 @@ Live inbox, OAuth, profile save, and production authentication remain open. The 
 
 ## Milestone 8 — Review API and frontend
 
-**Status: partial.** The review API is implemented. The Next.js application already exists. The review screen does not. Do not start that screen until the owner asks.
+**Status: partial.** The review API and the review screen exist. A signed-in decision has not been confirmed in the browser. See [frontend.md](frontend.md) and [review-workflow.md](review-workflow.md).
 
 - Review queue data is available from `GET /workspaces/{workspace_id}/reviews` and `GET /reviews/{review_id}`.
 - `POST /reviews/{review_id}/decision` records a decision for the token subject and rechecks the integrity gate. See [review-workflow.md](review-workflow.md).
 
 ## Milestone 9 — Chaos tests
 
-**Status: partial.** In-process fault injection, retries, a process-local circuit breaker, file checkpoints, and a PostgreSQL worker exist. See [chaos-lab.md](chaos-lab.md), [resilience.md](resilience.md), and [workers.md](workers.md). There is no frontend Chaos Lab. The experiment route is off unless `CHAOS_EXPERIMENTS_ENABLED` is true.
+**Status: partial.** In-process fault injection, retries, a process-local circuit breaker, file checkpoints, and a PostgreSQL worker exist. See [chaos-lab.md](chaos-lab.md), [resilience.md](resilience.md), and [workers.md](workers.md). The Resilience Lab page calls the experiment route. The route stays off unless `CHAOS_EXPERIMENTS_ENABLED` is true, and the page then shows that it is disabled.
 
 - Fake-provider scenarios cover rate limits, timeouts, provider outage, malformed output, tool failure, interruption, and budget exhaustion.
 - A corrupted checkpoint is rejected. Restored grants are rechecked by the integrity gate.
 
 ## Milestone 10 — Evaluation harness
 
-**Status: partial.** The generator, the grader, the reference adapters, and the deterministic matcher adapter exist. The review dashboard does not.
+**Status: partial.** The generator, the grader, the reference adapters, and the deterministic matcher adapter exist. The benchmarks page shows those recorded figures. It does not call a benchmark API and it does not reveal labels.
 
 - Synthetic labelled datasets under `eval/datasets/`. The generator is `eval/generator/`. `eval/datasets/v1/` is the committed small sample. Medium and large sets are generated on demand. See [datasets.md](datasets.md).
 - A runner that compares predictions with those labels. `eval/harness/` grades prediction files and can run the `abstain`, `exact`, and `deterministic` adapters. See [evaluation.md](evaluation.md).

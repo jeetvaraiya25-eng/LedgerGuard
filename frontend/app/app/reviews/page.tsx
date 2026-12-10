@@ -1,0 +1,5 @@
+import { ReviewWorkspace } from "@/components/reviews/review-workspace"
+
+export default function ReviewsPage() {
+  return <ReviewWorkspace />
+}

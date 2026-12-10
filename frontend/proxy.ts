@@ -4,7 +4,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { safeNextPath } from "@/lib/auth/validation"
 import { supabaseEnv } from "@/lib/supabase/env"
 
-const protectedPrefix = "/account"
+const protectedPrefixes = ["/account", "/app"]
 const attemptCookie = "lg-auth-check"
 
 function redirectKeepingCookies(url: URL, source: NextResponse) {
@@ -22,7 +22,7 @@ function clearAttemptCookie(response: NextResponse) {
 export async function proxy(request: NextRequest) {
   const env = supabaseEnv()
   if (!env) {
-    if (request.nextUrl.pathname.startsWith(protectedPrefix)) {
+    if (protectedPrefixes.some((prefix) => request.nextUrl.pathname.startsWith(prefix))) {
       return NextResponse.redirect(new URL("/login?error=configuration", request.url))
     }
     return NextResponse.next()
@@ -52,7 +52,7 @@ export async function proxy(request: NextRequest) {
   if (request.cookies.get(attemptCookie)) {
     clearAttemptCookie(response)
   }
-  if (path.startsWith(protectedPrefix) && !signedIn) {
+  if (protectedPrefixes.some((prefix) => path.startsWith(prefix)) && !signedIn) {
     const login = new URL("/login", request.url)
     login.searchParams.set("next", safeNextPath(path))
     const hasAuthCookie = request.cookies.getAll().some((cookie) => cookie.name.includes("auth-token"))

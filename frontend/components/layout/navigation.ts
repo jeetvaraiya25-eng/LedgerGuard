@@ -1,31 +1,45 @@
 import {
-  Activity,
   ClipboardCheck,
-  FileSearch,
+  FilePlus2,
   FlaskConical,
   LayoutDashboard,
+  ListChecks,
   ScrollText,
   Settings,
-  ShieldCheck,
-  Wallet,
+  Sparkles,
+  Waypoints,
 } from "lucide-react"
 
 export const publicSections = [
-  { href: "#reconciliation", label: "Reconciliation" },
-  { href: "#verification", label: "Verification" },
-  { href: "#review", label: "Review" },
+  { href: "#product", label: "Product" },
+  { href: "#safety", label: "Safety" },
+  { href: "#resilience", label: "Resilience" },
   { href: "#evaluation", label: "Evaluation" },
-  { href: "#status", label: "Status" },
 ] as const
 
-export const plannedModules = [
-  { label: "Overview", icon: LayoutDashboard },
-  { label: "Reconciliation Runs", icon: FileSearch },
-  { label: "Transactions", icon: Wallet },
-  { label: "Agent Activity", icon: Activity },
-  { label: "Review Queue", icon: ClipboardCheck },
-  { label: "Resilience Lab", icon: FlaskConical },
-  { label: "Benchmarks", icon: ShieldCheck },
-  { label: "Audit Logs", icon: ScrollText },
-  { label: "Settings", icon: Settings },
+export const productNav = [
+  {
+    label: "Work",
+    items: [
+      { href: "/app", label: "Overview", icon: LayoutDashboard },
+      { href: "/app/new", label: "New reconciliation", icon: FilePlus2 },
+      { href: "/app/runs", label: "Reconciliations", icon: ListChecks },
+      { href: "/app/reviews", label: "Review queue", icon: ClipboardCheck },
+    ],
+  },
+  {
+    label: "Evidence",
+    items: [
+      { href: "/app/agents", label: "AI agents", icon: Sparkles },
+      { href: "/app/resilience", label: "Resilience Lab", icon: FlaskConical },
+      { href: "/app/benchmarks", label: "Benchmarks", icon: Waypoints },
+    ],
+  },
+  {
+    label: "Account",
+    items: [
+      { href: "/app/audit", label: "Audit logs", icon: ScrollText },
+      { href: "/app/settings", label: "Settings", icon: Settings },
+    ],
+  },
 ] as const

@@ -1,6 +1,6 @@
 # LedgerGuard architecture
 
-**Status: partial.** The FastAPI process, health checks, profile and workspace tables, financial tables, authentication screens, the generator, the harness, the matcher, the investigator, the verifier, the integrity gate, the worker, and the review API exist. The frontend dashboard does not. Live authentication and a full live model benchmark remain open.
+**Status: partial.** The FastAPI process, health checks, profile and workspace tables, financial tables, authentication screens, the workspace dashboard, the generator, the harness, the matcher, the investigator, the verifier, the integrity gate, the worker, and the review API exist. A signed-in browser pass through the financial screens is not verified. Live authentication and a full live model benchmark remain open.
 
 ## Purpose
 
@@ -175,20 +175,20 @@ Inputs are fictional bank, ledger, and invoice records. Labels live in a sibling
 
 ## Frontend
 
-**Status: public site and design system.** The Next.js App Router app is in `frontend/`. It is not a signed-in product.
+**Status: public site, authentication, and workspace screens.** The Next.js App Router app is in `frontend/`. Route inventory, the design system, and the API client are in [frontend.md](frontend.md).
 
-The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css`, Geist for text, and shadcn/ui primitives. Light, dark, and system themes are switched in the browser and stored under `ledgerguard-theme`. That value is a theme preference, not a session. Statuses use an icon and a word, not color alone.
+The visual system uses navy, blue, and slate tokens in `frontend/app/globals.css`, Geist for text, and shadcn/ui primitives. Light is the default. Dark is available. The preference is stored under `ledgerguard-theme` and is not a session. Statuses use an icon and a word, not color alone.
 
-`/` is the public landing page. It describes planned reconciliation, verification, fault-tolerant execution, human review, and evaluation, and it states that those capabilities are not operational. It does not call the API and it has no sign-in control.
+`/` is the public landing page. It describes deterministic matching, investigation, verification, the integrity gate, human review, and evaluation. It states that LedgerGuard does not execute payments. Sign-in links to `/login`.
 
-`/dev/shell` renders only when `NODE_ENV` is not `production`. A production request returns 404. The shell shows planned module names and does not open financial records.
+`/app` requires a session and calls the financial API. `/dev/preview` renders the same screens with a labeled synthetic demonstration and returns 404 in production. `/dev/shell` is the same production 404.
 
-`frontend/lib/api/client.ts` calls `GET /health` and `GET /health/ready`. The base URL is `NEXT_PUBLIC_API_BASE_URL`, defaulting to `http://localhost:8000`. Requests time out, do not retry, and can accept a caller-supplied access token later. The client does not read `localStorage` for a token and does not log secrets. The browser origin must be `http://localhost:3000` so it matches the API CORS allowlist.
+`frontend/lib/api/client.ts` calls the health routes and the authenticated financial routes. The base URL is `NEXT_PUBLIC_API_BASE_URL`, defaulting to `http://localhost:8000`. Requests time out, do not retry, and send the session access token in the `Authorization` header. The client does not read `localStorage` for a token and does not log secrets. The browser origin must be `http://localhost:3000` so it matches the API CORS allowlist.
 
 ## What is implemented
 
 - FastAPI application in `backend/app/main.py`, version 0.1.0.
-- Next.js public site in `frontend/`.
+- Next.js public site and workspace screens in `frontend/`. See [frontend.md](frontend.md).
 - `GET /health`, `GET /health/ready`, Swagger UI at `/docs`, and the OpenAPI schema at `/openapi.json`.
 - Environment configuration, JSON logs, and JSON error responses.
 - Alembic migration `0001_profiles_workspaces` for `user_profiles` and `workspaces`, including Row Level Security.
@@ -209,7 +209,7 @@ The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css
 - A completed live authentication proof. Screens, cookies, and token checks exist. Inbox delivery, OAuth consent, profile save, workspace isolation, logout-then-deny, and production redirects are still open. See [authentication.md](authentication.md). The financial API tests use a mocked token subject and a local database. They are not that proof.
 - A least-privilege runtime database role. The pooler role still bypasses Row Level Security, and the backend checks ownership itself.
 - A full live benchmark. One smoke call and a 10-record comparison succeeded on `gemini-3.5-flash`. Phase 12 did not make another live Gemini call. The key stays out of Git.
-- The frontend dashboard, upload screen, review queue, and Chaos Lab page.
+- A verified signed-in browser pass through upload, review, and chaos. The screens exist.
 - Real customer bank statements, ledgers, or invoices.
 
 When a later milestone implements a box in the diagram, update this document in the same change and move that box from "planned" to "implemented," with the module path that actually contains the code.
