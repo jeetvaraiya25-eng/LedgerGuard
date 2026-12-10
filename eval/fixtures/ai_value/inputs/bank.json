@@ -1,0 +1,58 @@
+{
+  "records": [
+    {
+      "account_id": "SYN-00000001",
+      "amount_cents": 8000,
+      "booked_on": "2026-04-01",
+      "counterparty": "Northwind Glass",
+      "currency": "USD",
+      "description": "Cash withdrawal posted",
+      "direction": "debit",
+      "raw_row_hash": "1072f819397bc3ebb70f11db37160c987caf4ea4ca91806c65342aecb28ad001",
+      "record_id": "rec-a001",
+      "reference": "INV-9001",
+      "source_type": "bank_statement"
+    },
+    {
+      "account_id": "SYN-00000001",
+      "amount_cents": 4000,
+      "booked_on": "2026-04-02",
+      "counterparty": "Harbor Pine Supply",
+      "currency": "USD",
+      "description": "Partial payment toward the open supplier invoice.",
+      "direction": "debit",
+      "raw_row_hash": "03db1c6e67b89ab0cae5bc16e5ca2d9190d0ed89128ec65dd6caeb22c62e6765",
+      "record_id": "rec-b001",
+      "reference": "INV-9002",
+      "source_type": "bank_statement"
+    },
+    {
+      "account_id": "SYN-00000001",
+      "amount_cents": 3000,
+      "booked_on": "2026-04-03",
+      "counterparty": "Cinder Route Logistics",
+      "currency": "USD",
+      "description": "Cash withdrawal posted",
+      "direction": "debit",
+      "raw_row_hash": "9efd8a44fdb7f5bd49510cabb12513816d861328cb8f0b5b9dfaa8596804a185",
+      "record_id": "rec-c001",
+      "reference": "INV-9003",
+      "source_type": "bank_statement"
+    },
+    {
+      "account_id": "SYN-00000001",
+      "amount_cents": 5000,
+      "booked_on": "2026-04-04",
+      "counterparty": "Lowell Glassworks",
+      "currency": "USD",
+      "description": "Cash withdrawal posted",
+      "direction": "debit",
+      "raw_row_hash": "114894ae451ecdbb0886cb4423f8fd0a753e14515c2b2ee40b9d0b021fa9d0f7",
+      "record_id": "rec-d001",
+      "reference": "PAY-9004",
+      "source_type": "bank_statement"
+    }
+  ],
+  "schema_version": 1,
+  "source_type": "bank_statement"
+}

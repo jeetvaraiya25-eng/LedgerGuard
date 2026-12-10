@@ -72,7 +72,8 @@ class CaseTools:
             for record in sorted(self.records.values(), key=lambda item: item.record_id)
             if needle in record.normalized_reference
         ]
-        return {"record_ids": found[:MAX_RESULTS]}
+        chosen = found[:MAX_RESULTS]
+        return {"record_ids": chosen, "facts": [self.get_record({"record_id": record_id}) for record_id in chosen]}
 
     def compare_counterparties(self, arguments: dict[str, Any]) -> dict[str, Any]:
         left = self._record(arguments.get("record_id"))
@@ -143,3 +144,57 @@ def _allocations(arguments: dict[str, Any]) -> list[Allocation]:
 
 def _clip(value: str) -> str:
     return value[:TEXT_LIMIT]
+
+
+_PUBLIC_KEYS = frozenset(
+    {
+        "amount_cents",
+        "booked_on",
+        "counterparty",
+        "currency",
+        "day_gap",
+        "description",
+        "direction",
+        "evidence",
+        "facts",
+        "field",
+        "invoice_id",
+        "kind",
+        "normalized_equal",
+        "ok",
+        "record_id",
+        "record_ids",
+        "records",
+        "reference",
+        "source_type",
+        "token_set_ratio",
+        "total_cents",
+        "value",
+    }
+)
+
+
+def public_facts(result: dict[str, Any]) -> dict[str, Any]:
+    """Facts a tool may show the model. Hashes, account ids, and unknown keys are dropped."""
+    cleaned = _public_value(result)
+    return cleaned if isinstance(cleaned, dict) else {}
+
+
+def _public_value(value: Any) -> Any:
+    if isinstance(value, dict):
+        kept: dict[str, Any] = {}
+        for key, item in value.items():
+            if key not in _PUBLIC_KEYS:
+                continue
+            if key in {"records", "facts", "evidence"} and isinstance(item, list):
+                kept[key] = [_public_value(entry) for entry in item[:MAX_RESULTS]]
+                continue
+            kept[key] = _public_value(item)
+        return kept
+    if isinstance(value, list):
+        return [_public_value(item) for item in value[:MAX_RESULTS]]
+    if isinstance(value, str):
+        return value[:TEXT_LIMIT]
+    if type(value) in {int, float, bool}:
+        return value
+    return None

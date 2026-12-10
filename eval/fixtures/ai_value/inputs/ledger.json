@@ -1,0 +1,58 @@
+{
+  "records": [
+    {
+      "account_id": null,
+      "amount_cents": 8000,
+      "booked_on": "2026-04-01",
+      "counterparty": "Northwind Glass",
+      "currency": "USD",
+      "description": "Cash disbursement posted",
+      "direction": "credit",
+      "raw_row_hash": "2a3fc76fd84dee4c7d369a73708e97bec9e2680044648ab1fa98322f8ac2f7fe",
+      "record_id": "rec-a002",
+      "reference": "INV-9001",
+      "source_type": "ledger"
+    },
+    {
+      "account_id": null,
+      "amount_cents": 4000,
+      "booked_on": "2026-04-02",
+      "counterparty": "Harbor Pine Supply",
+      "currency": "USD",
+      "description": "Cash disbursement posted",
+      "direction": "credit",
+      "raw_row_hash": "5e2aa048120f28584e6ac0627096bc1b112afc690bfc0c86ff37fdc4ebc4af69",
+      "record_id": "rec-b002",
+      "reference": "INV-9002",
+      "source_type": "ledger"
+    },
+    {
+      "account_id": null,
+      "amount_cents": 3000,
+      "booked_on": "2026-04-03",
+      "counterparty": "Cinder Route Logistics",
+      "currency": "USD",
+      "description": "Cash disbursement posted",
+      "direction": "credit",
+      "raw_row_hash": "ce8349a60e1ed71b5f49625ddbbe72297524ffa7f2b4e16a715bcb1be60952c8",
+      "record_id": "rec-c002",
+      "reference": "INV-9003",
+      "source_type": "ledger"
+    },
+    {
+      "account_id": null,
+      "amount_cents": 5000,
+      "booked_on": "2026-04-04",
+      "counterparty": "Lowell Glassworks",
+      "currency": "USD",
+      "description": "Cash disbursement posted",
+      "direction": "credit",
+      "raw_row_hash": "14de17e8aae020fb3e21c21f24da625922a255d349ed056c534c299cda2928f0",
+      "record_id": "rec-d002",
+      "reference": "PAY-9004",
+      "source_type": "ledger"
+    }
+  ],
+  "schema_version": 1,
+  "source_type": "ledger"
+}

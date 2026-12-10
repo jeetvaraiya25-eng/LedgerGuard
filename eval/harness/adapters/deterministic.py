@@ -11,6 +11,7 @@ _BACKEND = Path(__file__).resolve().parents[3] / "backend"
 if _BACKEND.is_dir() and str(_BACKEND) not in sys.path:
     sys.path.insert(0, str(_BACKEND))
 
+from app.integrity import POLICY_VERSION, gate_deterministic
 from app.matching import reconcile
 from eval.harness.adapters.base import AdapterRequest, item_processing, run_processing
 
@@ -28,14 +29,27 @@ class DeterministicAdapter:
             request.records["ledger"],
             request.records["invoice"],
         )
+        gated = gate_deterministic(
+            request.records["bank_statement"],
+            request.records["ledger"],
+            request.records["invoice"],
+            outcome.decisions,
+        )
         predictions = [
             _prediction(decision, f"prd-det-{number:06d}")
-            for number, decision in enumerate(outcome.decisions, start=1)
+            for number, decision in enumerate(gated.decisions, start=1)
         ]
+        processing = run_processing("deterministic")
+        processing["integrity"] = {
+            "authorized": gated.authorized,
+            "denied": gated.denied,
+            "duration_ms": gated.duration_ms,
+            "policy_version": POLICY_VERSION,
+        }
         return {
             "adapter": {"name": self.name, "role": "reference", "version": self.version},
             "predictions": predictions,
-            "processing": run_processing("deterministic"),
+            "processing": processing,
             "schema_version": 1,
         }
 

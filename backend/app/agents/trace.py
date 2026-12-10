@@ -23,6 +23,8 @@ class AgentEvent:
     outcome: str | None = None
     error_category: str | None = None
     budget_status: str = "within_budget"
+    rule_id: str | None = None
+    policy_version: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)

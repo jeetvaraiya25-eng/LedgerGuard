@@ -1,0 +1,131 @@
+{
+  "cases": [
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 8000,
+              "invoice_id": "rec-a003",
+              "record_id": "rec-a001"
+            },
+            {
+              "amount_cents": 8000,
+              "invoice_id": "rec-a003",
+              "record_id": "rec-a002"
+            },
+            {
+              "amount_cents": 8000,
+              "invoice_id": "rec-a003",
+              "record_id": "rec-a003"
+            }
+          ],
+          "record_ids": [
+            "rec-a001",
+            "rec-a002",
+            "rec-a003"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": false,
+      "scenario_id": "scn-exact",
+      "scenario_type": "exact_one_to_one",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "matched",
+      "duplicate_record_ids": [],
+      "exception_type": null,
+      "groups": [
+        {
+          "allocations": [
+            {
+              "amount_cents": 4000,
+              "invoice_id": "rec-b003",
+              "record_id": "rec-b001"
+            },
+            {
+              "amount_cents": 4000,
+              "invoice_id": "rec-b003",
+              "record_id": "rec-b002"
+            },
+            {
+              "amount_cents": 4000,
+              "invoice_id": "rec-b003",
+              "record_id": "rec-b003"
+            }
+          ],
+          "record_ids": [
+            "rec-b001",
+            "rec-b002",
+            "rec-b003"
+          ]
+        }
+      ],
+      "outstanding_cents": 6000,
+      "review_required": false,
+      "scenario_id": "scn-explicit-partial",
+      "scenario_type": "partial_payment",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 6000,
+      "disposition": "exception",
+      "duplicate_record_ids": [],
+      "exception_type": "amount_discrepancy",
+      "groups": [
+        {
+          "allocations": [],
+          "record_ids": [
+            "rec-c001",
+            "rec-c002",
+            "rec-c003"
+          ]
+        }
+      ],
+      "outstanding_cents": 0,
+      "review_required": true,
+      "scenario_id": "scn-silent-shortfall",
+      "scenario_type": "amount_discrepancy",
+      "unmatched_record_ids": []
+    },
+    {
+      "candidate_record_ids": [
+        "rec-d001",
+        "rec-d002",
+        "rec-d003",
+        "rec-d004"
+      ],
+      "counted_once_cents": 0,
+      "date_gap_days": 0,
+      "discrepancy_cents": 0,
+      "disposition": "needs_review",
+      "duplicate_record_ids": [],
+      "exception_type": "ambiguous",
+      "groups": [],
+      "outstanding_cents": 0,
+      "review_required": true,
+      "scenario_id": "scn-ambiguous",
+      "scenario_type": "ambiguous",
+      "unmatched_record_ids": []
+    }
+  ],
+  "date_window_days": 5,
+  "schema_version": 1,
+  "sign_convention": "cash-v1"
+}

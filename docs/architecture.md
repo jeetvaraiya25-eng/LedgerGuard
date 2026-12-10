@@ -81,18 +81,9 @@ The investigator receives only cases the matcher did not auto-resolve. Source te
 
 ### Integrity checks
 
-Planned home: `backend/app/integrity/`.
+**Status: in memory.** The implementation is `backend/app/integrity/`. The contract is in [integrity.md](integrity.md).
 
-Integrity checks are deterministic and sit after matching and verification. Planned checks include:
-
-- A link's signed amounts balance within the stated tolerance.
-- Currency is consistent, or an explicit conversion record exists.
-- A source row is not used by two accepted links.
-- Period boundaries are respected when the run declares a period.
-- The count and total of imported rows still match the intake hash.
-- An exception does not silently drop amount.
-
-If a check fails, the item cannot move to an accepted state. Agent agreement does not override a failed check.
+The gate recomputes hashes, cent totals, directions, and evidence patterns from the source rows. Matcher scores and model agreement do not authorize a settlement. A failed check leaves the previous commitments unchanged. Period boundaries and currency conversion are still not checked.
 
 ### Human review
 
@@ -209,6 +200,7 @@ The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css
 - Evaluation harness in `eval/harness/`, plus reference baseline reports in `eval/baselines/`.
 - In-memory deterministic matcher in `backend/app/matching/`, with a harness adapter named `deterministic`.
 - In-memory investigator, verifier, coordinator, and orchestrator. See [agents.md](agents.md). One live smoke call and a 10-record comparison succeeded.
+- In-memory integrity gate. See [integrity.md](integrity.md).
 
 `GET /health` reports process liveness only. `GET /health/ready` reports database connectivity only. Neither route claims that authentication or Gemini is available.
 

@@ -75,7 +75,7 @@ def run_agent(
             return LoopResult(None, usage, exc.category)
         current = {
             "untrusted_payload": payload.get("untrusted_payload"),
-            "tool_result": {"name": name, "ok": True, "record_ids": _ids(result)},
+            "tool_result": {"name": name, "ok": True, "facts": _facts(result)},
         }
 
 
@@ -91,6 +91,13 @@ def _tool_arguments(parsed: dict[str, Any]) -> dict[str, Any]:
         "allocation_invoice_ids": parsed.get("allocation_invoice_ids") or [],
         "allocation_amounts": parsed.get("allocation_amounts") or [],
     }
+
+
+def _facts(result: dict[str, Any]) -> dict[str, Any]:
+    """Sanitized tool facts. Descriptions stay untrusted data, not instructions."""
+    from app.tools.finance import public_facts
+
+    return public_facts(result)
 
 
 def _ids(result: dict[str, Any]) -> list[str]:

@@ -1,0 +1,71 @@
+{
+  "records": [
+    {
+      "account_id": null,
+      "amount_cents": 8000,
+      "booked_on": "2026-04-01",
+      "counterparty": "Northwind Glass",
+      "currency": "USD",
+      "description": "Supplier invoice received",
+      "direction": "credit",
+      "raw_row_hash": "81644e9d633f17cdb20a734f6611ed19f9ab373dd522a61e2928f0b02f9d4189",
+      "record_id": "rec-a003",
+      "reference": "INV-9001",
+      "source_type": "invoice"
+    },
+    {
+      "account_id": null,
+      "amount_cents": 10000,
+      "booked_on": "2026-04-02",
+      "counterparty": "Harbor Pine Supply",
+      "currency": "USD",
+      "description": "Supplier invoice received",
+      "direction": "credit",
+      "raw_row_hash": "c34488f25eba868335dc39e8f9132c1caba3588048fdb8f7cd9f70df4d2a8ebf",
+      "record_id": "rec-b003",
+      "reference": "INV-9002",
+      "source_type": "invoice"
+    },
+    {
+      "account_id": null,
+      "amount_cents": 9000,
+      "booked_on": "2026-04-03",
+      "counterparty": "Cinder Route Logistics",
+      "currency": "USD",
+      "description": "Supplier invoice received",
+      "direction": "credit",
+      "raw_row_hash": "d21cf51d65a744845df5567154c06ebc125ca640e9e5f66995c17ab8049af2ea",
+      "record_id": "rec-c003",
+      "reference": "INV-9003",
+      "source_type": "invoice"
+    },
+    {
+      "account_id": null,
+      "amount_cents": 5000,
+      "booked_on": "2026-04-04",
+      "counterparty": "Lowell Glassworks",
+      "currency": "USD",
+      "description": "Supplier invoice received",
+      "direction": "credit",
+      "raw_row_hash": "c4e578b64c47729e6dc9919c3a70e1bd4898094dd094747d532f835fbd4575f5",
+      "record_id": "rec-d003",
+      "reference": "INV-9004",
+      "source_type": "invoice"
+    },
+    {
+      "account_id": null,
+      "amount_cents": 5000,
+      "booked_on": "2026-04-04",
+      "counterparty": "Lowell Glassworks",
+      "currency": "USD",
+      "description": "Supplier invoice received",
+      "direction": "credit",
+      "raw_row_hash": "98cdb14307fe7f1b716f2de5e80375e08978e2e374cd8eefb295429313c783f3",
+      "record_id": "rec-d004",
+      "reference": "INV-9005",
+      "source_type": "invoice"
+    }
+  ],
+  "schema_version": 1,
+  "source_type": "invoice"
+}

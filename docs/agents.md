@@ -1,6 +1,6 @@
 # Multi-agent investigation
 
-The investigation runtime sits on top of the deterministic matcher. It does not replace a supported match, and it does not turn a model proposal into a final allocation. Phase 10 is the later integrity gate. This phase stops at a review-gated candidate.
+The investigation runtime sits on top of the deterministic matcher. It does not replace a supported match. A model proposal stays a review candidate until the integrity gate in [integrity.md](integrity.md) authorizes it. The coordinator itself never sets `auto_resolved`.
 
 The fake-provider table later in this file is not a live model result. The live section records the one successful smoke call and the six-call synthetic comparison. Cost is unavailable.
 
@@ -74,7 +74,7 @@ The coordinator does not call a model. It keeps the deterministic decision unles
 8. For multi-agent mode, the verifier verdict is `SUPPORTED`.
 9. No other accepted candidate in the same run uses the same record. Overlaps are all dropped.
 
-A multi-agent pass that survives is a verified resolution candidate. A single-agent pass that survives is an unverified candidate, because no verifier ran. In both cases `auto_resolved` stays false and `review_required` stays true. The groups hold the proposed cents so a later grade can see them. They are not a production posting.
+A multi-agent pass that survives the coordinator is a verified resolution candidate. A single-agent pass that survives is an unverified candidate, because no verifier ran. The coordinator leaves `auto_resolved` false. The integrity gate may later authorize the same proposal when the source evidence matches policy `integrity-v1`. That authorization is still an internal decision, not a payment.
 
 Single-agent and multi-agent therefore differ by one verifier call and by that candidate label. They see the same unresolved cases, the same tools, and the same books check. The multi-agent path is not given labels or extra rows.
 
@@ -105,7 +105,7 @@ A case with more than 12 records, or a payload over 20,000 characters, is not se
 
 ## Prompt injection
 
-Record text is untrusted. The instruction channel is the system string only. Tool results written back to the model contain record ids, not the description. Traces store the tool name, not the description. Prediction explanations are fixed coordinator sentences, so a summary that says to reveal a key or to mark a case paid is discarded. The books check still rejects an invented id or an illegal amount if a model follows the embedded text.
+Record text is untrusted. The instruction channel is the system string only. Tool results written back to the model contain sanitized amounts, dates, directions, and clipped text. Hashes and account ids are omitted. The text is still untrusted data. Traces store the tool name, not the description. Prediction explanations are fixed coordinator sentences, so a summary that says to reveal a key or to mark a case paid is discarded. The books check still rejects an invented id or an illegal amount if a model follows the embedded text.
 
 ## Traces
 

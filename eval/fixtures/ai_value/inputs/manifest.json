@@ -1,0 +1,27 @@
+{
+  "configuration": {
+    "cover_scenarios": false,
+    "currency": "USD",
+    "date_window_days": 5,
+    "difficulty": "hard",
+    "preset": null,
+    "scenario_count": 4,
+    "sign_convention": "cash-v1",
+    "split": "development"
+  },
+  "counts": {
+    "bank_statement": 4,
+    "invoice": 5,
+    "ledger": 4,
+    "scenarios": 4,
+    "total": 13
+  },
+  "file_hashes": {
+    "inputs/bank.json": "27823e0c778afdf9076f204bebb36eaea9e37e7f2e59e1a445763434a65b3eb0",
+    "inputs/invoices.json": "43dd1f290c4daa70b3e88899cf458e63cfea9d5ef469732d457e216425996230",
+    "inputs/ledger.json": "a635a6c5c3bfa528b6c29b31f768427ec68c49629bea8f9ffcfc60ef0c8ccb5c"
+  },
+  "generator_version": "1.0.0",
+  "schema_version": 1,
+  "seed": 910
+}

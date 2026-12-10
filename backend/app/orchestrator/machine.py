@@ -10,6 +10,7 @@ from app.agents.coordinator import coordinate
 from app.agents.loop import run_agent
 from app.agents.schemas import INVESTIGATOR_INSTRUCTION, VERIFIER_INSTRUCTION, InvestigatorTurn, VerifierTurn
 from app.agents.trace import AgentEvent, now_iso
+from app.integrity import authorize_proposal, gate_deterministic
 from app.matching.config import MatchConfig
 from app.matching.models import Decision
 from app.matching.pipeline import reconcile
@@ -34,6 +35,9 @@ class InvestigationRun:
     timeouts: int = 0
     failed_count: int = 0
     run_id: str = ""
+    integrity_authorized: int = 0
+    integrity_denied: int = 0
+    integrity_duration_ms: float = 0.0
 
 
 def run_investigation(
@@ -55,21 +59,25 @@ def run_investigation(
     config = match_config or MatchConfig()
     records = load_records(bank, ledger, invoices, config)
     outcome = reconcile(bank, ledger, invoices, config)
+    gated = gate_deterministic(bank, ledger, invoices, outcome.decisions, config)
     by_id = {record.record_id: record for record in records}
     events = [
         _event(identity, "run", "orchestrator", "investigation_started", "received"),
         _event(identity, "run", "orchestrator", "state_transition", "deterministic_complete"),
     ]
-    consumed = {record_id for decision in outcome.decisions if decision.auto_resolved for record_id in decision.record_ids}
-    for decision in outcome.decisions:
+    if provider is None:
+        events.append(_event(identity, "run", "orchestrator", "model_request_failed", "deterministic_complete", error_category="missing_configuration"))
+    events.extend(_integrity_events(identity, "run", gated.events))
+    consumed = set(gated.committed_ids)
+    for decision in gated.decisions:
         consumed.update(decision.duplicate_record_ids)
     model_calls = [0]
     usage: list[Any] = []
     produced: list[tuple[Decision, Decision, str]] = []
     budget_hit = provider is None
-    if provider is None:
-        events.append(_event(identity, "run", "orchestrator", "model_request_failed", "deterministic_complete", error_category="missing_configuration"))
-    for decision in outcome.decisions:
+    integrity_denied = gated.denied
+    integrity_duration = gated.duration_ms
+    for decision in gated.decisions:
         investigation_id = "inv-" + "-".join(decision.record_ids)
         if decision.auto_resolved or provider is None:
             produced.append((decision, decision, "preserved" if decision.auto_resolved else "not_investigated"))
@@ -169,18 +177,40 @@ def run_investigation(
             consumed,
             require_verifier=mode == "multi_agent",
         )
+        chosen = result.decision
+        label = result.outcome
+        if investigator.parsed and investigator.parsed.get("allocation_record_ids"):
+            auth = authorize_proposal(
+                bank,
+                ledger,
+                invoices,
+                decision,
+                investigator.parsed,
+                verdict,
+                require_verifier=mode == "multi_agent",
+                consumed=consumed,
+                config=config,
+            )
+            events.extend(_integrity_events(identity, investigation_id, auth.events))
+            integrity_duration += auth.duration_ms
+            if auth.authorized:
+                chosen = auth.decisions[0]
+                consumed.update(auth.committed_ids)
+                label = "authorized"
+            else:
+                integrity_denied += auth.denied
         events.append(
             _event(
                 identity,
                 investigation_id,
                 "coordinator",
-                _outcome_event(result.outcome),
+                _outcome_event(label),
                 "coordinating",
-                outcome=result.outcome,
+                outcome=label,
                 verdict=verdict,
             )
         )
-        produced.append((decision, result.decision, result.outcome))
+        produced.append((decision, chosen, label))
     final = _drop_overlaps(produced)
     counts: dict[str, int] = {}
     decisions = []
@@ -208,6 +238,9 @@ def run_investigation(
         timeouts=timeouts,
         failed_count=failures,
         run_id=identity,
+        integrity_authorized=gated.authorized + sum(1 for _original, _decision, label in final if label == "authorized"),
+        integrity_denied=integrity_denied,
+        integrity_duration_ms=integrity_duration,
     )
 
 
@@ -279,7 +312,28 @@ def _usage_events(events: list[AgentEvent], run_id: str, investigation_id: str, 
         events.append(_event(run_id, investigation_id, agent, "evidence_retrieved", "investigating", tool_name=name, tool_summary=name))
 
 
+def _integrity_events(run_id: str, investigation_id: str, items: list[Any]) -> list[AgentEvent]:
+    mapped = []
+    for item in items:
+        mapped.append(
+            _event(
+                run_id,
+                investigation_id,
+                "integrity",
+                item.event_type,
+                "integrity",
+                outcome=item.outcome,
+                tool_summary=item.detail,
+                rule_id=item.rule_id,
+                policy_version=item.policy_version,
+            )
+        )
+    return mapped
+
+
 def _outcome_event(outcome: str) -> str:
+    if outcome == "authorized":
+        return "authorization_granted"
     if outcome == "verified_candidate":
         return "resolution_candidate_produced"
     if outcome in {"needs_human_review", "insufficient_evidence", "unverified_candidate"}:
@@ -311,4 +365,6 @@ def _event(
         outcome=extra.get("outcome"),
         error_category=extra.get("error_category"),
         budget_status=extra.get("budget_status", "within_budget"),
+        rule_id=extra.get("rule_id"),
+        policy_version=extra.get("policy_version"),
     )

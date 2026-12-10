@@ -1,6 +1,6 @@
 # LedgerGuard roadmap
 
-**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. Milestone 4 has an in-memory deterministic matcher. Milestones 5 through 7 have an in-memory investigation state machine, a Gemini client, and a separate verifier call. They do not persist runs or authorize final allocations. Milestone 10 has the generator, harness, reference baselines, and matcher and agent adapters. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
+**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. Milestone 4 has an in-memory deterministic matcher. Milestones 5 through 7 have an in-memory investigation state machine, a Gemini client, a separate verifier call, and an integrity gate that can authorize a supported proposal. They do not persist runs. Milestone 10 has the generator, harness, reference baselines, and matcher and agent adapters. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
 
 Dates below are sequencing, not delivery commitments. The hackathon submission window ends December 31, 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 
@@ -112,11 +112,11 @@ Do not add financial endpoints that read or write user data before Milestone 2 i
 
 ## Milestone 7 — Independent verification and integrity
 
-**Status: partial.** The verifier and coordinator exist. The separate production integrity engine does not.
+**Status: partial.** The verifier, coordinator, and in-memory integrity gate exist. Persisted audit storage does not. See [integrity.md](integrity.md).
 
 - Verifier verdicts are `SUPPORTED`, `UNSUPPORTED`, `INSUFFICIENT_EVIDENCE`, and `CONFLICTING_EVIDENCE`.
-- The Phase 8 books check rejects an agent-approved allocation that breaks currency, direction, or totals.
-- A surviving proposal stays in human review. It is not auto-resolved.
+- Policy `integrity-v1` recomputes totals and evidence. Agent agreement cannot authorize a weak proposal.
+- An explicit partial can be authorized. A silent shortfall stays in review.
 
 ## Milestone 8 — Review API and frontend
 

@@ -2,7 +2,7 @@
 
 LedgerGuard is a solo project by Jeet Varaiya for the [Zyrelyx Global AI Hackathon 2026](https://zyrelyx-global-ai-hackathon.devpost.com/). It is the foundation of an autonomous multi-agent platform for reconciling bank statements, accounting ledgers, and invoices.
 
-The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens, profile and workspace storage, a synthetic dataset generator, an evaluation harness, an in-memory deterministic matcher, and an in-memory investigator and verifier. Financial tables are not implemented. One live Gemini smoke call and a small synthetic comparison have been run. That is not a production reconciliation result.
+The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens, profile and workspace storage, a synthetic dataset generator, an evaluation harness, an in-memory deterministic matcher, an in-memory investigator and verifier, and an in-memory integrity gate. Financial tables are not implemented. Live Gemini checks have been run on small synthetic sets. That is not a production reconciliation result.
 
 ## The problem
 
@@ -147,17 +147,18 @@ Implemented:
 - Evaluation harness, prediction schema, and reference-adapter reports. See [docs/evaluation.md](docs/evaluation.md).
 - In-memory deterministic matcher and the `deterministic` harness adapter. See [docs/matching.md](docs/matching.md).
 - In-memory investigator, verifier, coordinator, and `single_agent` / `multi_agent` adapters. See [docs/agents.md](docs/agents.md).
+- In-memory integrity gate. See [docs/integrity.md](docs/integrity.md).
 
 Not implemented:
 
 - Recorded live inbox, Google consent, GitHub consent, and production authentication checks.
 - A full live benchmark. One smoke call and a 10-record comparison succeeded. The 100-record sample was not sent to Gemini.
 - Financial record tables and an authenticated reconciliation API.
-- The Phase 10 production integrity gate, persisted orchestration, and a human-review API.
+- Persisted orchestration and a human-review API. The integrity gate exists in memory.
 - Chaos tests.
 - Deployment, demo video, and Devpost submission.
 
-The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication code, the dataset generator, the evaluation harness, the in-memory matcher, and the in-memory investigation runtime are in place. Phase 10 starts only when the owner explicitly asks for it.
+The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication code, the dataset generator, the evaluation harness, the in-memory matcher, the investigation runtime, and the integrity gate are in place. Phase 11 starts only when the owner explicitly asks for it.
 
 ## Frontend quick start
 
@@ -199,6 +200,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - [Evaluation](docs/evaluation.md) — prediction schema, metrics, and the harness CLI.
 - [Matching](docs/matching.md) — deterministic matcher, evidence, and synthetic measurements.
 - [Agents](docs/agents.md) — investigator, verifier, budgets, and fake-provider results.
+- [Integrity](docs/integrity.md) — authorization gate, adversarial checks, and measured overhead.
 - [Roadmap](docs/roadmap.md) — milestone sequence and status.
 - [API contract](docs/api-contract.md) — implemented health contract and planned routes.
 - [Setup](docs/setup.md) — backend virtual environment, startup, and tests.
@@ -209,7 +211,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - Owner and sole participant: Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)).
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
-- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, and the investigation runtime. No AI tool is a Git author or co-author.
+- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, the investigation runtime, and the integrity gate. No AI tool is a Git author or co-author.
 - Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, `@supabase/supabase-js`, `@supabase/ssr`, and Playwright 1.65.2. The app was initialized with `create-next-app` and the shadcn CLI.
 - Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, PyJWT 2.10.1, google-genai 3.8.0, and Pytest 9.2.0.
 - No pre-existing application code or starter template was imported.
