@@ -85,6 +85,10 @@ temp/
 *.swo
 *~
 
+# In-process recovery files. They are not a production audit log.
+backend/.checkpoints/
+.checkpoints/
+
 # Local databases
 *.sqlite
 *.sqlite3

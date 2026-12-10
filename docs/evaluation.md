@@ -40,7 +40,7 @@ backend/.venv/bin/python -m eval.harness grade \
 backend/.venv/bin/python -m pytest eval/harness
 ```
 
-`--adapter` is `exact`, `abstain`, `deterministic`, `single_agent`, or `multi_agent`. `run` writes `predictions.json`, `results.json`, and `report.md`. The two agent adapters call Gemini only when `GEMINI_API_KEY` is set. Otherwise they keep the deterministic decisions and record a missing configuration. See [agents.md](agents.md). Automatic resolutions also pass the integrity gate in [integrity.md](integrity.md). `processing.integrity` counts authorizations and denials. Scoring rules are unchanged. `grade` writes `results.json` and `report.md`. If the output directory contains any other file, the command stops before writing. A malformed prediction or an unknown record id exits 2 and does not produce a score.
+`--adapter` is `exact`, `abstain`, `deterministic`, `single_agent`, or `multi_agent`. `run` writes `predictions.json`, `results.json`, and `report.md`. The two agent adapters call Gemini only when `GEMINI_API_KEY` is set. Otherwise they keep the deterministic decisions and record a missing configuration. See [agents.md](agents.md). Automatic resolutions also pass the integrity gate in [integrity.md](integrity.md). `processing.integrity` counts authorizations and denials. `processing.resilience` records the resilience mode. Scoring rules are unchanged. Chaos results are a separate recovery measurement. See [chaos-lab.md](chaos-lab.md). `grade` writes `results.json` and `report.md`. If the output directory contains any other file, the command stops before writing. A malformed prediction or an unknown record id exits 2 and does not produce a score.
 
 ## What a system is allowed to see
 

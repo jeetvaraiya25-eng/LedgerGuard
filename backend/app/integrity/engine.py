@@ -1,6 +1,7 @@
 """Run-level gate. Only this module turns a proposal into an authorized resolution."""
 
 import time
+from dataclasses import dataclass
 from typing import Any
 
 from app.integrity.arithmetic import Ledger, allocations_of
@@ -10,6 +11,19 @@ from app.integrity.source import snapshot
 from app.matching.config import MatchConfig
 from app.matching.evidence import pack_evidence
 from app.matching.models import Allocation, Decision
+
+
+@dataclass
+class ProposalReview:
+    """An integrity reading that has not been committed."""
+
+    decision: Decision
+    allocations: list[Allocation] | None
+    assessment: Any
+    events: list[IntegrityEvent]
+    eligible: bool
+    duration_ms: float
+    proposal_id: str
 
 
 def gate_deterministic(
@@ -57,6 +71,58 @@ def gate_deterministic(
     return result
 
 
+def review_proposal(
+    bank: list[dict[str, Any]],
+    ledger: list[dict[str, Any]],
+    invoices: list[dict[str, Any]],
+    decision: Decision,
+    proposal: dict[str, Any] | None,
+    verifier_verdict: str | None,
+    *,
+    require_verifier: bool,
+    consumed: set[str],
+    config: MatchConfig | None = None,
+) -> ProposalReview:
+    """Read a proposal. This does not commit an allocation."""
+    started = time.perf_counter()
+    active = config or MatchConfig()
+    source = snapshot(bank, ledger, invoices, active)
+    proposal_id = _proposal_id(decision.record_ids)
+    events = [_event("integrity_verification_started", proposal_id, decision.record_ids, "proposal", "NEEDS_REVIEW", "AI proposal.")]
+    parsed = _proposal_allocations(proposal)
+    if parsed is None:
+        assessment = _invalid("malformed_allocation")
+        return ProposalReview(decision, None, assessment, events, False, (time.perf_counter() - started) * 1000, proposal_id)
+    case_ids = set(decision.record_ids)
+    if any(item.record_id not in case_ids or item.invoice_id not in case_ids for item in parsed):
+        assessment = _invalid("allocation_outside_group")
+        return ProposalReview(decision, None, assessment, events, False, (time.perf_counter() - started) * 1000, proposal_id)
+    blocked = set(source.invalid_ids) | set(source.duplicate_ids) | set(consumed)
+    free = (set(source.records) - set(consumed)) | case_ids
+    claimed_outstanding = proposal.get("outstanding_cents") if isinstance(proposal, dict) and isinstance(proposal.get("outstanding_cents"), int) else None
+    claimed_discrepancy = proposal.get("discrepancy_cents") if isinstance(proposal, dict) and isinstance(proposal.get("discrepancy_cents"), int) else None
+    assessment = assess(
+        parsed,
+        source.records,
+        free,
+        blocked,
+        active,
+        claimed_outstanding=claimed_outstanding,
+        claimed_discrepancy=claimed_discrepancy,
+        require_verifier=require_verifier,
+        verifier_verdict=verifier_verdict,
+    )
+    return ProposalReview(
+        decision,
+        parsed,
+        assessment,
+        events,
+        assessment.eligible,
+        (time.perf_counter() - started) * 1000,
+        proposal_id,
+    )
+
+
 def authorize_proposal(
     bank: list[dict[str, Any]],
     ledger: list[dict[str, Any]],
@@ -70,70 +136,108 @@ def authorize_proposal(
     config: MatchConfig | None = None,
 ) -> GateResult:
     """Authorize one AI proposal. Refusal leaves the supplied decision unchanged."""
-    started = time.perf_counter()
-    active = config or MatchConfig()
-    source = snapshot(bank, ledger, invoices, active)
-    proposal_id = _proposal_id(decision.record_ids)
-    result = GateResult(decisions=[decision])
-    result.events.append(_event("integrity_verification_started", proposal_id, decision.record_ids, "proposal", "NEEDS_REVIEW", "AI proposal."))
-    parsed = _proposal_allocations(proposal)
-    if parsed is None:
-        assessment_verdict = _invalid("malformed_allocation")
-        result.denied += 1
-        result.verdicts.append(_verdict(proposal_id, decision.record_ids, assessment_verdict))
-        result.events.extend(_denial_events(proposal_id, decision.record_ids, assessment_verdict))
-        result.duration_ms = (time.perf_counter() - started) * 1000
-        return result
-    case_ids = set(decision.record_ids)
-    if any(item.record_id not in case_ids or item.invoice_id not in case_ids for item in parsed):
-        assessment_verdict = _invalid("allocation_outside_group")
-        result.denied += 1
-        result.verdicts.append(_verdict(proposal_id, decision.record_ids, assessment_verdict))
-        result.events.extend(_denial_events(proposal_id, decision.record_ids, assessment_verdict))
-        result.duration_ms = (time.perf_counter() - started) * 1000
-        return result
-    blocked = set(source.invalid_ids) | set(source.duplicate_ids) | set(consumed)
-    free = (set(source.records) - set(consumed)) | case_ids
-    claimed_outstanding = proposal.get("outstanding_cents") if isinstance(proposal.get("outstanding_cents"), int) else None
-    claimed_discrepancy = proposal.get("discrepancy_cents") if isinstance(proposal.get("discrepancy_cents"), int) else None
-    assessment = assess(
-        parsed,
-        source.records,
-        free,
-        blocked,
-        active,
-        claimed_outstanding=claimed_outstanding,
-        claimed_discrepancy=claimed_discrepancy,
+    review = review_proposal(
+        bank,
+        ledger,
+        invoices,
+        decision,
+        proposal,
+        verifier_verdict,
         require_verifier=require_verifier,
-        verifier_verdict=verifier_verdict,
+        consumed=consumed,
+        config=config,
     )
+    return _finish_one(bank, ledger, invoices, review, consumed, config)
+
+
+def settle_proposals(
+    reviews: list[ProposalReview],
+    bank: list[dict[str, Any]],
+    ledger_rows: list[dict[str, Any]],
+    invoices: list[dict[str, Any]],
+    consumed: set[str],
+    config: MatchConfig | None = None,
+) -> list[GateResult]:
+    """Commit eligible proposals only when they do not share a record.
+
+    Two eligible proposals that need the same record are both withheld.
+    Arrival order does not choose a winner. Existing committed ids stay blocked.
+    """
+    conflicted = _conflict_indexes(reviews)
+    results = []
+    for index, review in enumerate(reviews):
+        if index in conflicted and review.eligible:
+            review.assessment.eligible = False
+            review.assessment.verdict = "CONFLICTING_EVIDENCE"
+            review.assessment.outcome = "NEEDS_REVIEW"
+            review.assessment.failed.append("competing_proposal")
+            review.assessment.next_action = "human_review"
+            review.eligible = False
+        result = _finish_one(bank, ledger_rows, invoices, review, consumed, config)
+        if result.authorized:
+            consumed.update(result.committed_ids)
+        results.append(result)
+    return results
+
+
+def _conflict_indexes(reviews: list[ProposalReview]) -> set[int]:
+    owner: dict[str, int] = {}
+    conflicted: set[int] = set()
+    for index, review in enumerate(reviews):
+        if not review.eligible:
+            continue
+        for record_id in review.decision.record_ids:
+            previous = owner.get(record_id)
+            if previous is None:
+                owner[record_id] = index
+            else:
+                conflicted.add(previous)
+                conflicted.add(index)
+    return conflicted
+
+
+def _finish_one(
+    bank: list[dict[str, Any]],
+    ledger_rows: list[dict[str, Any]],
+    invoices: list[dict[str, Any]],
+    review: ProposalReview,
+    consumed: set[str],
+    config: MatchConfig | None,
+) -> GateResult:
+    active = config or MatchConfig()
+    source = snapshot(bank, ledger_rows, invoices, active)
+    decision = review.decision
+    result = GateResult(decisions=[decision], events=list(review.events), duration_ms=review.duration_ms)
+    assessment = review.assessment
+    if not review.eligible or review.allocations is None:
+        result.denied += 1
+        result.verdicts.append(_verdict(review.proposal_id, decision.record_ids, assessment))
+        result.events.extend(_denial_events(review.proposal_id, decision.record_ids, assessment))
+        return result
     books = Ledger(source.records)
     for record_id in consumed:
         if record_id in books.records:
             books.used.add(record_id)
     shot = books.snapshot()
-    if not assessment.eligible or not books.commit(list(decision.record_ids), parsed):
+    if not books.commit(list(decision.record_ids), review.allocations):
         books.restore(shot)
-        if assessment.eligible:
-            assessment.eligible = False
-            assessment.verdict = "CONFLICTING_EVIDENCE"
-            assessment.outcome = "REJECTED"
-            assessment.failed.append("commit_rejected")
-            assessment.next_action = "human_review"
+        assessment.eligible = False
+        assessment.verdict = "CONFLICTING_EVIDENCE"
+        assessment.outcome = "REJECTED"
+        assessment.failed.append("commit_rejected")
+        assessment.next_action = "human_review"
         result.denied += 1
-        result.verdicts.append(_verdict(proposal_id, decision.record_ids, assessment))
-        result.events.extend(_denial_events(proposal_id, decision.record_ids, assessment))
-        result.duration_ms = (time.perf_counter() - started) * 1000
+        result.verdicts.append(_verdict(review.proposal_id, decision.record_ids, assessment))
+        result.events.extend(_denial_events(review.proposal_id, decision.record_ids, assessment))
         return result
-    authorized = _authorized_decision(decision, parsed, source.records, assessment)
+    authorized = _authorized_decision(decision, review.allocations, source.records, assessment)
     result.decisions = [authorized]
     result.committed_ids = set(decision.record_ids)
     result.authorized = 1
-    result.verdicts.append(_verdict(proposal_id, decision.record_ids, assessment))
-    result.events.append(_event("financial_arithmetic_validated", proposal_id, decision.record_ids, "arithmetic", "RESOLVED_AUTO", "Proposal totals recomputed."))
-    result.events.append(_event("integrity_verification_passed", proposal_id, decision.record_ids, assessment.rule_ids[0] if assessment.rule_ids else "pass", "RESOLVED_AUTO", "Proposal evidence accepted."))
-    result.events.append(_event("authorization_granted", proposal_id, decision.record_ids, POLICY_VERSION, "RESOLVED_AUTO", "Authorized inside this run. No payment was sent."))
-    result.duration_ms = (time.perf_counter() - started) * 1000
+    result.verdicts.append(_verdict(review.proposal_id, decision.record_ids, assessment))
+    result.events.append(_event("financial_arithmetic_validated", review.proposal_id, decision.record_ids, "arithmetic", "RESOLVED_AUTO", "Proposal totals recomputed."))
+    result.events.append(_event("integrity_verification_passed", review.proposal_id, decision.record_ids, assessment.rule_ids[0] if assessment.rule_ids else "pass", "RESOLVED_AUTO", "Proposal evidence accepted."))
+    result.events.append(_event("authorization_granted", review.proposal_id, decision.record_ids, POLICY_VERSION, "RESOLVED_AUTO", "Authorized inside this run. No payment was sent."))
     return result
 
 
@@ -234,9 +338,9 @@ def _denial_events(proposal_id: str, record_ids: list[str], assessment) -> list[
     failed = set(assessment.failed)
     if failed & {"over_allocation", "unbalanced_sources", "direction", "currency", "cash_totals", "outstanding_claim", "discrepancy_claim"}:
         events.append(_event("financial_arithmetic_validated", proposal_id, record_ids, "arithmetic", assessment.outcome, "Recomputed totals did not support the proposal."))
-    if failed & {"competing_candidate", "competing_partial", "split_not_unique", "batch_not_unique", "commit_rejected", "blocked_record", "repeated_allocation"}:
+    if failed & {"competing_candidate", "competing_partial", "competing_proposal", "split_not_unique", "batch_not_unique", "commit_rejected", "blocked_record", "repeated_allocation"}:
         events.append(_event("allocation_conflict_detected", proposal_id, record_ids, "allocation", assessment.outcome, "The proposal conflicts with available amounts or another candidate."))
-    if failed & {"reference_or_party", "partial_without_explicit_evidence", "unsupported_shape", "date_window", "counterparty", "verifier_required"}:
+    if failed & {"reference_or_party", "partial_without_explicit_evidence", "partial_not_linked", "unsupported_shape", "date_window", "counterparty", "verifier_required"}:
         events.append(_event("unsupported_evidence_detected", proposal_id, record_ids, "evidence", assessment.outcome, "The source rows do not support authorization."))
     events.append(_event("integrity_verification_failed", proposal_id, record_ids, assessment.failed[0] if assessment.failed else "fail", assessment.outcome, "Authorization denied."))
     events.append(_event("authorization_denied", proposal_id, record_ids, POLICY_VERSION, assessment.outcome, "The proposal stays in review."))

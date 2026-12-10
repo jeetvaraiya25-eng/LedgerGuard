@@ -73,11 +73,19 @@ def _document(request: AdapterRequest, mode: str, provider: Any, budget: Investi
         "input_tokens": run.input_tokens,
         "output_tokens": run.output_tokens,
     }
+    processing["retries"] = run.retries
+    processing["fallbacks"] = run.failovers
     processing["integrity"] = {
         "authorized": run.integrity_authorized,
         "denied": run.integrity_denied,
         "duration_ms": run.integrity_duration_ms,
         "policy_version": "integrity-v1",
+    }
+    processing["resilience"] = {
+        "avoided_calls": run.avoided_calls,
+        "circuit_opens": run.circuit_opens,
+        "interrupted": run.interrupted,
+        "mode": run.processing_mode,
     }
     prefix = "prd-sgl" if mode == "single_agent" else "prd-mul"
     return {

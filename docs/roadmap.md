@@ -1,6 +1,6 @@
 # LedgerGuard roadmap
 
-**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. Milestone 4 has an in-memory deterministic matcher. Milestones 5 through 7 have an in-memory investigation state machine, a Gemini client, a separate verifier call, and an integrity gate that can authorize a supported proposal. They do not persist runs. Milestone 10 has the generator, harness, reference baselines, and matcher and agent adapters. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
+**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. Milestone 4 has an in-memory deterministic matcher. Milestones 5 through 7 have an in-memory investigation state machine, a Gemini client, a separate verifier call, and an integrity gate that can authorize a supported proposal. They do not persist runs in the database. Milestone 9 has in-process chaos experiments. Milestone 10 has the generator, harness, reference baselines, and matcher and agent adapters. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
 
 Dates below are sequencing, not delivery commitments. The hackathon submission window ends December 31, 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 
@@ -128,10 +128,10 @@ Do not add financial endpoints that read or write user data before Milestone 2 i
 
 ## Milestone 9 — Chaos tests
 
-**Status: not started. Blocked on owner.**
+**Status: partial.** In-process fault injection, retries, a process-local circuit breaker, and checkpoint resume exist. See [chaos-lab.md](chaos-lab.md) and [resilience.md](resilience.md). There is no frontend Chaos Lab and no distributed worker.
 
-- Fault injection for timeouts, duplicate uploads, partial files, and mid-run interruption.
-- Assertions on the resulting orchestrator state and on recovery.
+- Fake-provider scenarios cover rate limits, timeouts, provider outage, malformed output, tool failure, interruption, and budget exhaustion.
+- A corrupted checkpoint is rejected. Restored grants are rechecked by the integrity gate.
 
 ## Milestone 10 — Evaluation harness
 

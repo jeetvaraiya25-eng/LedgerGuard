@@ -29,7 +29,7 @@ LIMITATIONS = (
     "An always-escalate run can show no wrongful auto-resolutions while scenario accuracy and coverage stay low.",
     "Natural-language explanation quality is not evaluated. There is no language-model judge.",
     "Process separation and directory separation are not access-control boundaries against untrusted code.",
-    "Fault-recovery rate is unavailable until a resilience system exists.",
+    "Chaos experiments measure recovery. They are not part of the Phase 7 scenario score.",
     "The exact-match reference baseline is not the production matching engine.",
     "An oracle fixture reads ground truth and is not a reconciliation benchmark.",
 )

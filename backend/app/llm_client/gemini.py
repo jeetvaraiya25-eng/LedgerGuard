@@ -78,23 +78,37 @@ class GeminiProvider:
 
 def _classify(exc: Exception) -> ProviderError:
     name = type(exc).__name__
-    if name in {"TimeoutException", "ConnectTimeout", "ReadTimeout"} or isinstance(exc, TimeoutError):
-        return ProviderError("timeout")
-    code = getattr(exc, "code", None)
-    status = getattr(exc, "status", None)
-    if code == 504 or status == "DEADLINE_EXCEEDED":
-        return ProviderError("timeout")
-    if code in {401, 403}:
-        return ProviderError("authentication")
-    if code == 429:
-        return ProviderError("rate_limit")
-    if code == 404:
-        return ProviderError("unavailable")
-    if isinstance(code, int) and code >= 500:
-        return ProviderError("unavailable")
-    if isinstance(code, int) and 400 <= code < 500:
-        return ProviderError("invalid_response")
-    return ProviderError("unavailable")
+    if name in {"Cancelled", "CancelledError"}:
+        category = "cancellation"
+    elif name in {"TimeoutException", "ConnectTimeout", "ReadTimeout"} or isinstance(exc, TimeoutError):
+        category = "timeout"
+    else:
+        code = getattr(exc, "code", None)
+        status = getattr(exc, "status", None)
+        if code == 504 or status == "DEADLINE_EXCEEDED":
+            category = "timeout"
+        elif code in {401, 403}:
+            category = "authentication"
+        elif code == 429:
+            category = "rate_limit"
+        elif code == 404:
+            category = "unavailable"
+        elif isinstance(code, int) and code >= 500:
+            category = "unavailable"
+        elif isinstance(code, int) and 400 <= code < 500:
+            category = "invalid_response"
+        else:
+            category = "unavailable"
+    return ProviderError(category, retry_after_seconds=_retry_after(exc))
+
+
+def _retry_after(exc: Exception) -> float | None:
+    value = getattr(exc, "retry_after", None)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if value < 0 or value > 120:
+        return None
+    return float(value)
 
 
 def _finish_reason(response: Any) -> str | None:

@@ -201,6 +201,7 @@ The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css
 - In-memory deterministic matcher in `backend/app/matching/`, with a harness adapter named `deterministic`.
 - In-memory investigator, verifier, coordinator, and orchestrator. See [agents.md](agents.md). One live smoke call and a 10-record comparison succeeded.
 - In-memory integrity gate. See [integrity.md](integrity.md).
+- In-process resilience controls and chaos experiments. See [resilience.md](resilience.md) and [chaos-lab.md](chaos-lab.md). The circuit breaker is process-local.
 
 `GET /health` reports process liveness only. `GET /health/ready` reports database connectivity only. Neither route claims that authentication or Gemini is available.
 

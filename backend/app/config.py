@@ -69,6 +69,11 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-3.5-flash"
     gemini_verifier_model: str = "gemini-3.5-flash"
+    gemini_fallback_model: str = ""
+    secondary_provider: str = ""
+    secondary_api_key: SecretStr | None = None
+    secondary_base_url: str = "https://api.openai.com/v1"
+    secondary_model: str = ""
     gemini_timeout_seconds: float = 20.0
     gemini_max_output_tokens: int = 2048
     max_model_calls: int = 8
@@ -84,6 +89,7 @@ class Settings(BaseSettings):
         "supabase_publishable_key",
         "supabase_key",
         "gemini_api_key",
+        "secondary_api_key",
         mode="before",
     )
     @classmethod
@@ -103,6 +109,25 @@ class Settings(BaseSettings):
             "app_name": DEFAULT_APP_NAME,
             "app_version": DEFAULT_APP_VERSION,
             "app_env": DEFAULT_APP_ENV,
+        }
+        return defaults[info.field_name]
+
+    @field_validator(
+        "secondary_provider",
+        "secondary_model",
+        "secondary_base_url",
+        "gemini_fallback_model",
+        mode="before",
+    )
+    @classmethod
+    def blank_optional_provider_text(cls, value: object, info: ValidationInfo) -> object:
+        if not _blank(value):
+            return value
+        defaults = {
+            "secondary_provider": "",
+            "secondary_model": "",
+            "secondary_base_url": "https://api.openai.com/v1",
+            "gemini_fallback_model": "",
         }
         return defaults[info.field_name]
 
@@ -157,7 +182,7 @@ class Settings(BaseSettings):
 
     def model_dump(self, *args: object, **kwargs: object) -> dict[str, object]:
         data = super().model_dump(*args, **kwargs)
-        for field_name in ("database_url", "supabase_publishable_key", "supabase_key", "gemini_api_key"):
+        for field_name in ("database_url", "supabase_publishable_key", "supabase_key", "gemini_api_key", "secondary_api_key"):
             if data.get(field_name):
                 data[field_name] = "[REDACTED]"
         return data

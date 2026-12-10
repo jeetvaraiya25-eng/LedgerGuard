@@ -4,11 +4,14 @@ from app.config import Settings, get_settings
 from app.llm_client.errors import ProviderError
 from app.llm_client.fake import FakeProvider
 from app.llm_client.gemini import GeminiProvider
+from app.llm_client.openai_compatible import OpenAICompatibleProvider, configured_secondary
 from app.llm_client.types import ModelRequest, ModelResponse, ModelUsage
 
 __all__ = [
     "FakeProvider",
     "GeminiProvider",
+    "OpenAICompatibleProvider",
+    "configured_secondary",
     "ModelRequest",
     "ModelResponse",
     "ModelUsage",

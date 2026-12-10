@@ -13,6 +13,19 @@ from app.matching.models import Allocation, Record
 from app.matching.normalize import normalize_counterparty, normalize_reference
 
 PARTIAL_MARKER = re.compile(r"\b(partial payment|part payment|instalment|installment)\b", re.IGNORECASE)
+_PARTIAL_NEGATION = re.compile(
+    r"\b(?:not|no|never|without|isn'?t|wasn'?t)\b(?:\W+\w+){0,6}\W+\b(?:partial payment|part payment|instalment|installment)\b",
+    re.IGNORECASE,
+)
+_PARTIAL_CONTRADICTION = re.compile(
+    r"\b(?:paid in full|payment in full|settled in full|balance is zero)\b",
+    re.IGNORECASE,
+)
+_PARTIAL_UNRELATED = re.compile(
+    r"\b(?:historical|previously settled|closed invoice|another invoice|different invoice|unrelated)\b",
+    re.IGNORECASE,
+)
+_FOREIGN_INVOICE = re.compile(r"\bINV-[A-Z0-9]+\b", re.IGNORECASE)
 
 
 @dataclass
@@ -142,21 +155,32 @@ def _single_invoice(invoice: Record, allocations: list[Allocation], records: dic
         and len(ledgers) == 1
         and bank_total < invoice.amount_cents
         and bank_total == banks[0].amount_cents == ledgers[0].amount_cents
-        and _marked_partial(banks[0], ledgers[0], invoice)
     ):
-        if not _unique_shortfall(invoice, banks[0], records, free_ids):
-            return _result("CONFLICTING_EVIDENCE", "NEEDS_REVIEW", False, failed=["competing_partial"])
-        outstanding = invoice.amount_cents - bank_total
-        return _result(
-            "PASS",
-            "RESOLVED_AUTO",
-            True,
-            passed=["explicit_partial", "integer_cents", "balanced_sources", "direction"],
-            rule_ids=["explicit_partial"],
-            outstanding=outstanding,
-            expected={"outstanding_cents": outstanding, "allocated_cents": bank_total},
-            actual={"outstanding_cents": outstanding, "allocated_cents": bank_total},
-        )
+        problem = _partial_problem(banks[0], ledgers[0], invoice)
+        if problem == "partial_not_linked":
+            return _result(
+                "INSUFFICIENT_EVIDENCE",
+                "NEEDS_REVIEW",
+                False,
+                failed=["partial_not_linked"],
+                warnings=["partial_or_discrepancy"],
+                outstanding=invoice.amount_cents - bank_total,
+                discrepancy=invoice.amount_cents - bank_total,
+            )
+        if problem is None:
+            if not _unique_shortfall(invoice, banks[0], records, free_ids):
+                return _result("CONFLICTING_EVIDENCE", "NEEDS_REVIEW", False, failed=["competing_partial"])
+            outstanding = invoice.amount_cents - bank_total
+            return _result(
+                "PASS",
+                "RESOLVED_AUTO",
+                True,
+                passed=["explicit_partial", "integer_cents", "balanced_sources", "direction"],
+                rule_ids=["explicit_partial"],
+                outstanding=outstanding,
+                expected={"outstanding_cents": outstanding, "allocated_cents": bank_total},
+                actual={"outstanding_cents": outstanding, "allocated_cents": bank_total},
+            )
     if bank_total < invoice.amount_cents:
         return _result(
             "INSUFFICIENT_EVIDENCE",
@@ -357,9 +381,27 @@ def _only_subset(candidates: list[Record], chosen_ids: list[str], target: int, c
     return saw_chosen and found == 1
 
 
-def _marked_partial(bank: Record, ledger: Record, invoice: Record) -> bool:
-    text = " ".join((bank.description, ledger.description, invoice.description))
-    return PARTIAL_MARKER.search(text) is not None
+def _partial_problem(bank: Record, ledger: Record, invoice: Record) -> str | None:
+    """A partial phrase authorizes only when it belongs to this invoice.
+
+    Negation, a different invoice token, historical wording, or a full-payment
+    contradiction leaves the shortfall in review. The phrase on the invoice
+    row alone is not evidence.
+    """
+    cash = (bank, ledger)
+    if not any(PARTIAL_MARKER.search(record.description or "") for record in cash):
+        return "partial_without_explicit_evidence"
+    text = " ".join(record.description or "" for record in cash)
+    if _PARTIAL_NEGATION.search(text) or _PARTIAL_CONTRADICTION.search(text) or _PARTIAL_UNRELATED.search(text):
+        return "partial_not_linked"
+    invoice_ref = normalize_reference(invoice.reference)
+    mentioned = {normalize_reference(match.group(0)) for match in _FOREIGN_INVOICE.finditer(text)}
+    if any(item != invoice_ref for item in mentioned):
+        return "partial_not_linked"
+    for record in cash:
+        if PARTIAL_MARKER.search(record.description or "") and normalize_reference(record.reference) != invoice_ref:
+            return "partial_not_linked"
+    return None
 
 
 def _unique_shortfall(invoice: Record, bank: Record, records: dict[str, Record], free_ids: set[str]) -> bool:

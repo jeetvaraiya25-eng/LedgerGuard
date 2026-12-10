@@ -51,9 +51,9 @@ A proposal can become `RESOLVED_AUTO` only when every mandatory check passes and
 | `split_payment` | Bank parts and paired ledger parts sum to the invoice, and that subset is the only one. |
 | `multiple_ledger_entries` | One bank for the full invoice and a unique set of ledger parts. |
 | `batched_payment` | One bank, one matching ledger, and a unique set of same-day invoices that sum to the bank. |
-| `explicit_partial` | Bank and ledger are equal and less than the invoice. The source text contains `partial payment`, `part payment`, `instalment`, or `installment`. The outstanding balance is the unpaid remainder. |
+| `explicit_partial` | Bank and ledger are equal and less than the invoice. A cash-row description contains `partial payment`, `part payment`, `instalment`, or `installment`, the reference matches this invoice, and the outstanding balance is the unpaid remainder. |
 
-A shortfall without that phrase stays in review. The phrase is data, not an instruction. Other text in the description cannot authorize a row.
+A phrase on the invoice row alone does not authorize. Negation, a different `INV-` token, historical or closed-invoice wording, and a paid-in-full contradiction stay in review. A shortfall without a linked phrase stays in review. The phrase is data, not an instruction. Two eligible proposals that share a record are both withheld. Arrival order does not pick a winner.
 
 Multi-agent mode also requires the verifier verdict `SUPPORTED`. Single-agent mode uses the same financial rules and does not get a weaker gate. It skips only the verifier requirement. Deterministic matches are authorized without a model call.
 
@@ -63,7 +63,7 @@ Passing arithmetic without one of the patterns yields `INSUFFICIENT_EVIDENCE` or
 
 ## Global allocation
 
-Commitments live in an in-memory ledger. `commit` snapshots first and restores the snapshot if the attempt fails. A second proposal that uses a committed record is rejected. Records reserved by another automatic decision in the same run are not treated as free competitors, so a valid matcher partition is not undone by sort order. A row that is only in the review queue still counts as a competitor.
+Commitments live in an in-memory ledger. `commit` snapshots first and restores the snapshot if the attempt fails. A second proposal that uses a committed record is rejected. Eligible proposals are compared before any of them is committed. If two of them share a record, neither is authorized. Records reserved by another automatic decision in the same run are not treated as free competitors, so a valid matcher partition is not undone by sort order. A row that is only in the review queue still counts as a competitor.
 
 Every input record must appear in exactly one decision. The gate does not drop a row to make a proposal pass.
 

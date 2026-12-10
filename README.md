@@ -148,17 +148,17 @@ Implemented:
 - In-memory deterministic matcher and the `deterministic` harness adapter. See [docs/matching.md](docs/matching.md).
 - In-memory investigator, verifier, coordinator, and `single_agent` / `multi_agent` adapters. See [docs/agents.md](docs/agents.md).
 - In-memory integrity gate. See [docs/integrity.md](docs/integrity.md).
+- In-process retries, circuit breaker, deterministic fallback, and chaos experiments. See [docs/resilience.md](docs/resilience.md) and [docs/chaos-lab.md](docs/chaos-lab.md).
 
 Not implemented:
 
 - Recorded live inbox, Google consent, GitHub consent, and production authentication checks.
 - A full live benchmark. One smoke call and a 10-record comparison succeeded. The 100-record sample was not sent to Gemini.
 - Financial record tables and an authenticated reconciliation API.
-- Persisted orchestration and a human-review API. The integrity gate exists in memory.
-- Chaos tests.
+- Persisted production orchestration, a human-review API, and a frontend Chaos Lab. Retries and in-process checkpoints exist.
 - Deployment, demo video, and Devpost submission.
 
-The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication code, the dataset generator, the evaluation harness, the in-memory matcher, the investigation runtime, and the integrity gate are in place. Phase 11 starts only when the owner explicitly asks for it.
+The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication code, the dataset generator, the evaluation harness, the in-memory matcher, the investigation runtime, the integrity gate, and the in-process resilience layer are in place. Phase 12 starts only when the owner explicitly asks for it.
 
 ## Frontend quick start
 
@@ -201,6 +201,8 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - [Matching](docs/matching.md) — deterministic matcher, evidence, and synthetic measurements.
 - [Agents](docs/agents.md) — investigator, verifier, budgets, and fake-provider results.
 - [Integrity](docs/integrity.md) — authorization gate, adversarial checks, and measured overhead.
+- [Resilience](docs/resilience.md) — retries, failover, checkpoints, and fallback.
+- [Chaos lab](docs/chaos-lab.md) — fake-provider fault scenarios and measured recovery.
 - [Roadmap](docs/roadmap.md) — milestone sequence and status.
 - [API contract](docs/api-contract.md) — implemented health contract and planned routes.
 - [Setup](docs/setup.md) — backend virtual environment, startup, and tests.
@@ -211,7 +213,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - Owner and sole participant: Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)).
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
-- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, the investigation runtime, and the integrity gate. No AI tool is a Git author or co-author.
+- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, the investigation runtime, the integrity gate, and the resilience layer. No AI tool is a Git author or co-author.
 - Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, `@supabase/supabase-js`, `@supabase/ssr`, and Playwright 1.65.2. The app was initialized with `create-next-app` and the shadcn CLI.
 - Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, PyJWT 2.10.1, google-genai 3.8.0, and Pytest 9.2.0.
 - No pre-existing application code or starter template was imported.
