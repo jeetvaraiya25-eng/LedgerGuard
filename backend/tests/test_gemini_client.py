@@ -15,9 +15,42 @@ class _ApiError(Exception):
 def test_deadline_and_missing_model_categories() -> None:
     assert _classify(_ApiError(code=504, status="DEADLINE_EXCEEDED")).category == "timeout"
     assert _classify(_ApiError(status="DEADLINE_EXCEEDED")).category == "timeout"
-    assert _classify(_ApiError(code=404)).category == "unavailable"
+    assert _classify(_ApiError(code=404)).category == "invalid_model"
+    assert _classify(_ApiError(code=404, status="NOT_FOUND")).category == "invalid_model"
+    assert _classify(_ApiError(code=404, status="UNAVAILABLE")).category == "unavailable"
     assert _classify(_ApiError(code=400)).category == "invalid_response"
     assert _classify(_ApiError(code=429)).category == "rate_limit"
+
+
+def test_missing_model_switches_to_the_configured_fallback() -> None:
+    from pydantic import BaseModel
+
+    from app.llm_client.errors import ProviderError
+    from app.llm_client.types import ModelRequest, ModelResponse, ModelUsage
+    from app.resilience.routing import ProviderRouter
+    from app.resilience.session import RunSession
+
+    class Tiny(BaseModel):
+        value: str = "ok"
+
+    class Primary:
+        def __init__(self) -> None:
+            self.models: list[str] = []
+
+        def complete(self, request: ModelRequest) -> ModelResponse:
+            self.models.append(request.model)
+            if request.model == "missing-model":
+                raise ProviderError("invalid_model")
+            return ModelResponse(parsed={"value": "ok"}, model=request.model, duration_ms=0.0, finish_reason="stop", usage=ModelUsage())
+
+    primary = Primary()
+    session = RunSession(max_model_calls=4, rng_seed=1)
+    router = ProviderRouter(primary, session, fallback_model="fallback-model")
+    response = router.complete(ModelRequest("missing-model", "system", {}, Tiny, 1, 16, "investigator"))
+    assert primary.models == ["missing-model", "fallback-model"]
+    assert response.model == "fallback-model"
+    assert session.mode == "FALLBACK_MODEL"
+    assert session.retries == 0
 
 
 def test_structured_call_disables_thinking(monkeypatch) -> None:

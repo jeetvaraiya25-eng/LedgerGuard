@@ -1,6 +1,6 @@
 # Chaos lab
 
-The chaos lab injects failures in this process. It does not send extra traffic to Gemini or any other provider. Fault injection is off unless a scenario builds a `FaultPlan`. There is no frontend.
+The chaos lab injects failures in this process. It does not send extra traffic to Gemini or any other provider. Fault injection is off unless a scenario builds a `FaultPlan`. Normal reconciliation runs do not enable a fault plan. `POST /workspaces/{workspace_id}/chaos/experiments` exists only when `CHAOS_EXPERIMENTS_ENABLED` is true, requires the workspace owner, and runs an approved scenario against `eval/fixtures/ai_value`. Its response is marked simulated. There is no frontend.
 
 ## Commands
 

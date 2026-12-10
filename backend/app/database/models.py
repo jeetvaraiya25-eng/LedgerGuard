@@ -29,6 +29,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
+import app.database.finance  # noqa: F401
 
 # Supabase owns this table. It is registered so the ORM can resolve the profile
 # foreign key during flush. Alembic ignores the auth schema and does not create it.

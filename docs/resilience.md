@@ -32,7 +32,7 @@ Retryable: `rate_limit`, `timeout`, `unavailable`, `malformed_json`, `invalid_re
 
 Permanent: `authentication`, `missing_configuration`, `invalid_model`, `context_limit`, `budget_exhausted`, `cancellation`.
 
-The Gemini client still maps HTTP 404 to `unavailable`, which is the existing classification. The OpenAI-compatible adapter maps HTTP 404 to `invalid_model`. Messages are the category only. A numeric `Retry-After` of at most 120 seconds is kept. Response bodies are not stored.
+A Gemini HTTP 404, or a status of `NOT_FOUND` or `MODEL_NOT_FOUND`, is `invalid_model`. That category is permanent, so the same model is not retried. When `GEMINI_FALLBACK_MODEL` is set, the router switches to it and records `FALLBACK_MODEL`. A 404 whose status is `UNAVAILABLE` stays `unavailable`. `DEADLINE_EXCEEDED` and HTTP 504 stay `timeout`. The OpenAI-compatible adapter still maps HTTP 404 to `invalid_model`. Messages are the category only. A numeric `Retry-After` of at most 120 seconds is kept. Response bodies are not stored.
 
 ## Retry
 
@@ -72,7 +72,7 @@ Schema version `checkpoint-v1`. A checkpoint stores the run id, dataset fingerpr
 
 A grant is not trusted. Resume recomputes the allocation with the integrity gate against the original source rows. If that check fails, the checkpoint is rejected with `authorization_rejected`.
 
-A file can be read by a later process. That is not a production database checkpoint and it is not shared across machines.
+A file can be read by a later process. The worker path also has `PostgresCheckpointStore`, described in [workers.md](workers.md). That store is shared by later worker processes that use the same database. A stale version cannot overwrite a newer one.
 
 ## Recovery boundaries
 
@@ -84,7 +84,7 @@ A file can be read by a later process. That is not a production database checkpo
 | After authorization | Restores grants that pass the gate again | Already counted, not spent again |
 | Before the checkpoint write | Nothing new is durable | A later process may call the model again |
 
-This is not exactly-once execution. A request can reach the provider and still be missing from the last checkpoint. The checkpoint counts only attempts this process saved. Resume continues from that count, so a lost response can mean the provider saw a call that the next process will repeat.
+This is not exactly-once execution. The in-process file checkpoint counts only attempts that process saved, so a lost response can be repeated. The worker path is stricter: it commits a `RESERVED` model attempt before dispatch, and a crash after that reservation still consumes the budget. The provider may still have received a call whose response was never stored. Neither path claims exactly-once delivery.
 
 ## Idempotency
 

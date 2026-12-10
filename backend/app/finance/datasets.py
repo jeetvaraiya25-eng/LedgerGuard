@@ -1,0 +1,371 @@
+"""Dataset, file, and summary operations scoped to the verified workspace owner."""
+
+import uuid
+from datetime import date, datetime
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.database.finance import (
+    AuditEvent,
+    FinancialAllocation,
+    FinancialDataset,
+    FinancialRecord,
+    ReconciliationDecision,
+    ReconciliationRun,
+    ReviewRequest,
+    SourceFile,
+)
+from app.database.models import Workspace
+from app.exceptions import AppError
+from app.finance.audit import add_audit
+from app.finance.errors import flush
+from app.finance.ingest import IngestError, content_sha256, parse_upload
+from app.finance.sample import demo_records, preset_records
+from app.integrity.schema import POLICY_VERSION
+from app.resilience.checkpoint import dataset_fingerprint
+
+PAGE_MAX = 100
+
+
+def workspace_for(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID) -> Workspace:
+    workspace = session.get(Workspace, workspace_id)
+    if workspace is None or workspace.owner_id != user_id:
+        raise AppError(code="not_found", message="Workspace was not found.", status_code=404)
+    return workspace
+
+
+def dataset_for(session: Session, user_id: uuid.UUID, dataset_id: uuid.UUID) -> FinancialDataset:
+    dataset = session.get(FinancialDataset, dataset_id)
+    if dataset is None:
+        raise AppError(code="not_found", message="Dataset was not found.", status_code=404)
+    workspace_for(session, user_id, dataset.workspace_id)
+    return dataset
+
+
+def create_dataset(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID, name: str) -> dict[str, Any]:
+    workspace_for(session, user_id, workspace_id)
+    dataset = FinancialDataset(
+        workspace_id=workspace_id,
+        owner_id=user_id,
+        name=name,
+        origin="upload",
+        fingerprint="",
+        record_count=0,
+    )
+    session.add(dataset)
+    flush(session)
+    add_audit(
+        session,
+        workspace_id=workspace_id,
+        event_type="dataset_created",
+        resource_type="dataset",
+        actor_type="user",
+        actor_id=str(user_id),
+        resource_id=str(dataset.id),
+    )
+    flush(session)
+    return _dataset(dataset)
+
+
+def list_datasets(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID, page: int, page_size: int) -> dict[str, Any]:
+    workspace_for(session, user_id, workspace_id)
+    query = select(FinancialDataset).where(FinancialDataset.workspace_id == workspace_id).order_by(FinancialDataset.created_at.desc())
+    return _page(session, query, page, page_size, _dataset)
+
+
+def get_dataset(session: Session, user_id: uuid.UUID, dataset_id: uuid.UUID) -> dict[str, Any]:
+    return _dataset(dataset_for(session, user_id, dataset_id))
+
+
+def add_file(
+    session: Session,
+    user_id: uuid.UUID,
+    dataset_id: uuid.UUID,
+    filename: str,
+    content: bytes,
+    source_type: str,
+) -> dict[str, Any]:
+    dataset = dataset_for(session, user_id, dataset_id)
+    if dataset.origin != "upload":
+        raise AppError(code="validation_error", message="Sample datasets do not accept uploads.", status_code=422)
+    try:
+        records = parse_upload(filename, content, source_type)
+    except IngestError as exc:
+        add_audit(
+            session,
+            workspace_id=dataset.workspace_id,
+            event_type="validation_failed",
+            resource_type="source_file",
+            actor_type="user",
+            actor_id=str(user_id),
+            resource_id=str(dataset.id),
+            metadata={"source_type": source_type, "error_count": len(exc.errors)},
+        )
+        session.commit()
+        raise AppError(
+            code="validation_error",
+            message="The file was rejected.",
+            status_code=422,
+            detail={"errors": exc.errors[:100]},
+        ) from None
+    existing_ids = set(
+        session.scalars(select(FinancialRecord.record_id).where(FinancialRecord.dataset_id == dataset.id)).all()
+    )
+    collisions = [row["record_id"] for row in records if row["record_id"] in existing_ids]
+    if collisions:
+        raise AppError(
+            code="validation_error",
+            message="The file repeats a record id already stored in this dataset.",
+            status_code=422,
+            detail={"errors": [{"row": 0, "field": "record_id", "message": "Record id is already stored."}]},
+        )
+    source = SourceFile(
+        dataset_id=dataset.id,
+        workspace_id=dataset.workspace_id,
+        source_type=source_type,
+        filename=filename,
+        content_sha256=content_sha256(content),
+        byte_size=len(content),
+        row_count=len(records),
+    )
+    session.add(source)
+    for row in records:
+        session.add(_record(dataset, row))
+    flush(session)
+    _refresh_fingerprint(session, dataset)
+    add_audit(
+        session,
+        workspace_id=dataset.workspace_id,
+        event_type="file_ingested",
+        resource_type="source_file",
+        actor_type="user",
+        actor_id=str(user_id),
+        resource_id=str(source.id),
+        metadata={"source_type": source_type, "row_count": len(records), "filename": filename},
+    )
+    flush(session)
+    return {"dataset": _dataset(dataset), "file": _file(source)}
+
+
+def list_records(session: Session, user_id: uuid.UUID, dataset_id: uuid.UUID, page: int, page_size: int) -> dict[str, Any]:
+    dataset = dataset_for(session, user_id, dataset_id)
+    query = (
+        select(FinancialRecord)
+        .where(FinancialRecord.dataset_id == dataset.id, FinancialRecord.workspace_id == dataset.workspace_id)
+        .order_by(FinancialRecord.record_id)
+    )
+    return _page(session, query, page, page_size, _record_dict)
+
+
+def create_sample(
+    session: Session,
+    user_id: uuid.UUID,
+    workspace_id: uuid.UUID,
+    name: str,
+    preset: str | None,
+    seed: int,
+) -> dict[str, Any]:
+    workspace_for(session, user_id, workspace_id)
+    try:
+        records = demo_records() if preset is None else preset_records(preset, seed)[0]
+    except ValueError:
+        raise AppError(code="validation_error", message="Preset must be small or medium.", status_code=422) from None
+    except Exception:
+        raise AppError(code="validation_error", message="The sample dataset could not be built.", status_code=422) from None
+    dataset = FinancialDataset(
+        workspace_id=workspace_id,
+        owner_id=user_id,
+        name=name,
+        origin="sample",
+        fingerprint="",
+        record_count=0,
+    )
+    session.add(dataset)
+    flush(session)
+    for row in records:
+        session.add(_record(dataset, row))
+    flush(session)
+    _refresh_fingerprint(session, dataset)
+    add_audit(
+        session,
+        workspace_id=workspace_id,
+        event_type="dataset_created",
+        resource_type="dataset",
+        actor_type="user",
+        actor_id=str(user_id),
+        resource_id=str(dataset.id),
+        metadata={"origin": "sample", "preset": preset or "demo", "record_count": dataset.record_count},
+    )
+    flush(session)
+    return _dataset(dataset)
+
+
+def summary(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID) -> dict[str, Any]:
+    """Workspace totals. Outstanding and discrepancy come from decisions, not from adding the three sources."""
+    workspace_for(session, user_id, workspace_id)
+    datasets = session.scalar(select(func.count()).select_from(FinancialDataset).where(FinancialDataset.workspace_id == workspace_id)) or 0
+    runs = session.scalar(select(func.count()).select_from(ReconciliationRun).where(ReconciliationRun.workspace_id == workspace_id)) or 0
+    records = session.scalar(select(func.count()).select_from(FinancialRecord).where(FinancialRecord.workspace_id == workspace_id)) or 0
+    decisions = session.scalars(select(ReconciliationDecision).where(ReconciliationDecision.workspace_id == workspace_id)).all()
+    allocated = set(
+        session.scalars(select(FinancialAllocation.record_id).where(FinancialAllocation.workspace_id == workspace_id)).all()
+    )
+    source_ids = set(session.scalars(select(FinancialRecord.record_id).where(FinancialRecord.workspace_id == workspace_id)).all())
+    automatic = sum(1 for item in decisions if item.authorization_source == "automatic")
+    human = sum(1 for item in decisions if item.human_authorized)
+    pending = session.scalar(
+        select(func.count()).select_from(ReviewRequest).where(ReviewRequest.workspace_id == workspace_id, ReviewRequest.status == "OPEN")
+    ) or 0
+    latest = session.scalar(
+        select(ReconciliationRun).where(ReconciliationRun.workspace_id == workspace_id).order_by(ReconciliationRun.created_at.desc()).limit(1)
+    )
+    usage = session.execute(
+        select(
+            func.coalesce(func.sum(ReconciliationRun.model_calls_reserved), 0),
+            func.coalesce(func.sum(ReconciliationRun.model_calls_completed), 0),
+            func.coalesce(func.sum(ReconciliationRun.input_tokens), 0),
+            func.coalesce(func.sum(ReconciliationRun.output_tokens), 0),
+            func.coalesce(func.sum(ReconciliationRun.recovery_count), 0),
+        ).where(ReconciliationRun.workspace_id == workspace_id)
+    ).one()
+    recent = session.scalars(
+        select(AuditEvent).where(AuditEvent.workspace_id == workspace_id).order_by(AuditEvent.created_at.desc()).limit(10)
+    ).all()
+    return {
+        "workspace_id": str(workspace_id),
+        "dataset_count": int(datasets),
+        "run_count": int(runs),
+        "record_count": int(records),
+        "authorized_automatic": automatic,
+        "human_authorized": human,
+        "pending_reviews": int(pending),
+        "outstanding_cents": sum(item.outstanding_cents for item in decisions),
+        "discrepancy_cents": sum(item.discrepancy_cents for item in decisions),
+        "discrepancy_count": sum(1 for item in decisions if item.discrepancy_cents > 0),
+        "duplicate_exceptions": sum(1 for item in decisions if item.duplicate_record_ids),
+        "unmatched_records": len(source_ids - allocated),
+        "processing_mode": latest.processing_mode if latest is not None else None,
+        "model_usage": {
+            "reserved": int(usage[0]),
+            "completed": int(usage[1]),
+            "input_tokens": int(usage[2]),
+            "output_tokens": int(usage[3]),
+            "cost_known": False,
+        },
+        "recovery_events": int(usage[4]),
+        "recent_activity": [_audit(item) for item in recent],
+        "aggregate_notes": {
+            "outstanding_cents": "Sum of outstanding_cents on stored decisions. Bank, ledger, and invoice amounts are not added together.",
+            "discrepancy_cents": "Sum of discrepancy_cents on stored decisions.",
+            "unmatched_records": "Source record ids that have no authorized allocation in this workspace.",
+        },
+    }
+
+
+def list_audit(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID, page: int, page_size: int) -> dict[str, Any]:
+    workspace_for(session, user_id, workspace_id)
+    query = select(AuditEvent).where(AuditEvent.workspace_id == workspace_id).order_by(AuditEvent.created_at.desc())
+    return _page(session, query, page, page_size, _audit)
+
+
+def _refresh_fingerprint(session: Session, dataset: FinancialDataset) -> None:
+    rows = session.scalars(
+        select(FinancialRecord).where(FinancialRecord.dataset_id == dataset.id).order_by(FinancialRecord.record_id)
+    ).all()
+    grouped = {"bank_statement": [], "ledger": [], "invoice": []}
+    for row in rows:
+        grouped[row.source_type].append(_record_dict(row))
+    dataset.fingerprint = dataset_fingerprint(grouped["bank_statement"], grouped["ledger"], grouped["invoice"])
+    dataset.record_count = len(rows)
+
+
+def _record(dataset: FinancialDataset, row: dict[str, Any]) -> FinancialRecord:
+    return FinancialRecord(
+        dataset_id=dataset.id,
+        workspace_id=dataset.workspace_id,
+        record_id=row["record_id"],
+        source_type=row["source_type"],
+        amount_cents=row["amount_cents"],
+        currency=row["currency"],
+        booked_on=date.fromisoformat(row["booked_on"]),
+        counterparty=row["counterparty"],
+        reference=row["reference"],
+        description=row["description"],
+        direction=row["direction"],
+        account_id=row.get("account_id"),
+        raw_row_hash=row["raw_row_hash"],
+    )
+
+
+def _dataset(dataset: FinancialDataset) -> dict[str, Any]:
+    return {
+        "id": str(dataset.id),
+        "workspace_id": str(dataset.workspace_id),
+        "name": dataset.name,
+        "origin": dataset.origin,
+        "fingerprint": dataset.fingerprint,
+        "record_count": dataset.record_count,
+        "policy_version": POLICY_VERSION,
+        "created_at": _iso(dataset.created_at),
+    }
+
+
+def _file(source: SourceFile) -> dict[str, Any]:
+    return {
+        "id": str(source.id),
+        "dataset_id": str(source.dataset_id),
+        "source_type": source.source_type,
+        "filename": source.filename,
+        "content_sha256": source.content_sha256,
+        "byte_size": source.byte_size,
+        "row_count": source.row_count,
+    }
+
+
+def _record_dict(row: FinancialRecord) -> dict[str, Any]:
+    return {
+        "account_id": row.account_id,
+        "amount_cents": row.amount_cents,
+        "booked_on": row.booked_on.isoformat(),
+        "counterparty": row.counterparty,
+        "currency": row.currency,
+        "description": row.description,
+        "direction": row.direction,
+        "record_id": row.record_id,
+        "reference": row.reference,
+        "source_type": row.source_type,
+        "raw_row_hash": row.raw_row_hash,
+    }
+
+
+def _audit(event: AuditEvent) -> dict[str, Any]:
+    return {
+        "id": str(event.id),
+        "workspace_id": str(event.workspace_id),
+        "run_id": str(event.run_id) if event.run_id else None,
+        "actor_type": event.actor_type,
+        "actor_id": event.actor_id,
+        "event_type": event.event_type,
+        "resource_type": event.resource_type,
+        "resource_id": event.resource_id,
+        "metadata": event.metadata_json,
+        "correlation_id": str(event.correlation_id) if event.correlation_id else None,
+        "created_at": _iso(event.created_at),
+    }
+
+
+def _page(session: Session, query, page: int, page_size: int, mapper) -> dict[str, Any]:
+    page = 1 if page < 1 else page
+    page_size = PAGE_MAX if page_size > PAGE_MAX else page_size
+    page_size = 1 if page_size < 1 else page_size
+    total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    rows = session.scalars(query.offset((page - 1) * page_size).limit(page_size)).all()
+    return {"items": [mapper(row) for row in rows], "page": page, "page_size": page_size, "total": int(total)}
+
+
+def _iso(value: datetime | None) -> str | None:
+    if value is None:
+        return None
+    return value.isoformat()

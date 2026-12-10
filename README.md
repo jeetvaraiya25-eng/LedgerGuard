@@ -2,7 +2,7 @@
 
 LedgerGuard is a solo project by Jeet Varaiya for the [Zyrelyx Global AI Hackathon 2026](https://zyrelyx-global-ai-hackathon.devpost.com/). It is the foundation of an autonomous multi-agent platform for reconciling bank statements, accounting ledgers, and invoices.
 
-The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens, profile and workspace storage, a synthetic dataset generator, an evaluation harness, an in-memory deterministic matcher, an in-memory investigator and verifier, and an in-memory integrity gate. Financial tables are not implemented. Live Gemini checks have been run on small synthetic sets. That is not a production reconciliation result.
+The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens, profile and workspace storage, financial tables, a worker, a synthetic dataset generator, an evaluation harness, a deterministic matcher, an investigator and verifier, an integrity gate, and a human-review API. The dashboard is not implemented. Live Gemini checks have been run on small synthetic sets. That is not a production reconciliation result.
 
 ## The problem
 
@@ -26,7 +26,7 @@ LedgerGuard is designed to run that workflow as an explicit, reviewable pipeline
 8. Keep an audit trail of each state change, and test failure and recovery on purpose.
 9. Score the system against labelled evaluation sets when those sets exist.
 
-The pipeline above is a design goal. The synthetic dataset generator, the evaluation harness, the in-memory matcher, and the in-memory investigator and verifier run without a database. A live model call runs only when a Gemini key is configured. One smoke call and a 10-record comparison have succeeded. The key stays in `backend/.env`.
+The pipeline now persists datasets, runs, decisions, reviews, and audit events. The generator, harness, and matcher still run without the API. A live model call runs only when a Gemini key is configured and, for the worker, when `LEDGERGUARD_LIVE_GEMINI=1`. One smoke call and a 10-record comparison have succeeded. Phase 12 did not add another live call. The key stays in `backend/.env`.
 
 ## Specialized multi-agent architecture
 
@@ -34,18 +34,18 @@ The planned runtime is a set of narrow components coordinated by a custom Python
 
 | Component | Planned responsibility | Location |
 | --- | --- | --- |
-| Intake | Accept source files and normalize them into canonical records | `backend/app/schemas/`, `backend/app/database/` |
-| Deterministic matcher | Link records with explicit rules: amount, date window, reference, counterparty, currency. The in-memory engine exists. It is not an HTTP route. | `backend/app/matching/` |
+| Intake | Accept CSV and JSON source files and store canonical records | `backend/app/finance/`, `backend/app/database/` |
+| Deterministic matcher | Link records with explicit rules: amount, date window, reference, counterparty, currency. The worker persists its decisions. | `backend/app/matching/` |
 | Discrepancy investigator | Ask Gemini to explain unmatched items and propose a link or an exception, with citations | `backend/app/agents/`, `backend/app/llm_client/` |
 | Independent verifier | Re-check a proposal without treating the investigator's prose as evidence | `backend/app/agents/` |
 | Integrity checker | Enforce accounting invariants and reject results that break them | `backend/app/integrity/` |
-| Human review gate | Hold items that need a person before any non-deterministic adjustment is accepted | `backend/app/routes/`, `frontend/` |
+| Human review gate | Hold items that need a person. The API exists. The review screen does not. | `backend/app/routes/finance.py` |
 | Orchestrator | Move each reconciliation through named states, including failure and recovery | `backend/app/orchestrator/` |
-| Workers | Run longer matching, investigation, and evaluation jobs outside the request cycle | `backend/app/workers/` |
+| Workers | Claim PostgreSQL jobs and run matching, investigation, and persistence outside the request | `backend/app/workers/` |
 | Tools | Give agents bounded access to records, search, and calculations | `backend/app/tools/` |
 | Security | Verify Supabase access tokens and scope profile and workspace routes to the token subject. Live inbox and OAuth consent checks are still manual. | `backend/app/security/`, [docs/authentication.md](docs/authentication.md) |
 
-The design notes in [docs/architecture.md](docs/architecture.md) describe how these pieces are intended to interact. The matcher algorithm is in [docs/matching.md](docs/matching.md). The directories other than the API shell, security, account routes, and the matcher exist so later milestones have a place to put code. They do not contain agent implementations. Authentication behavior is in [docs/authentication.md](docs/authentication.md).
+The design notes in [docs/architecture.md](docs/architecture.md) describe how these pieces interact. The matcher algorithm is in [docs/matching.md](docs/matching.md). Authentication behavior is in [docs/authentication.md](docs/authentication.md). The financial API contract is in [docs/api-contract.md](docs/api-contract.md).
 
 ## Independent financial verification
 
@@ -59,7 +59,7 @@ A failed integrity check stops the item even if both agents agree. Disagreement 
 
 Reconciliation software fails in ordinary ways: a truncated export, a duplicate upload, a Gemini timeout, a verifier that contradicts the investigator, or a worker that stops halfway through a batch. LedgerGuard's plan is to treat those as first-class cases.
 
-The orchestrator is intended to persist the current state of each run, retry transient model and database failures with backoff, and route items it cannot safely finish into an exception state. Recovery should resume from the last committed state rather than repeat a completed match. Chaos tests, once written, will inject these faults in Pytest and assert the resulting state. No chaos tests exist yet.
+The worker persists checkpoints and resumes from the last valid version. Restored allocations are sent through the integrity gate again. Chaos tests inject faults with a fake provider. A development experiment route stays disabled unless `CHAOS_EXPERIMENTS_ENABLED` is true. There is no frontend Chaos Lab.
 
 ## Ground-truth evaluation and benchmarking
 
@@ -73,15 +73,15 @@ The harness in `eval/harness/` grades a prediction file against that sample. Met
 | --- | --- | --- |
 | Backend | Python 3.12, FastAPI | Health API running locally |
 | Frontend | Next.js, TypeScript, Tailwind CSS | Public site and authentication screens |
-| Database | PostgreSQL through Supabase | Profile and workspace tables migrated |
+| Database | PostgreSQL through Supabase | Profile, workspace, and financial tables migrated |
 | Identity | Supabase Auth | Local screens and token checks; live provider tests open |
-| Primary model | Google Gemini through the Gen AI SDK, default `gemini-3.5-flash` | One live smoke call succeeded. Cost is unavailable |
-| Orchestration | Custom Python state machine | In-memory investigation run. Persisted recovery is not implemented |
+| Primary model | Google Gemini through the Gen AI SDK, default `gemini-3.5-flash` | One live smoke call succeeded. Cost is unavailable. Phase 12 made no live call |
+| Orchestration | Custom Python state machine and a PostgreSQL worker | Runs, checkpoints, and review decisions persist |
 | Tests | Pytest | Backend suite and generator suite in place |
 | Evaluation data | Synthetic generator, a local grader, and an in-memory matcher | Small v1 sample, reference baselines, and synthetic matcher measurements. No model |
 | Version control | Git and GitHub | In use |
 
-Backend dependencies are installed inside `backend/.venv`. That directory is not committed. SQLAlchemy, psycopg, and Alembic are used by the database foundation. RapidFuzz is used by the deterministic matcher. `google-genai` is the Gemini client. pandas, HTTPX, and python-multipart are installed for later milestones and are not used by the current API.
+Backend dependencies are installed inside `backend/.venv`. That directory is not committed. SQLAlchemy, psycopg, and Alembic are used by the database. RapidFuzz is used by the deterministic matcher. `google-genai` is the Gemini client. pandas, HTTPX, and python-multipart are used by ingestion and the HTTP client.
 
 ## Directory structure
 
@@ -98,8 +98,11 @@ LedgerGuard/
 │   │   ├── integrity/
 │   │   ├── llm_client/
 │   │   ├── tools/
+│   │   ├── finance/
+│   │   ├── resilience/
 │   │   ├── security/
 │   │   └── workers/
+│   ├── samples/
 │   ├── alembic/
 │   ├── tests/
 │   ├── .env.example
@@ -112,6 +115,7 @@ LedgerGuard/
 │   │   └── v1/
 │   ├── generator/
 │   ├── harness/
+│   ├── chaos/
 │   └── baselines/
 ├── docs/
 │   ├── architecture.md
@@ -146,19 +150,19 @@ Implemented:
 - Synthetic dataset generator and the small `eval/datasets/v1` sample. See [docs/datasets.md](docs/datasets.md).
 - Evaluation harness, prediction schema, and reference-adapter reports. See [docs/evaluation.md](docs/evaluation.md).
 - In-memory deterministic matcher and the `deterministic` harness adapter. See [docs/matching.md](docs/matching.md).
-- In-memory investigator, verifier, coordinator, and `single_agent` / `multi_agent` adapters. See [docs/agents.md](docs/agents.md).
-- In-memory integrity gate. See [docs/integrity.md](docs/integrity.md).
-- In-process retries, circuit breaker, deterministic fallback, and chaos experiments. See [docs/resilience.md](docs/resilience.md) and [docs/chaos-lab.md](docs/chaos-lab.md).
+- Investigator, verifier, coordinator, and `single_agent` / `multi_agent` adapters. See [docs/agents.md](docs/agents.md).
+- Integrity gate. See [docs/integrity.md](docs/integrity.md).
+- Retries, circuit breaker, deterministic fallback, and chaos experiments. See [docs/resilience.md](docs/resilience.md) and [docs/chaos-lab.md](docs/chaos-lab.md).
+- Financial tables, CSV and JSON ingestion, a PostgreSQL worker, human review, audit events, and execution-event streaming. See [docs/database.md](docs/database.md) and [docs/api-contract.md](docs/api-contract.md).
 
 Not implemented:
 
 - Recorded live inbox, Google consent, GitHub consent, and production authentication checks.
-- A full live benchmark. One smoke call and a 10-record comparison succeeded. The 100-record sample was not sent to Gemini.
-- Financial record tables and an authenticated reconciliation API.
-- Persisted production orchestration, a human-review API, and a frontend Chaos Lab. Retries and in-process checkpoints exist.
+- A full live benchmark. One smoke call and a 10-record comparison succeeded. The 100-record sample was not sent to Gemini. Phase 12 made no live Gemini call.
+- The frontend dashboard, upload screen, review queue, and Chaos Lab page.
 - Deployment, demo video, and Devpost submission.
 
-The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Authentication code, the dataset generator, the evaluation harness, the in-memory matcher, the investigation runtime, the integrity gate, and the in-process resilience layer are in place. Phase 12 starts only when the owner explicitly asks for it.
+The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Phase 12 is in the repository. Do not start Phase 13 until the owner asks.
 
 ## Frontend quick start
 
@@ -194,8 +198,13 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 
 ## Documentation
 
-- [Architecture](docs/architecture.md) — running API shell and the remaining design.
+- [Architecture](docs/architecture.md) — running API and the remaining design.
 - [Authentication](docs/authentication.md) — Supabase Auth design. Screens and token checks exist. Live provider checks are still open.
+- [Database](docs/database.md) — financial tables, constraints, and migration status.
+- [Financial ingestion](docs/financial-ingestion.md) — CSV and JSON upload format.
+- [Workers](docs/workers.md) — job queue, checkpoints, and measured local timings.
+- [Review workflow](docs/review-workflow.md) — human decisions and integrity limits.
+- [Audit logs](docs/audit-logs.md) — append-only audit events and the execution stream.
 - [Datasets](docs/datasets.md) — synthetic generator, schema, and scenarios.
 - [Evaluation](docs/evaluation.md) — prediction schema, metrics, and the harness CLI.
 - [Matching](docs/matching.md) — deterministic matcher, evidence, and synthetic measurements.
@@ -204,7 +213,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - [Resilience](docs/resilience.md) — retries, failover, checkpoints, and fallback.
 - [Chaos lab](docs/chaos-lab.md) — fake-provider fault scenarios and measured recovery.
 - [Roadmap](docs/roadmap.md) — milestone sequence and status.
-- [API contract](docs/api-contract.md) — implemented health contract and planned routes.
+- [API contract](docs/api-contract.md) — health, account, and financial routes for the later frontend.
 - [Setup](docs/setup.md) — backend virtual environment, startup, and tests.
 - [AGENTS.md](AGENTS.md) — ownership, Git, security, authentication, and hackathon rules.
 
@@ -213,7 +222,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - Owner and sole participant: Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)).
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
-- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, the investigation runtime, the integrity gate, and the resilience layer. No AI tool is a Git author or co-author.
+- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, the investigation runtime, the integrity gate, the resilience layer, and the persistent financial workflow. No AI tool is a Git author or co-author.
 - Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, `@supabase/supabase-js`, `@supabase/ssr`, and Playwright 1.65.2. The app was initialized with `create-next-app` and the shadcn CLI.
 - Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, PyJWT 2.10.1, google-genai 3.8.0, and Pytest 9.2.0.
 - No pre-existing application code or starter template was imported.

@@ -1,0 +1,27 @@
+# Human review
+
+A run can finish as `COMPLETED_WITH_REVIEW` while some records stay unresolved. Those records are not marked reconciled. `COMPLETED` means every source record in the dataset is accounted for by an authorized allocation or an explicit non-match decision that the gate accepted.
+
+## When a review is opened
+
+The worker persists the existing matcher and agent result, then runs `gate_deterministic` again. Only a decision that is `auto_resolved` after that second gate gets `financial_allocations` with `authorization_source` `automatic`. An investigator proposal is stored as an investigation. It is not an allocation.
+
+Every other decision opens a `review_requests` row with status `OPEN`. The reasons include ambiguous matches, amount or date discrepancies, duplicate records, a missing counterpart, an unsupported partial, conflicting evidence, and a provider failure that a person still has to judge. The row stores the source record ids, the proposed allocation when one exists, competing candidates, amounts, the verifier verdict, and the integrity verdict.
+
+## Reviewer actions
+
+`POST /reviews/{review_id}/decision` accepts `approve`, `reject`, `needs_investigation`, or `unresolved`. The caller must be the workspace owner. The reviewer id is the token subject. The comment must contain at least 12 characters after trimming.
+
+`reject`, `needs_investigation`, and `unresolved` record the comment and close the review. They do not create an allocation.
+
+`approve` reloads the source rows and the allocations already committed, recomputes the cents, and calls `review_proposal`. Hard failures are rejected with `integrity_rejected`. They include a fabricated or unknown record, over-allocation, a duplicate or blocked record, the wrong currency, an incompatible direction, unbalanced totals, a cash total that is not fully allocated, a missing source, an empty allocation, and competing partials. A person cannot approve those.
+
+Soft evidence failures can be approved when the comment is present. Those codes are `partial_not_linked`, `partial_without_explicit_evidence`, `reference_or_party`, `date_window`, and `verifier_required`. The stored decision has `human_authorized` true, `auto_resolved` false, and `authorization_source` `human`. The explanation is fixed: "Authorized by a human reviewer. This is an internal reconciliation decision, not a payment or an AI verification."
+
+The demonstration shortfall can be approved as 4000, 4000, and 4000 cents across the bank, ledger, and invoice. The invoice may be partial. The cash rows must be fully allocated, and the three allocated totals must be equal.
+
+## Concurrency
+
+The review row and the run row are locked with `SELECT FOR UPDATE` before the decision is written. A second decision on a review that is no longer `OPEN` returns 409. Two approvals of the same open review serialize on that lock. One commits and the other receives 409. The allocation trigger still rejects an over-allocation if a concurrent decision races past the application check.
+
+A human approval is not stored as a verifier verdict.

@@ -1,0 +1,16 @@
+{
+  "source_type": "bank_statement",
+  "records": [
+    {
+      "record_id": "demo-bank-100",
+      "amount_cents": 5000,
+      "currency": "USD",
+      "booked_on": "2026-03-01",
+      "counterparty": "Northwind Supplies",
+      "reference": "INV-100",
+      "description": "Supplier payment",
+      "direction": "debit",
+      "account_id": "SYN-100"
+    }
+  ]
+}

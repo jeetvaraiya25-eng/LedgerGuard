@@ -1,6 +1,6 @@
 # LedgerGuard roadmap
 
-**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. Milestone 4 has an in-memory deterministic matcher. Milestones 5 through 7 have an in-memory investigation state machine, a Gemini client, a separate verifier call, and an integrity gate that can authorize a supported proposal. They do not persist runs in the database. Milestone 9 has in-process chaos experiments. Milestone 10 has the generator, harness, reference baselines, and matcher and agent adapters. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
+**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. The matcher, investigator, verifier, integrity gate, and in-process resilience layer exist. Phase 12 adds persistent financial records, a worker, human review, and audit logs. The frontend dashboard is not started. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
 
 Dates below are sequencing, not delivery commitments. The hackathon submission window ends December 31, 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 
@@ -42,7 +42,7 @@ Dates below are sequencing, not delivery commitments. The hackathon submission w
 - `user_profiles` and private `workspaces`, with foreign keys, checks, and indexes.
 - Row Level Security policies for the `authenticated` role.
 - `GET /health/ready`.
-- No profile or workspace HTTP routes, no financial tables, and no authentication tests.
+- No profile or workspace HTTP routes and no authentication tests in that change. Financial tables arrived later in the canonical-records milestone.
 
 The hosted migration was applied to the configured LedgerGuard Supabase database. A later check, using the saved `DATABASE_URL` with no temporary override, connected over client TLS, `SELECT 1` returned 1, and Alembic stayed at `0001_profiles_workspaces`. The same tables, forced RLS policies, and `authenticated` grants were still present. `GET /health/ready` on the running API returned HTTP 200. A GoTrue health request returned HTTP 200. The `postgres` pooler role bypasses Row Level Security. Application ownership checks now live on the account routes.
 
@@ -77,18 +77,18 @@ Exit criteria include real end-to-end authentication tests on localhost and on t
 
 ## Milestone 3 — Canonical records and storage
 
-**Status: not started. Blocked on owner.**
+**Status: complete for CSV and JSON.** Alembic revision `0002_financial_workflow` adds the financial tables. Uploads and the sample dataset endpoint store synthetic or caller-supplied canonical rows. See [database.md](database.md) and [financial-ingestion.md](financial-ingestion.md).
 
-- Schema for source documents and canonical financial records, owned by the authenticated user.
-- Financial record storage on the existing Supabase database. Profile and workspace tables already exist.
-- Idempotent intake for synthetic files.
-- Tests that use synthetic rows only.
+- Schema for source documents and canonical financial records, scoped to a workspace owned by the token subject.
+- Financial record storage. The configured Supabase database was upgraded from `0001_profiles_workspaces` to `0002_financial_workflow` on 10 December 2026. Profile and workspace tables were left in place.
+- Intake rejects an invalid file instead of dropping rows. Duplicate raw-row hashes are kept for the matcher.
+- Tests use synthetic rows and a temporary local PostgreSQL cluster. They do not sign in as a real person.
 
-Do not add financial endpoints that read or write user data before Milestone 2 is implemented and tested.
+Live inbox, OAuth, profile save, and production authentication remain open. The financial routes still require a verified token. The automated isolation tests mock that token.
 
 ## Milestone 4 — Deterministic matching
 
-**Status: partial.** The in-memory engine is in `backend/app/matching/`. It is not stored in PostgreSQL and it has no HTTP route. See [matching.md](matching.md).
+**Status: partial.** The engine is in `backend/app/matching/`. The worker persists its decisions. There is no separate matching HTTP route. See [matching.md](matching.md).
 
 - Rule-based linker for exact, fuzzy, split, batch, duplicate, and supported exception cases.
 - Structured evidence and an investigation payload for cases the rules do not settle.
@@ -100,7 +100,7 @@ Do not add financial endpoints that read or write user data before Milestone 2 i
 
 - Explicit states from deterministic matching through verification and coordination.
 - Budgets for calls, time, tools, and payload size. A limit escalates the remaining records.
-- Persisted transitions and crash recovery are not implemented.
+- The worker persists checkpoints and resumes a run. See [workers.md](workers.md).
 
 ## Milestone 6 — Discrepancy investigation
 
@@ -112,7 +112,7 @@ Do not add financial endpoints that read or write user data before Milestone 2 i
 
 ## Milestone 7 — Independent verification and integrity
 
-**Status: partial.** The verifier, coordinator, and in-memory integrity gate exist. Persisted audit storage does not. See [integrity.md](integrity.md).
+**Status: partial.** The verifier, coordinator, and integrity gate exist. Audit events and integrity rows are now stored. See [integrity.md](integrity.md) and [audit-logs.md](audit-logs.md).
 
 - Verifier verdicts are `SUPPORTED`, `UNSUPPORTED`, `INSUFFICIENT_EVIDENCE`, and `CONFLICTING_EVIDENCE`.
 - Policy `integrity-v1` recomputes totals and evidence. Agent agreement cannot authorize a weak proposal.
@@ -120,15 +120,14 @@ Do not add financial endpoints that read or write user data before Milestone 2 i
 
 ## Milestone 8 — Review API and frontend
 
-**Status: not started. Blocked on owner.**
+**Status: partial.** The review API is implemented. The Next.js application already exists. The review screen does not. Do not start that screen until the owner asks.
 
-- Initialize the Next.js, TypeScript, and Tailwind CSS application.
-- Review queue that shows evidence, verifier outcome, and integrity outcome.
-- Record a human decision through the API for the signed-in user only.
+- Review queue data is available from `GET /workspaces/{workspace_id}/reviews` and `GET /reviews/{review_id}`.
+- `POST /reviews/{review_id}/decision` records a decision for the token subject and rechecks the integrity gate. See [review-workflow.md](review-workflow.md).
 
 ## Milestone 9 — Chaos tests
 
-**Status: partial.** In-process fault injection, retries, a process-local circuit breaker, and checkpoint resume exist. See [chaos-lab.md](chaos-lab.md) and [resilience.md](resilience.md). There is no frontend Chaos Lab and no distributed worker.
+**Status: partial.** In-process fault injection, retries, a process-local circuit breaker, file checkpoints, and a PostgreSQL worker exist. See [chaos-lab.md](chaos-lab.md), [resilience.md](resilience.md), and [workers.md](workers.md). There is no frontend Chaos Lab. The experiment route is off unless `CHAOS_EXPERIMENTS_ENABLED` is true.
 
 - Fake-provider scenarios cover rate limits, timeouts, provider outage, malformed output, tool failure, interruption, and budget exhaustion.
 - A corrupted checkpoint is rejected. Restored grants are rechecked by the integrity gate.

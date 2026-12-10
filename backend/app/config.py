@@ -82,6 +82,7 @@ class Settings(BaseSettings):
     max_investigation_attempts: int = 1
     cors_origins: str = DEFAULT_CORS_ORIGINS
     frontend_url: str = DEFAULT_FRONTEND_URL
+    chaos_experiments_enabled: bool = False
 
     @field_validator(
         "database_url",

@@ -1,6 +1,6 @@
 # LedgerGuard architecture
 
-**Status: partial.** The FastAPI process, health checks, configuration, logging, error handling, the profile/workspace database, authentication screens, the synthetic dataset generator, the evaluation harness, the in-memory deterministic matcher, and the in-memory investigator and verifier exist. Financial tables and persisted orchestration are still design. Directory names without an implementation note below are reserved locations.
+**Status: partial.** The FastAPI process, health checks, profile and workspace tables, financial tables, authentication screens, the generator, the harness, the matcher, the investigator, the verifier, the integrity gate, the worker, and the review API exist. The frontend dashboard does not. Live authentication and a full live model benchmark remain open.
 
 ## Purpose
 
@@ -47,11 +47,9 @@ The orchestrator, described below, owns the transitions in this diagram. Workers
 
 ### Intake and canonical records
 
-Planned home: `backend/app/schemas/`, `backend/app/database/`.
+**Status: CSV and JSON.** The implementation is `backend/app/finance/ingest.py`. The format is in [financial-ingestion.md](financial-ingestion.md).
 
-Source files arrive in different shapes. Intake should parse each kind into a canonical record with a stable identifier, source type, amount, currency, date, counterparty, reference text, and a hash of the raw input. Original files remain available for citation. Parsing failures should become run errors, not silent drops.
-
-No parser, table, or storage client is implemented.
+A bank statement, ledger, or invoice file becomes canonical records with a stable identifier, source type, integer cents, currency, date, counterparty, reference, description, direction, and a raw-row hash. The original bytes stay on `source_files`. A validation failure rejects the file and writes an audit event. PDF, OCR, and Excel are not implemented.
 
 ### Deterministic matcher
 
@@ -67,7 +65,7 @@ The matcher links records with rules that are unit-tested without a model:
 - Duplicate detection by raw-row hash, without deleting either copy.
 - Supported exceptions for a missing source, a wide date gap, ambiguity, and conflicting references.
 
-A rule match records the rule id, the row identifiers, and source-field evidence. Partial payments and amount gaps are escalated together because the input rows look the same. The matcher does not call Gemini. It does not write financial tables.
+A rule match records the rule id, the row identifiers, and source-field evidence. Partial payments and amount gaps are escalated together because the input rows look the same. The matcher does not call Gemini. The worker persists its decisions after the integrity gate runs again.
 
 ### Discrepancy investigator
 
@@ -87,13 +85,13 @@ The gate recomputes hashes, cent totals, directions, and evidence patterns from 
 
 ### Human review
 
-Planned surfaces: API routes under `backend/app/routes/`, and a Next.js review UI under `frontend/`.
+**Status: API only.** Routes are in `backend/app/routes/finance.py`. The rules are in [review-workflow.md](review-workflow.md). There is no review screen.
 
-A reviewer should see the source rows, the rule or proposal that fired, the verifier outcome, and the integrity outcome. The reviewer's decision should be stored as its own event. The foundation milestone does not define the screen or the endpoint beyond the placeholder list in [api-contract.md](api-contract.md).
+A reviewer can read the source rows, the proposal, the verifier outcome, and the integrity outcome. Approval reloads the source rows and current allocations and calls the integrity gate again. Hard financial failures stay rejected. The reviewer id is the token subject.
 
 ### Orchestrator and failure recovery
 
-**Status: partial.** `backend/app/orchestrator/machine.py` runs the matcher and then the bounded investigation. States for that run are listed in [agents.md](agents.md). Persisted transitions, retries, and crash recovery are not implemented. No third-party agent framework is used.
+**Status: persisted by the worker.** `backend/app/orchestrator/machine.py` still runs the matcher and the bounded investigation. `backend/app/workers/` claims a PostgreSQL job, resumes from `run_checkpoints`, and commits decisions. Lifecycle states are in [api-contract.md](api-contract.md). No third-party agent framework is used.
 
 The longer product state list remains the design for a later persisted run:
 
@@ -116,7 +114,7 @@ Workers in `backend/app/workers/` are the planned place for asynchronous executi
 
 ### Database
 
-**Status: profile and workspace schema only.** Connection code is in `backend/app/database/`. Migrations are in `backend/alembic/`.
+**Status: profile, workspace, and financial schema.** Connection code is in `backend/app/database/`. Migrations are in `backend/alembic/`. The entity model is in [database.md](database.md).
 
 The API uses SQLAlchemy 2 and psycopg 3. `DATABASE_URL` is read from settings, normalized to `postgresql+psycopg`, and required to use TLS (`sslmode=require` or stronger). The engine is created on first use, with `pool_pre_ping`, hidden SQL parameters, a 10 second connect timeout, and a small pool for the Supabase free tier. Pool identity is a hash, so a URL string is not kept as a cache key. Engine, pool, dialect, and psycopg loggers stay at WARNING. Sessions commit on success, roll back on failure, and always close. A driver failure becomes `DatabaseUnavailable`, whose text is fixed and does not include the URL. Startup does not connect and does not create tables.
 
@@ -131,7 +129,7 @@ Applied tables:
 
 The migration does not create or alter `auth.users`. Row Level Security is enabled and forced on both application tables. Policies allow the `authenticated` role to read and change only rows whose id or `owner_id` equals `auth.uid()`. `anon` has no privileges. `authenticated` does not receive `TRUNCATE`.
 
-The session-pooler login in `DATABASE_URL` is the privileged `postgres` role. That role bypasses Row Level Security. Profile and workspace HTTP routes therefore filter by the verified token subject. A less privileged runtime role is still a later change. Financial endpoints do not exist.
+The session-pooler login in `DATABASE_URL` is the privileged `postgres` role. That role bypasses Row Level Security. Profile, workspace, and financial HTTP routes therefore filter by the verified token subject. A less privileged runtime role is still a later change. Financial tables also force Row Level Security and grant the `authenticated` role select-only access. See [database.md](database.md).
 
 ### Security boundary
 
@@ -145,7 +143,7 @@ Secrets come from the environment, never from source. Names and safe defaults ar
 
 Supabase Auth is the identity provider. LedgerGuard will not store passwords itself. The future frontend uses the publishable key. The API verifies Supabase access tokens for signature, issuer, audience, and expiration, then authorizes with the token subject. Client-supplied user ids are not authorization.
 
-Row Level Security is enabled on `user_profiles` and `workspaces`. Financial tables do not exist yet. The current database login bypasses those policies, and the account routes enforce ownership from the verified token subject.
+Row Level Security is enabled on `user_profiles`, `workspaces`, and the financial tables. The current database login bypasses those policies, and the account and financial routes enforce ownership from the verified token subject.
 
 The screens cover email and password registration and login, Google and GitHub OAuth, email verification and resend, forgot password, recovery, reset, change password, sessions, refresh, logout, protected routes, and profile management. Google, GitHub, recovery, production, and live profile isolation are not fully verified. Expired sessions, invalid recovery links, cancelled OAuth, and provider errors stay explicit. Each user's financial data stays isolated.
 
@@ -167,7 +165,7 @@ The chaos suite should inject faults and assert state, not merely assert that an
 - Integrity failure after both agents accept a link.
 - Worker interruption after matching and before verification, followed by recovery from the last state.
 
-Pytest covers the health API, configuration, CORS, database URL handling, readiness, and schema validation. Those tests do not open a hosted database. Chaos tests are not written. The suite does not call Gemini.
+Pytest covers the health API, configuration, CORS, database URL handling, readiness, schema validation, ingestion, and the financial workflow against a temporary local PostgreSQL cluster. Those tests do not open the hosted database. Chaos tests use a fake provider. The ordinary suite does not call Gemini.
 
 ### Evaluation
 
@@ -202,15 +200,16 @@ The visual system uses navy, slate, and teal tokens in `frontend/app/globals.css
 - In-memory investigator, verifier, coordinator, and orchestrator. See [agents.md](agents.md). One live smoke call and a 10-record comparison succeeded.
 - In-memory integrity gate. See [integrity.md](integrity.md).
 - In-process resilience controls and chaos experiments. See [resilience.md](resilience.md) and [chaos-lab.md](chaos-lab.md). The circuit breaker is process-local.
+- Financial tables, CSV and JSON ingestion, a PostgreSQL job queue, persistent checkpoints, human review, append-only audit events, and authenticated execution-event streaming. See [database.md](database.md), [workers.md](workers.md), [review-workflow.md](review-workflow.md), and [audit-logs.md](audit-logs.md).
 
 `GET /health` reports process liveness only. `GET /health/ready` reports database connectivity only. Neither route claims that authentication or Gemini is available.
 
 ## What is intentionally absent
 
-- A completed live authentication proof. Screens, cookies, and token checks exist. Inbox delivery, OAuth consent, profile save, workspace isolation, logout-then-deny, and production redirects are still open. See [authentication.md](authentication.md).
-- Financial tables and a least-privilege runtime database role.
-- A full live benchmark. One smoke call and a 10-record comparison succeeded on `gemini-3.5-flash`. The key stays out of Git.
-- Persisted agent runs and an API for the matcher. The investigation code is in memory only.
+- A completed live authentication proof. Screens, cookies, and token checks exist. Inbox delivery, OAuth consent, profile save, workspace isolation, logout-then-deny, and production redirects are still open. See [authentication.md](authentication.md). The financial API tests use a mocked token subject and a local database. They are not that proof.
+- A least-privilege runtime database role. The pooler role still bypasses Row Level Security, and the backend checks ownership itself.
+- A full live benchmark. One smoke call and a 10-record comparison succeeded on `gemini-3.5-flash`. Phase 12 did not make another live Gemini call. The key stays out of Git.
+- The frontend dashboard, upload screen, review queue, and Chaos Lab page.
 - Real customer bank statements, ledgers, or invoices.
 
 When a later milestone implements a box in the diagram, update this document in the same change and move that box from "planned" to "implemented," with the module path that actually contains the code.

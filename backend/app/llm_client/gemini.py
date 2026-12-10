@@ -87,12 +87,14 @@ def _classify(exc: Exception) -> ProviderError:
         status = getattr(exc, "status", None)
         if code == 504 or status == "DEADLINE_EXCEEDED":
             category = "timeout"
+        elif status == "UNAVAILABLE":
+            category = "unavailable"
         elif code in {401, 403}:
             category = "authentication"
         elif code == 429:
             category = "rate_limit"
-        elif code == 404:
-            category = "unavailable"
+        elif code == 404 or status in {"NOT_FOUND", "MODEL_NOT_FOUND"}:
+            category = "invalid_model"
         elif isinstance(code, int) and code >= 500:
             category = "unavailable"
         elif isinstance(code, int) and 400 <= code < 500:

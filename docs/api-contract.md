@@ -1,12 +1,12 @@
 # API contract
 
-**Status: partial.** `GET /health`, `GET /health/ready`, `/docs`, and `/openapi.json` are implemented. Authentication and reconciliation routes are not.
+**Status: health, account, and financial workflow routes are implemented.** The financial routes are the Phase 13 and Phase 14 integration contract. There is no dashboard, upload screen, or review screen in the frontend yet.
 
-The local base URL, when the API is started with the documented command, is `http://127.0.0.1:8000`.
+The local base URL is `http://127.0.0.1:8000`. OpenAPI is generated at `/openapi.json` and rendered at `/docs`.
 
 ## Environment
 
-The process reads the variables in `backend/.env.example`. Database, Supabase, and Gemini values are optional. The health route does not use them and does not report their status.
+The process reads `backend/.env.example`. Database, Supabase, and Gemini values are optional for process start. Financial routes need the database and a verified Supabase access token.
 
 | Variable | Purpose | Required now |
 | --- | --- | --- |
@@ -14,135 +14,192 @@ The process reads the variables in `backend/.env.example`. Database, Supabase, a
 | `APP_VERSION` | OpenAPI and health version. Default `0.1.0`. | No |
 | `APP_ENV` | Environment name. Default `development`. | No |
 | `LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, or `CRITICAL`. Default `INFO`. | No |
-| `DATABASE_URL` | PostgreSQL URL for readiness and migrations. Liveness does not need it. | No |
-| `SUPABASE_URL` | Future Supabase project URL. | No |
-| `SUPABASE_PUBLISHABLE_KEY` | Future client-safe Supabase key. | No |
+| `DATABASE_URL` | PostgreSQL URL for readiness, migrations, and financial routes. | For financial routes |
+| `SUPABASE_URL` | Project URL used to verify access tokens. | For protected routes |
+| `SUPABASE_PUBLISHABLE_KEY` | Client-safe Supabase key. Omitted from API responses. | No |
 | `SUPABASE_KEY` | Legacy placeholder. Do not put a privileged secret here. | No |
-| `GEMINI_API_KEY` | Optional Gemini key for the investigation client. Empty means the fake or missing-key path. | No |
+| `GEMINI_API_KEY` | Optional Gemini key. The worker does not use it unless `LEDGERGUARD_LIVE_GEMINI=1`. | No |
+| `GEMINI_MODEL` | Investigator model. Default `gemini-3.5-flash`. | No |
+| `GEMINI_VERIFIER_MODEL` | Verifier model. Default `gemini-3.5-flash`. | No |
+| `GEMINI_FALLBACK_MODEL` | Optional second Gemini model after `invalid_model`. | No |
+| `CHAOS_EXPERIMENTS_ENABLED` | Enables the synthetic experiment route. Default `false`. | No |
 | `CORS_ORIGINS` | Comma-separated explicit origins. Default `http://localhost:3000`. | No |
-| `FRONTEND_URL` | Future frontend origin. Default `http://localhost:3000`. | No |
+| `FRONTEND_URL` | Frontend origin. Default `http://localhost:3000`. | No |
 
-`CORS_ORIGINS` rejects `*`. Credentialed requests are limited to the configured origins.
+`CORS_ORIGINS` rejects `*`. `Last-Event-ID` is an allowed request header.
 
-## Implemented resources
+## Authentication
 
-### Health
+Protected routes require `Authorization: Bearer` with a Supabase access token. The backend checks the JWKS signature, issuer `{SUPABASE_URL}/auth/v1`, audience `authenticated`, and expiry. The user id is the token subject. Bodies use `extra=forbid`. A client `owner_id` or `user_id` is a validation error.
 
-`GET /health`
+Missing or rejected tokens return 401 `unauthenticated`. If the signing keys cannot be fetched, the response is 503 `auth_unavailable`. Health routes and `GET /samples/{filename}` stay public. A missing workspace, dataset, run, or review for the caller returns 404, including when the id belongs to someone else.
 
-Reports that the API process is running. It does not check PostgreSQL, Supabase Auth, or Gemini.
+A database failure returns 503 `database_unavailable`. It is not an empty 200.
 
-Response `200 application/json`:
-
-```json
-{
-  "status": "ok",
-  "service": "ledgerguard-api",
-  "version": "0.1.0"
-}
-```
-
-`version` follows `APP_VERSION`. The default is `0.1.0`. The body does not include configuration or secrets.
-
-### Readiness
-
-`GET /health/ready`
-
-Runs `SELECT 1`. It does not check Supabase Auth or Gemini.
-
-Response `200 application/json` when the database accepts the query:
+## Error shape
 
 ```json
 {
-  "status": "ready",
-  "database": "connected"
-}
-```
-
-Response `503 application/json` when the database URL is missing, rejected, or unreachable:
-
-```json
-{
-  "status": "unavailable",
-  "database": "disconnected"
-}
-```
-
-The 503 body does not include the URL, host, password, or driver error. Against the saved LedgerGuard database configuration, this route returned HTTP 200 and `{"status":"ready","database":"connected"}`.
-
-The Next.js client in `frontend/lib/api/client.ts` calls these two routes. It treats 503 readiness as a normal result, times out other failures, and does not retry. The public landing page does not call the API. The development shell preview does, and only when the page origin is allowed by `CORS_ORIGINS`.
-
-### Documentation
-
-- `GET /docs` — Swagger UI.
-- `GET /openapi.json` — OpenAPI schema generated by FastAPI.
-
-## Implemented error shape
-
-Handled errors use this JSON object and keep the HTTP status that matches the failure:
-
-```json
-{
-  "code": "http_error",
-  "message": "Not Found",
+  "code": "validation_error",
+  "message": "The request was rejected.",
   "detail": null
 }
 ```
 
 | Situation | Status | `code` |
 | --- | --- | --- |
-| Request validation failure | 422 | `validation_error` |
-| HTTP error such as an unknown path | The original status | `http_error` |
+| Request validation, including a client owner id | 422 | `validation_error` |
+| File or row validation | 422 | `validation_error` |
+| Hard integrity rejection | 422 | `integrity_rejected` |
+| Review already decided, stale worker, or stale checkpoint | 409 | `conflict` |
+| Unknown resource, or chaos experiments disabled | 404 | `not_found` |
+| Missing or rejected token | 401 | `unauthenticated` |
+| Database or signing-key outage | 503 | `database_unavailable` or `auth_unavailable` |
 | Unexpected server error | 500 | `internal_error` |
 
-Validation `detail.errors` includes `type`, `loc`, and `msg`. It does not echo the raw request body. An unexpected error message is `An unexpected error occurred.` The client does not receive a stack trace, environment variables, or tokens.
+Ingestion `detail.errors` contains `row`, `field`, and `message`. Row 0 is a file-level error. The body does not include secrets or a stack trace.
 
-## Account routes
+## Pagination
 
-These routes require `Authorization: Bearer` with a Supabase access token. The backend checks the signature against the project JWKS, the issuer `{SUPABASE_URL}/auth/v1`, the audience `authenticated`, and expiry. The user id is the token subject.
+List routes accept `page` (default 1) and `page_size` (default 50, maximum 100). The body is:
+
+```json
+{
+  "items": [],
+  "page": 1,
+  "page_size": 50,
+  "total": 0
+}
+```
+
+Event reads use `after` instead of `page`.
+
+## Health
+
+`GET /health` returns `{"status":"ok","service":"ledgerguard-api","version":"0.1.0"}`. It does not check PostgreSQL or Gemini.
+
+`GET /health/ready` runs `SELECT 1`. Success is `{"status":"ready","database":"connected"}`. Failure is HTTP 503 and `{"status":"unavailable","database":"disconnected"}` with no URL or driver text.
+
+## Account
 
 | Method | Path | Success | Notes |
 | --- | --- | --- | --- |
 | `GET` | `/me` | 200 | 404 `profile_missing` when the profile row does not exist. |
-| `PUT` | `/me` | 200 | Body is display name and avatar URL. A client `id` is rejected. |
-| `GET` | `/workspaces` | 200 | Only workspaces owned by the token subject. |
+| `PUT` | `/me` | 200 | Display name and avatar URL. A client `id` is rejected. |
+| `GET` | `/workspaces` | 200 | Workspaces owned by the token subject. |
 | `POST` | `/workspaces` | 201 | Owner is the token subject. A duplicate name returns 409. |
 | `GET` | `/workspaces/{workspace_id}` | 200 | Another user's workspace returns 404. |
 
-Missing or rejected tokens return 401 `unauthenticated` and the body does not include the token. If the signing keys cannot be fetched, the response is 503 `auth_unavailable` rather than a missing sign-in. Health routes stay public.
+## Samples
 
-## Planned resources
+`GET /samples/{filename}` returns one of `bank_statement.csv`, `ledger.csv`, `invoice.csv`, or `bank_statement.json`. Any other name is 404.
 
-These routes are **not implemented**.
+## Datasets and files
 
-### Reconciliations
+`POST /workspaces/{workspace_id}/datasets`
 
-`POST /reconciliations`
+```json
+{ "name": "March close" }
+```
 
-Placeholder purpose: create a reconciliation run from uploaded or referenced bank, ledger, and invoice inputs.
+`POST /workspaces/{workspace_id}/datasets/sample`
 
-`GET /reconciliations/{reconciliation_id}`
+```json
+{ "name": "Demonstration books", "preset": null, "seed": 12 }
+```
 
-Placeholder purpose: return run state and a summary of linked, excepted, and waiting items.
+`preset` is omitted, `small`, or `medium`. The response is the dataset object: `id`, `workspace_id`, `name`, `fingerprint`, `record_count`, `created_at`.
 
-`GET /reconciliations/{reconciliation_id}/items`
+`POST /datasets/{dataset_id}/files` accepts either:
 
-Placeholder purpose: list canonical records and their current disposition.
+- `multipart/form-data` with `file` and `source_type`
+- `application/json` with `source_type`, `filename`, and `records`
 
-### Review
+`source_type` is `bank_statement`, `ledger`, or `invoice`. The column rules are in [financial-ingestion.md](financial-ingestion.md).
 
-`POST /reconciliations/{reconciliation_id}/items/{item_id}/decision`
+`GET /workspaces/{workspace_id}/datasets`, `GET /datasets/{dataset_id}`, and `GET /datasets/{dataset_id}/records` read those rows. Record amounts are integer cents.
 
-Placeholder purpose: store a human reviewer's decision for an item that the pipeline could not accept on its own.
+## Runs
 
-These routes have to wait until authentication, authorization, and per-user data isolation exist. Request and response schemas are not defined yet.
+`POST /datasets/{dataset_id}/runs`
 
-### Authentication
+```json
+{ "model_call_limit": 8 }
+```
 
-No authentication route is implemented. The planned flows are specified in [authentication.md](authentication.md). Sign-in is expected to use Supabase Auth from the future frontend. Protected API routes will require a verified Supabase access token.
+The limit is 0 through 40. Zero skips the model and uses `DETERMINISTIC_ONLY`. The response status is `QUEUED`. The handler does not wait for the worker.
+
+Lifecycle: `QUEUED`, `PROCESSING`, `COMPLETED`, `COMPLETED_WITH_REVIEW`, `CANCELLED`, `FAILED`.
+
+Processing mode, stored separately: `NORMAL`, `FALLBACK_MODEL`, `SECONDARY_PROVIDER`, `DETERMINISTIC_ONLY`.
+
+`GET /workspaces/{workspace_id}/runs` and `GET /runs/{run_id}` return the run. The run object includes `id`, `dataset_id`, `workspace_id`, `initiated_by`, `status`, `processing_mode`, `fingerprint`, `policy_version`, `matching_policy`, `progress_done`, `progress_total`, `model_calls_limit`, `model_calls_reserved`, `model_calls_completed`, `input_tokens`, `output_tokens`, `cost_known`, `error_category`, `correlation_id`, `recovery_count`, and the timestamps. `cost_known` is false.
+
+`POST /runs/{run_id}/cancel` cancels a queued run immediately. A processing run records the cancellation request. The worker observes it between stages.
+
+`GET /runs/{run_id}/decisions`, `/investigations`, `/integrity`, and `/reviews` are paged. Reviews accept `status` of `OPEN`, `APPROVED`, `REJECTED`, `NEEDS_INVESTIGATION`, or `UNRESOLVED`.
+
+A decision includes `decision_key`, `record_ids`, `rule_id`, `auto_resolved`, `human_authorized`, `authorization_source` (`automatic`, `human`, or null), `outstanding_cents`, `discrepancy_cents`, and `duplicate_record_ids`.
+
+## Review
+
+`GET /workspaces/{workspace_id}/reviews` accepts `status` and `sort`. `sort` is `created_at` (newest first), `created_at_asc`, or `reason_code`. Any other value uses the newest-first order.
+
+`GET /reviews/{review_id}` returns the request, related record ids, reason code, explanation, proposed allocation, candidates, verifier verdict, and integrity verdict.
+
+`POST /reviews/{review_id}/decision`
+
+```json
+{
+  "action": "approve",
+  "comment": "Supplier confirmed this partial payment.",
+  "allocation_record_ids": ["demo-bank-200", "demo-ledger-200", "demo-invoice-200"],
+  "allocation_invoice_ids": ["demo-invoice-200", "demo-invoice-200", "demo-invoice-200"],
+  "allocation_amounts": [4000, 4000, 4000]
+}
+```
+
+`action` is `approve`, `reject`, `needs_investigation`, or `unresolved`. The comment must be at least 12 characters after trimming. Approval rules are in [review-workflow.md](review-workflow.md). A repeated decision returns 409.
+
+## Events
+
+`GET /runs/{run_id}/events?after=0` returns execution events newer than `after`.
+
+`GET /runs/{run_id}/events/stream` is `text/event-stream`. Send `Last-Event-ID` or `after` to resume. Frames use a stable sequence id. The event types include worker claims, matcher and agent progress, integrity checks, retries, provider switching, review creation, and run completion. The payload is sanitized.
+
+## Audit and summary
+
+`GET /workspaces/{workspace_id}/audit` returns append-only audit events, newest first.
+
+`GET /workspaces/{workspace_id}/summary` returns:
+
+| Field | Meaning |
+| --- | --- |
+| `dataset_count` | Datasets in this workspace. |
+| `run_count` | Reconciliation runs in this workspace. |
+| `record_count` | Stored source rows. |
+| `authorized_automatic` | Decisions whose `authorization_source` is `automatic`. |
+| `human_authorized` | Decisions with `human_authorized` true. |
+| `pending_reviews` | Review requests still `OPEN`. |
+| `outstanding_cents` | Sum of `outstanding_cents` on stored decisions. Bank, ledger, and invoice amounts are not added together. |
+| `discrepancy_cents` | Sum of `discrepancy_cents` on stored decisions. |
+| `discrepancy_count` | Decisions whose discrepancy is greater than zero. |
+| `duplicate_exceptions` | Decisions that list duplicate record ids. |
+| `unmatched_records` | Source record ids with no authorized allocation. |
+| `processing_mode` | Mode of the newest run, or null. |
+| `model_usage` | Reserved calls, completed calls, and token totals. `cost_known` is false. |
+| `recovery_events` | Sum of `recovery_count` on runs. |
+| `recent_activity` | Ten newest audit events. |
+| `aggregate_notes` | The sentences above, returned with the payload. |
+
+An empty workspace returns zeros and null mode. It is a real empty result.
+
+## Chaos experiments
+
+`POST /workspaces/{workspace_id}/chaos/experiments` returns 404 unless `CHAOS_EXPERIMENTS_ENABLED` is true. The body is `{"scenario":"primary_outage","seed":7}`. The scenario must be one of the names in `eval/chaos`. The run uses `eval/fixtures/ai_value`, not the caller's books. The response sets `simulated` true, `fake_provider` true, and `live_provider` false. Normal reconciliation does not inject faults.
 
 ## Explicit non-goals
 
+- No payment execution and no write to an external accounting system.
+- No frontend dashboard, upload screen, review queue, or Chaos Lab page.
 - No checked-in static OpenAPI file. The schema is generated by the running application.
-- No example payloads with realistic account numbers, names, or transaction histories.
-- No authentication scheme is active on the API yet.
