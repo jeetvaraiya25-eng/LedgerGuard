@@ -12,9 +12,10 @@ import {
 
 export const publicSections = [
   { href: "#product", label: "Product" },
-  { href: "#safety", label: "Safety" },
+  { href: "#how", label: "How it works" },
+  { href: "#safety", label: "Financial safety" },
   { href: "#resilience", label: "Resilience" },
-  { href: "#evaluation", label: "Evaluation" },
+  { href: "#benchmarks", label: "Benchmarks" },
 ] as const
 
 export const productNav = [

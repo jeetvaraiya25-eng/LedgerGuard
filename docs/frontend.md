@@ -10,7 +10,7 @@ Routes:
 
 | Route | What it shows |
 | --- | --- |
-| `/` | Public landing page. |
+| `/` | Public landing page. Product marketing layout with an illustrative reconciliation preview, a local resilience simulation, and recorded v1 benchmark figures. Explore demo stays on this page. It does not use `/dev/preview`. |
 | `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/auth/confirm` | Existing Supabase screens. |
 | `/account` | Existing profile and workspace panel. |
 | `/app` | Workspace overview. Requires a session. |

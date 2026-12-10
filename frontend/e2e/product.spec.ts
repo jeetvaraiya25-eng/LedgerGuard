@@ -23,6 +23,29 @@ test("the development preview is absent from the production server", async ({ re
   expect(response.status()).toBe(404)
 })
 
+test("landing navigation, theme, and resilience demo work", async ({ page }) => {
+  await page.goto("/")
+  await page.getByRole("navigation", { name: "Page sections" }).getByRole("link", { name: "Benchmarks" }).click()
+  await expect(page.getByRole("heading", { name: "Measured performance. Transparent results." })).toBeVisible()
+  await page.getByRole("link", { name: "Explore demo" }).first().click()
+  await expect(page.locator("#demo")).toBeVisible()
+  await page.getByRole("radio", { name: "Primary provider outage" }).click()
+  await expect(page.getByText("not a verified live second provider")).toBeVisible()
+  await page.getByRole("button", { name: /Light theme/i }).click()
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  await page.getByRole("link", { name: "Get started" }).first().click()
+  await expect(page).toHaveURL(/\/signup$/)
+})
+
+test("landing layout stays inside representative viewports", async ({ page }) => {
+  for (const width of [1440, 1280, 1024, 768, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto("/")
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
+    expect(overflow, `overflow at ${width}px`).toBe(false)
+  }
+})
+
 test("landing layout stays inside a phone viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/")

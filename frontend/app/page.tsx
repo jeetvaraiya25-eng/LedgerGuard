@@ -1,97 +1,136 @@
 import Link from "next/link"
 
-import { Logo } from "@/components/brand/logo"
+import { SiteFooter } from "@/components/landing/site-footer"
+import { BenchmarkPanel } from "@/components/landing/benchmark-panel"
+import { HeroPreview } from "@/components/landing/hero-preview"
+import { ResilienceDemo } from "@/components/landing/resilience-demo"
+import { SafetyPanel } from "@/components/landing/safety-panel"
+import { SourceFlow } from "@/components/landing/source-flow"
+import { Workflow } from "@/components/landing/workflow"
 import { SiteHeader } from "@/components/layout/site-header"
 
-const steps = [
-  ["Match", "Deterministic rules compare bank, ledger, and invoice rows before any model is called."],
-  ["Investigate", "An investigator proposes an explanation and must cite source records."],
-  ["Verify", "A separate verifier checks the proposal without treating the narrative as proof."],
-  ["Authorize", "An integrity gate recomputes the cents. Agreement between agents cannot override it."],
-  ["Review", "A person decides what the rules and the gate leave open. That decision is not a payment."],
-]
+const trust = ["Evidence-driven decisions", "Independent integrity checks", "Built-in fault recovery"]
 
 export default function HomePage() {
   return (
     <div id="top" className="min-h-full bg-background">
-      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:bg-card focus:px-3 focus:py-2">Skip to content</a>
+      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:bg-card focus:px-3 focus:py-2">
+        Skip to content
+      </a>
       <SiteHeader />
       <main id="content">
-        <section className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:py-16">
-          <div>
-            <p className="text-sm font-medium text-primary">LedgerGuard</p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-              Financial reconciliation that stays reliable, even when AI fails.
-            </h1>
-            <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground">
-              LedgerGuard lines up bank statements, accounting ledgers, and invoices. Exact matches can be authorized by rules. Everything else stays visible until a person accepts it.
+        <section className="relative overflow-hidden border-b border-border">
+          <div className="lg-hero-wash pointer-events-none absolute inset-0" aria-hidden="true" />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:py-16">
+            <div>
+              <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">Autonomous financial intelligence</p>
+              <h1 className="mt-3 max-w-xl text-4xl font-semibold tracking-tight text-balance text-foreground sm:text-5xl lg:text-[3.25rem] lg:leading-[1.05]">
+                Financial reconciliation that stays reliable, even when AI fails.
+              </h1>
+              <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground">
+                Reconcile complex financial records with autonomous AI agents, independent financial verification and built-in fault recovery.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link href="/signup" className="inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                  Get started
+                </Link>
+                <a href="#demo" className="inline-flex h-11 items-center rounded-md border border-border bg-card px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                  Explore demo
+                </a>
+              </div>
+              <ul className="mt-6 flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-5">
+                {trust.map((item) => (
+                  <li key={item} className="flex items-center gap-2">
+                    <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <HeroPreview />
+          </div>
+        </section>
+
+        <section id="product" className="scroll-mt-24 border-b border-border">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+            <h2 className="max-w-2xl text-3xl font-semibold tracking-tight">Three financial sources. One verified decision.</h2>
+            <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
+              A bank row, a ledger line, and an invoice can describe the same payment and still disagree. LedgerGuard keeps each source visible and only authorizes what the evidence supports.
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/app" className="inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">Open workspace</Link>
-              <Link href="/login" className="inline-flex h-11 items-center rounded-md border border-border px-4 text-sm font-medium">Sign in</Link>
-            </div>
-          </div>
-          <div className="rounded-md border border-border bg-card p-4 shadow-sm" aria-hidden="true">
-            <div className="mb-3 flex items-center gap-2 text-sm font-medium">
-              <Logo className="size-6 text-primary" />
-              Interface preview
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <div className="rounded-md bg-muted p-3"><p className="text-muted-foreground">Automatic</p><p className="num text-xl font-semibold">16</p></div>
-              <div className="rounded-md bg-muted p-3"><p className="text-muted-foreground">In review</p><p className="num text-xl font-semibold">1</p></div>
-            </div>
-            <div className="mt-3 h-2 overflow-hidden rounded-sm bg-muted">
-              <div className="h-full w-4/5 bg-[#059669]" />
-            </div>
-            <p className="mt-3 text-xs leading-5 text-muted-foreground">Preview of the workspace layout. The 16 figure is the recorded deterministic authorization count on the synthetic v1 sample, not a live customer book.</p>
-          </div>
-        </section>
-        <section id="product" className="border-t border-border">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2">
-            <div>
-              <h2 className="text-2xl font-semibold tracking-tight">The close is a matching problem with a paper trail.</h2>
-              <p className="mt-3 text-base leading-7 text-muted-foreground">A bank row, a ledger line, and an invoice can describe one payment and still disagree on date, reference, or amount. The expensive work is the exception, and the exception needs evidence.</p>
-            </div>
-            <div>
-              <h2 className="text-2xl font-semibold tracking-tight">The model proposes. The gate decides.</h2>
-              <p className="mt-3 text-base leading-7 text-muted-foreground">LedgerGuard keeps deterministic matching, investigation, verification, integrity, and human review as separate steps. A failed model call can fall back to the rules. It cannot post a settlement the gate rejected.</p>
+            <div className="mt-8">
+              <SourceFlow />
             </div>
           </div>
         </section>
-        <section id="safety" className="border-t border-border bg-card">
-          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-            <h2 className="text-2xl font-semibold tracking-tight">How a run moves</h2>
-            <ol className="mt-6 grid gap-3 md:grid-cols-5">
-              {steps.map(([title, body], index) => (
-                <li key={title} className="rounded-md border border-border bg-background p-4">
-                  <p className="text-xs font-medium text-muted-foreground">0{index + 1}</p>
-                  <h3 className="mt-2 font-semibold">{title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
-                </li>
-              ))}
-            </ol>
+
+        <section id="how" className="scroll-mt-24 border-b border-border bg-card/60">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+            <h2 className="text-3xl font-semibold tracking-tight">How LedgerGuard works</h2>
+            <p className="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">
+              Rules run first. Models are used only for what the rules cannot settle, and their agreement cannot override the financial integrity gate.
+            </p>
+            <div className="mt-8">
+              <Workflow />
+            </div>
           </div>
         </section>
-        <section id="resilience" className="border-t border-border">
-          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-            <h2 className="text-2xl font-semibold tracking-tight">Failure is part of the design</h2>
-            <p className="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">Retries, a process-local circuit breaker, and checkpoints are in the product. Restored allocations are checked again. The Resilience Lab can run approved synthetic faults with a fake provider. That is not a claim about a live second provider.</p>
+
+        <section id="safety" className="scroll-mt-24 border-b border-border">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+            <h2 className="max-w-2xl text-3xl font-semibold tracking-tight">AI proposes. Financial evidence decides.</h2>
+            <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
+              The integrity gate is deterministic. It recomputes the cents from the source records. It is not another language model, and it is not a regulatory certification.
+            </p>
+            <div className="mt-8">
+              <SafetyPanel />
+            </div>
           </div>
         </section>
-        <section id="evaluation" className="border-t border-border bg-card">
-          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-            <h2 className="text-2xl font-semibold tracking-tight">Evaluation stays labeled</h2>
-            <p className="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">On the committed synthetic v1 sample, deterministic matching scored 22 of 25 scenarios with 0 wrongful automatic resolutions. Fake single-agent and multi-agent runs did not improve that score. Live Gemini has been smoke-tested. It has not been shown to raise accuracy. The benchmarks page keeps the source of each figure.</p>
-            <Link href="/login" className="mt-6 inline-flex h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">Sign in</Link>
+
+        <section id="resilience" className="scroll-mt-24 border-b border-border bg-card/60">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+            <h2 className="text-3xl font-semibold tracking-tight">Built to recover. Designed to stay safe.</h2>
+            <p className="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">
+              Select a fault to see the recovery sequence. Previously authorized decisions stay protected. Cases without support stay unresolved.
+            </p>
+            <div className="mt-8">
+              <ResilienceDemo />
+            </div>
+          </div>
+        </section>
+
+        <section id="benchmarks" className="scroll-mt-24 border-b border-border">
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+            <h2 className="text-3xl font-semibold tracking-tight">Measured performance. Transparent results.</h2>
+            <p className="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">
+              These figures are the recorded deterministic matcher and the exact-match reference on the synthetic v1 development dataset.
+            </p>
+            <div className="mt-8">
+              <BenchmarkPanel />
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-[#0F172A] text-white dark:bg-[#020617]">
+          <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-14 sm:px-6 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-xl">
+              <h2 className="text-3xl font-semibold tracking-tight">See financial reconciliation in a new way.</h2>
+              <p className="mt-3 text-base leading-7 text-[#CBD5E1]">
+                Explore an evidence-driven workflow. Rules authorize what they can prove. Everything else stays visible until a person accepts it.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/signup" className="inline-flex h-11 items-center rounded-md bg-[#2563EB] px-4 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                Get started
+              </Link>
+              <a href="#demo" className="inline-flex h-11 items-center rounded-md border border-white/20 px-4 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                Explore demo
+              </a>
+            </div>
           </div>
         </section>
       </main>
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm leading-6 text-muted-foreground sm:px-6">
-          <p>LedgerGuard is owned by Jeet Varaiya. It is a solo entry in the Zyrelyx Global AI Hackathon 2026. It does not execute payments.</p>
-          <p><a className="underline-offset-4 hover:underline" href="https://github.com/jeetvaraiya25-eng/LedgerGuard">Repository</a></p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }
