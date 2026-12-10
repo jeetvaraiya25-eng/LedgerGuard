@@ -1,0 +1,3 @@
+record_id,amount,currency,booked_on,counterparty,reference,description,direction
+demo-invoice-100,50.00,USD,2026-03-01,Northwind Supplies,INV-100,Supplier invoice,credit
+demo-invoice-200,100.00,USD,2026-03-01,Northwind Supplies,INV-200,Open supplier invoice,credit

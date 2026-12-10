@@ -1,0 +1,3 @@
+record_id,amount,currency,booked_on,counterparty,reference,description,direction,account_id
+demo-bank-100,50.00,USD,2026-03-01,Northwind Supplies,INV-100,Supplier payment,debit,SYN-100
+demo-bank-200,40.00,USD,2026-03-01,Northwind Supplies,INV-200,Cash received for the open invoice,debit,SYN-100

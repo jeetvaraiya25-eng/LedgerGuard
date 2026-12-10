@@ -1,0 +1,3 @@
+record_id,amount,currency,booked_on,counterparty,reference,description,direction
+demo-ledger-100,50.00,USD,2026-03-01,Northwind Supplies,INV-100,Supplier payment,credit
+demo-ledger-200,40.00,USD,2026-03-01,Northwind Supplies,INV-200,Cash received for the open invoice,credit

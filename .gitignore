@@ -130,6 +130,11 @@ inbox/
 **/*invoice*.xls
 **/*invoice*.csv
 
+# Synthetic upload examples. These are not customer exports.
+!backend/samples/bank_statement.csv
+!backend/samples/ledger.csv
+!backend/samples/invoice.csv
+
 # Editor and OS leftovers that should stay local
 .idea/
 *.iml
