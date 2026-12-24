@@ -7,6 +7,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.config import Settings
 from app.finance.attempts import ReservingProvider
 from app.finance.checkpoints import PostgresCheckpointStore, latest_checkpoint
 from app.finance.jobs import Claim
@@ -42,6 +43,8 @@ def execute_claimed(
     claim: Claim,
     provider: Any | None = None,
     interrupt_stage: str | None = None,
+    *,
+    settings: Settings | None = None,
 ) -> str:
     session = session_factory()
     try:
@@ -87,6 +90,10 @@ def execute_claimed(
     )
     active = provider if provider is not None else ControlledProvider()
     wrapped = ReservingProvider(active, session_factory, claim.run_id, claim.model_calls_limit) if claim.model_calls_limit else None
+    models = {} if settings is None else {
+        "investigator_model": settings.gemini_model,
+        "verifier_model": settings.gemini_verifier_model,
+    }
     try:
         result = run_investigation(
             sources["bank_statement"],
@@ -96,6 +103,7 @@ def execute_claimed(
             session=run_session,
             resume=checkpoint,
             run_id=str(claim.run_id),
+            **models,
         )
     except ProviderError as exc:
         failed = session_factory()

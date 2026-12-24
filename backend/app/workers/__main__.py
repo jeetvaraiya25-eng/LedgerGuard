@@ -11,10 +11,11 @@ environment. The default worker uses the local controlled provider.
 
 import argparse
 import os
-import time
+import signal
+from threading import Event
 import uuid
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.database.connection import create_db_engine
 from app.finance.execute import execute_claimed, session_factory_for
 from app.finance.jobs import claim_next
@@ -27,11 +28,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--poll-seconds", type=float, default=1.0)
     args = parser.parse_args(argv)
     settings = get_settings()
+    provider = _provider(settings)
     engine = create_db_engine(settings)
     factory = session_factory_for(engine)
     worker_id = args.worker_id or f"worker-{uuid.uuid4().hex[:8]}"
-    provider = _provider(settings)
-    while True:
+    stopping = Event()
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda *_: stopping.set())
+    while not stopping.is_set():
         session = factory()
         try:
             claim = claim_next(session, worker_id)
@@ -40,18 +44,21 @@ def main(argv: list[str] | None = None) -> int:
         if claim is None:
             if args.once:
                 return 0
-            time.sleep(max(0.2, args.poll_seconds))
+            stopping.wait(max(0.2, args.poll_seconds))
             continue
-        execute_claimed(factory, claim, provider)
+        execute_claimed(factory, claim, provider, settings=settings)
         if args.once:
             return 0
+    return 0
 
 
-def _provider(settings):
+def _provider(settings: Settings):
     if os.environ.get("LEDGERGUARD_LIVE_GEMINI") != "1":
+        if settings.app_env.strip().lower() == "production":
+            raise RuntimeError("Production workers require LEDGERGUARD_LIVE_GEMINI=1.")
         return None
     if not settings.is_configured(settings.gemini_api_key):
-        return None
+        raise RuntimeError("Live Gemini requires GEMINI_API_KEY.")
     from app.llm_client.gemini import GeminiProvider
 
     return GeminiProvider(settings)

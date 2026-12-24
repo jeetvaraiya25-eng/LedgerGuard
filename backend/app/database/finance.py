@@ -530,3 +530,10 @@ class ModelAttempt(Base):
     output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     reserved_at: Mapped[datetime] = _timestamp()
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UsageLimit(Base):
+    __tablename__ = "usage_limits"
+    scope: Mapped[str] = mapped_column(String(128), primary_key=True)
+    period: Mapped[int] = mapped_column(BigInteger)
+    used: Mapped[int] = mapped_column(BigInteger)

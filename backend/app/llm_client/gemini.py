@@ -45,7 +45,7 @@ class GeminiProvider:
                 config=types.GenerateContentConfig(
                     system_instruction=request.system_instruction,
                     temperature=0,
-                    max_output_tokens=request.max_output_tokens or self._default_tokens,
+                    max_output_tokens=min(request.max_output_tokens or self._default_tokens, self._default_tokens),
                     response_mime_type="application/json",
                     response_schema=request.schema,
                     thinking_config=types.ThinkingConfig(thinking_budget=0, include_thoughts=False),

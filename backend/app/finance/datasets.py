@@ -19,6 +19,8 @@ from app.database.finance import (
 )
 from app.database.models import Workspace
 from app.exceptions import AppError
+from app.config import get_settings
+from app.limits import charge
 from app.finance.audit import add_audit
 from app.finance.errors import flush
 from app.finance.ingest import IngestError, content_sha256, parse_upload
@@ -79,6 +81,11 @@ def get_dataset(session: Session, user_id: uuid.UUID, dataset_id: uuid.UUID) -> 
     return _dataset(dataset_for(session, user_id, dataset_id))
 
 
+def _record_budget(session, user_id, count):
+    charge(session, f"records:{user_id}", get_settings().records_per_day,
+           "Daily record limit reached. Try a smaller dataset or return tomorrow.", count)
+
+
 def add_file(
     session: Session,
     user_id: uuid.UUID,
@@ -88,6 +95,15 @@ def add_file(
     source_type: str,
 ) -> dict[str, Any]:
     dataset = dataset_for(session, user_id, dataset_id)
+    session.refresh(dataset, with_for_update=True)
+    limits = get_settings()
+    if session.scalar(select(ReconciliationRun.id).where(
+            ReconciliationRun.dataset_id == dataset_id, ReconciliationRun.status.in_(("PROCESSING", "QUEUED"))).limit(1)):
+        raise AppError(code="conflict", status_code=409, message="Wait for the current reconciliation to finish before uploading.")
+    files, size = session.execute(select(func.count(), func.coalesce(func.sum(SourceFile.byte_size), 0))
+                                  .where(SourceFile.dataset_id == dataset_id)).one()
+    if files >= limits.files_per_dataset or size + len(content) > limits.bytes_per_dataset:
+        raise AppError(code="validation_error", message="Dataset file count or size limit reached.", status_code=413)
     if dataset.origin != "upload":
         raise AppError(code="validation_error", message="Sample datasets do not accept uploads.", status_code=422)
     try:
@@ -110,6 +126,12 @@ def add_file(
             status_code=422,
             detail={"errors": exc.errors[:100]},
         ) from None
+    if dataset.record_count + len(records) > limits.records_per_dataset:
+        raise AppError(code="validation_error", message="Too many records in this dataset.", status_code=413)
+    _record_budget(session, user_id, len(records))
+    if session.scalar(select(SourceFile.id).where(SourceFile.dataset_id == dataset_id,
+                                                SourceFile.source_type == source_type)):
+        raise AppError(code="conflict", message="This source was already uploaded. Select a different source.", status_code=409)
     existing_ids = set(
         session.scalars(select(FinancialRecord.record_id).where(FinancialRecord.dataset_id == dataset.id)).all()
     )
@@ -174,6 +196,7 @@ def create_sample(
         raise AppError(code="validation_error", message="Preset must be small or medium.", status_code=422) from None
     except Exception:
         raise AppError(code="validation_error", message="The sample dataset could not be built.", status_code=422) from None
+    _record_budget(session, user_id, len(records))
     dataset = FinancialDataset(
         workspace_id=workspace_id,
         owner_id=user_id,

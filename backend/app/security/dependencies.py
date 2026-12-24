@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import Header, Request
 
 from app.exceptions import AppError
+from app.limits import check_request
 from app.security.tokens import (
     TokenRejected,
     header_facts,
@@ -30,11 +31,18 @@ def get_current_user_id(
             message="Authentication is not configured.",
             status_code=503,
         )
-    token = _bearer_token(authorization)
+    try:
+        token = _bearer_token(authorization)
+    except AppError:
+        check_request(settings, "invalid", request.method, request.url.path)
+        raise
     try:
         issuer = issuer_for(settings.supabase_url)
-        return verify_access_token(token, issuer=issuer, key_resolver=jwks_key_resolver(issuer))
+        user = verify_access_token(token, issuer=issuer, key_resolver=jwks_key_resolver(issuer))
+        check_request(settings, user, request.method, request.url.path)
+        return user
     except TokenRejected as rejected:
+        check_request(settings, "invalid", request.method, request.url.path)
         algorithm, kid_present = header_facts(token)
         logger.warning(
             "Access token rejected reason=%s alg=%s kid_present=%s",

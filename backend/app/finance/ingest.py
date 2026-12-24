@@ -47,6 +47,8 @@ def parse_upload(filename: str, content: bytes, source_type: str) -> list[dict[s
         raise IngestError([_issue(0, "source_type", "Source type must be bank_statement, ledger, or invoice.")])
     if not isinstance(content, bytes) or not content or len(content) > MAX_BYTES:
         raise IngestError([_issue(0, "file", "File must be a non-empty CSV or JSON document of at most 1 MB.")])
+    if b"\x00" in content:
+        raise IngestError([_issue(0, "file", "Binary files are not supported.")])
     if filename.endswith(".json"):
         rows = _json_rows(content, source_type)
     else:
@@ -74,10 +76,10 @@ def content_sha256(content: bytes) -> str:
 def _json_rows(content: bytes, source_type: str) -> list[Any]:
     try:
         payload = json.loads(content.decode("utf-8"))
-    except (UnicodeError, json.JSONDecodeError):
+    except (ValueError, RecursionError):
         raise IngestError([_issue(0, "file", "JSON file must be UTF-8.")]) from None
     if isinstance(payload, dict):
-        if payload.get("source_type") not in {None, source_type}:
+        if payload.get("source_type") not in (None, source_type):
             raise IngestError([_issue(0, "source_type", "Source type does not match the upload.")])
         payload = payload.get("records")
     if not isinstance(payload, list):
@@ -93,13 +95,18 @@ def _csv_rows(content: bytes, source_type: str) -> list[dict[str, str]]:
     if text.startswith("\ufeff"):
         text = text[1:]
     try:
-        reader = csv.DictReader(io.StringIO(text))
+        reader = csv.DictReader(io.StringIO(text), strict=True)
         fieldnames = reader.fieldnames or []
         unknown = [name for name in fieldnames if name not in _COLUMNS]
         missing = [name for name in _REQUIRED if name not in fieldnames]
         if unknown or missing or ("amount" not in fieldnames and "amount_cents" not in fieldnames):
             raise IngestError([_issue(1, "columns", "CSV columns do not match the documented format.")])
-        return [dict(row) for row in reader]
+        rows = []
+        for row in reader:
+            if len(rows) >= MAX_ROWS or None in row or len(set(fieldnames)) != len(fieldnames):
+                raise IngestError([_issue(0, "file", "Too many records or invalid CSV columns.")])
+            rows.append(row)
+        return rows
     except csv.Error:
         raise IngestError([_issue(0, "file", "CSV file could not be read.")]) from None
 
@@ -109,8 +116,13 @@ def _canonicalize(rows: list[Any], source_type: str) -> tuple[list[dict[str, Any
     errors: list[dict[str, Any]] = []
     seen: set[str] = set()
     for index, row in enumerate(rows, start=1):
-        if not isinstance(row, dict):
+        if len(errors) >= 100:
+            break
+        if not isinstance(row, dict) or any(isinstance(v, (dict, list)) for v in row.values()):
             errors.append(_issue(index, "record", "Record must be an object."))
+            continue
+        if any(isinstance(v, str) and ("\x00" in v or re.search(r"[\ud800-\udfff]", v)) for v in row.values()):
+            errors.append(_issue(index, "record", "Invalid text encoding."))
             continue
         built = _one(index, row, source_type, seen, errors)
         if built is not None:
@@ -207,14 +219,14 @@ def _cents(index: int, row: dict[str, Any], errors: list[dict[str, Any]]) -> int
         return 0
     if cents_present:
         value = row.get("amount_cents")
-        if isinstance(value, str) and value.strip().isdigit():
+        if isinstance(value, str) and len(value.strip()) <= 16 and value.strip().isdecimal():
             value = int(value.strip())
         if type(value) is not int or isinstance(value, bool) or value <= 0 or value > 10**15:
             errors.append(_issue(index, "amount_cents", "Amount must be a positive integer number of cents."))
             return 0
         return value
     raw = row.get("amount")
-    if not isinstance(raw, str) or not _AMOUNT.fullmatch(raw.strip()):
+    if not isinstance(raw, str) or len(raw.strip()) > 20 or not _AMOUNT.fullmatch(raw.strip()):
         errors.append(_issue(index, "amount", "Amount must be a decimal with exactly two digits, such as 12.34."))
         return 0
     try:

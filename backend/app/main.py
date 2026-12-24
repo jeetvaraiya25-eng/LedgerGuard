@@ -38,10 +38,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.state.settings = resolved
     register_exception_handlers(application)
+    from app.limits import RequestLimits
+    application.add_middleware(RequestLimits)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=resolved.cors_origin_list,
         allow_credentials=True,
+        expose_headers=["Retry-After"],
         allow_methods=["DELETE", "GET", "OPTIONS", "PATCH", "POST", "PUT"],
         allow_headers=["Accept", "Authorization", "Content-Type", "Last-Event-ID"],
     )

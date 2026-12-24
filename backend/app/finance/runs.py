@@ -3,7 +3,9 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
+from app.config import get_settings
+from app.limits import charge, denied
 from sqlalchemy.orm import Session
 
 from app.database.finance import ReconciliationJob, ReconciliationRun
@@ -16,12 +18,35 @@ from app.integrity.schema import POLICY_VERSION
 MAX_ATTEMPTS = 3
 
 
-def create_run(session: Session, user_id: uuid.UUID, dataset_id: uuid.UUID, model_call_limit: int) -> dict[str, Any]:
+def create_run(session: Session, user_id: uuid.UUID, dataset_id: uuid.UUID, model_call_limit: int, request_id: uuid.UUID | None = None) -> dict[str, Any]:
     dataset = dataset_for(session, user_id, dataset_id)
+    session.refresh(dataset, with_for_update=True)
+    settings = get_settings()
     if dataset.record_count < 1 or not dataset.fingerprint:
         raise AppError(code="validation_error", message="The dataset has no financial records.", status_code=422)
     if model_call_limit < 0 or model_call_limit > 40:
         raise AppError(code="validation_error", message="Model call limit must be between 0 and 40.", status_code=422)
+    # Serialize queue admission until this transaction commits. Claims only reduce queued work.
+    session.execute(text("SELECT pg_advisory_xact_lock(3829107)"))
+    active = ReconciliationRun.status.in_(("QUEUED", "PROCESSING"))
+    correlation = uuid.uuid5(user_id, f"{dataset_id}:{request_id}") if request_id else uuid.uuid4()
+    if request_id:
+        prior = session.scalar(select(ReconciliationRun).where(
+            ReconciliationRun.dataset_id == dataset_id, ReconciliationRun.correlation_id == correlation))
+        if prior:
+            return {**_run(prior), "reused": True}
+    previous = session.scalar(select(ReconciliationRun).where(
+        ReconciliationRun.dataset_id == dataset_id, active))
+    if previous:
+        return {**_run(previous), "reused": True}
+    if session.scalar(select(func.count()).select_from(ReconciliationRun).where(
+            active, ReconciliationRun.initiated_by == user_id)) >= settings.active_per_user:
+        raise denied("You already have active reconciliations. Wait for one to finish.", 30)
+    if session.scalar(select(func.count()).select_from(ReconciliationJob).where(
+            ReconciliationJob.status == "QUEUED")) >= settings.queue_capacity:
+        raise denied("The reconciliation queue is full. Please try again shortly.", 30)
+    charge(session, f"runs:{user_id}", settings.runs_per_day, "Daily reconciliation limit reached.")
+    model_call_limit = min(model_call_limit, settings.max_model_calls)
     run = ReconciliationRun(
         workspace_id=dataset.workspace_id,
         dataset_id=dataset.id,
@@ -33,7 +58,7 @@ def create_run(session: Session, user_id: uuid.UUID, dataset_id: uuid.UUID, mode
         matching_policy="cash-v1",
         progress_total=dataset.record_count,
         model_calls_limit=model_call_limit,
-        correlation_id=uuid.uuid4(),
+        correlation_id=correlation,
     )
     session.add(run)
     flush(session)

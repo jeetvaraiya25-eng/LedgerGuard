@@ -120,6 +120,7 @@ def postgres():
             with Operations.context(ctx):
                 _migration("0001_user_profiles_and_workspaces.py").upgrade()
                 _migration("0002_financial_workflow.py").upgrade()
+                _migration("0003_usage.py").upgrade()
             params = {
                 "a": USER_A,
                 "b": USER_B,
@@ -185,6 +186,10 @@ def client(postgres):
     app.dependency_overrides[get_finance_session] = override_session
     with TestClient(app) as test_client:
         yield test_client, factory
+    # Interrupted-worker cases deliberately leave active jobs in the shared test cluster.
+    with postgres.begin() as conn:
+        conn.execute(text("UPDATE reconciliation_jobs SET status='CANCELLED' WHERE status IN ('QUEUED','RUNNING')"))
+        conn.execute(text("UPDATE reconciliation_runs SET status='CANCELLED' WHERE status IN ('QUEUED','PROCESSING')"))
 
 
 def _auth(user: uuid.UUID) -> dict[str, str]:
@@ -255,6 +260,13 @@ def test_two_user_workflow_review_and_summary(client) -> None:
     review = reviews.json()["items"][0]
     other = http.get(f"/reviews/{review['id']}", headers=_auth(USER_B))
     assert other.status_code == 404
+    assert http.get(f"/workspaces/{_workspace(USER_A)}/summary", headers=_auth(USER_B)).status_code == 404
+    denied_decision = http.post(
+        f"/reviews/{review['id']}/decision",
+        headers=_auth(USER_B),
+        json={"action": "reject", "comment": "Cross-account decision must be blocked."},
+    )
+    assert denied_decision.status_code == 404
     rejected = http.post(
         f"/reviews/{review['id']}/decision",
         headers=_auth(USER_A),
@@ -654,3 +666,159 @@ def test_performance_measurements(client) -> None:
         durations[f"summary_{count}"] = round((time.perf_counter() - started) * 1000, 3)
         assert summary.status_code == 200
     print("PHASE12_TIMING " + json.dumps(durations))
+
+
+def _sample_id(http, user=USER_B):
+    response = http.post(f"/workspaces/{_workspace(user)}/datasets/sample", headers=_auth(user), json={"name": "Synthetic"})
+    assert response.status_code == 200
+    return response.json()["id"]
+
+
+def test_racing_submission_and_ownership(client, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from app.config import get_settings
+    http, _ = client
+    dataset = _sample_id(http)
+    endpoint = f"/datasets/{dataset}/runs"
+    payload = {"request_id": str(uuid.uuid4()), "model_call_limit": 40}
+
+    def submit(_):
+        return http.post(endpoint, headers=_auth(USER_B), json=payload).json()
+
+    with ThreadPoolExecutor(4) as threads:
+        results = list(threads.map(submit, range(4)))
+    assert len({r["id"] for r in results}) == 1
+    assert sum(bool(r.get("reused")) for r in results) == 3
+    run = results[0]["id"]
+    assert results[0]["model_calls_limit"] == 8
+    for url in [f"/datasets/{dataset}/records", f"/runs/{run}/events", f"/runs/{run}/reviews",
+                f"/runs/{run}/decisions", f"/workspaces/{_workspace(USER_B)}/audit"]:
+        assert http.get(url, headers=_auth(USER_A)).status_code == 404
+    assert http.post(f"/runs/{run}/cancel", headers=_auth(USER_A)).status_code == 404
+    second = _sample_id(http)
+    monkeypatch.setattr(get_settings(), "active_per_user", 1)
+    rejected = http.post(f"/datasets/{second}/runs", headers=_auth(USER_B), json={})
+    assert rejected.status_code == 429 and int(rejected.headers["retry-after"]) > 0
+    monkeypatch.setattr(get_settings(), "active_per_user", 3)
+    monkeypatch.setattr(get_settings(), "queue_capacity", 1)
+    assert http.post(f"/datasets/{second}/runs", headers=_auth(USER_B), json={}).status_code == 429
+    assert http.post(f"/runs/{run}/cancel", headers=_auth(USER_B)).status_code == 200
+    assert submit(0)["id"] == run
+
+
+def test_atomic_window_and_restart(postgres):
+    from concurrent.futures import ThreadPoolExecutor
+    from app.limits import charge
+    def spend(_):
+        try:
+            with Session(postgres) as session, session.begin():
+                charge(session, "race", 3, "test")
+            return True
+        except AppError as exc:
+            assert exc.status_code == 429
+            return False
+    with ThreadPoolExecutor(6) as pool:
+        assert sum(pool.map(spend, range(12))) == 3
+    assert not spend(0)
+
+
+def test_production_ingress_limit(postgres, monkeypatch):
+    monkeypatch.setattr("app.database.connection.create_db_engine", lambda settings: postgres)
+    config = Settings(_env_file=None, app_env="production", ingress_per_minute=1)
+    with TestClient(create_app(config)) as http:
+        assert http.get("/missing").status_code == 404
+        denied = http.get("/missing", headers={"X-Forwarded-For": "192.0.2.4"})
+        assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0
+        assert http.get("/health").status_code == 200
+
+
+def test_body_and_record_limits(client, monkeypatch):
+    from app.config import get_settings
+    http, _ = client
+    dataset = _sample_id(http)
+    url = f"/datasets/{dataset}/files"
+    assert http.post(url, headers=_auth(USER_B), content=iter([b"x"*550001]*2)).status_code == 413
+    assert http.post(url, headers={**_auth(USER_B), "content-type": "application/json"}, content=b"{").status_code == 422
+    monkeypatch.setattr(get_settings(), "records_per_day", 1)
+    assert http.post(f"/workspaces/{_workspace(USER_B)}/datasets/sample", headers=_auth(USER_B),
+                     json={"name": "Too many"}).status_code == 429
+
+
+def test_global_budget_falls_back(client, postgres, monkeypatch):
+    from app.config import get_settings
+    from app.limits import charge
+    http, factory = client
+    dataset = _sample_id(http)
+    run = http.post(f"/datasets/{dataset}/runs", headers=_auth(USER_B), json={}).json()
+    monkeypatch.setattr(get_settings(), "ai_global_calls", 1)
+    with Session(postgres) as session, session.begin():
+        charge(session, "ai:global", 10000, "test")
+    with factory() as session:
+        claim = claim_next(session, "budget", run_id=uuid.UUID(run["id"]))
+    class Forbidden:
+        def complete(self, request):
+            pytest.fail("provider should not run")
+    assert execute_claimed(factory, claim, Forbidden()) == "COMPLETED_WITH_REVIEW"
+    saved = http.get("/runs/" + run["id"], headers=_auth(USER_B)).json()
+    assert saved["model_calls_reserved"] == 0
+    assert saved["error_category"] == "budget_exhausted"
+
+
+def test_file_window_at_boundary(client, monkeypatch):
+    from app.config import get_settings
+    http, _ = client
+    headers = _auth(USER_B)
+    dataset = http.post(f"/workspaces/{_workspace(USER_B)}/datasets", headers=headers, json={"name": "Bounds"}).json()["id"]
+    payload = (b"record_id,amount,currency,booked_on,counterparty,reference,description,direction\n"
+               b"A1,10.00,USD,2026-03-01,Synthetic,INV-1,Synthetic payment,credit\n")
+    def send(content):
+        return http.post(f"/datasets/{dataset}/files", headers=headers, data={"source_type": "invoice" if content != payload else "ledger"},
+                         files={"file": ("ledger.csv", content, "text/csv")})
+    limits = get_settings()
+    monkeypatch.setattr(limits, "bytes_per_dataset", len(payload))
+    assert send(payload).status_code == 200
+    other = payload.replace(b"A1", b"A2")
+    assert send(other).status_code == 413
+    monkeypatch.setattr(limits, "bytes_per_dataset", len(payload)*2)
+    monkeypatch.setattr(limits, "files_per_dataset", 1)
+    assert send(other).status_code == 413
+    monkeypatch.setattr(limits, "files_per_dataset", 2)
+    monkeypatch.setattr(limits, "records_per_dataset", 1)
+    assert send(other).status_code == 413
+    monkeypatch.setattr(limits, "records_per_dataset", 2)
+    assert send(other).status_code == 200
+
+
+def test_per_subject_request_windows(postgres, monkeypatch):
+    from app.limits import check_request
+    monkeypatch.setattr("app.database.connection.create_db_engine", lambda settings: postgres)
+    config = Settings(_env_file=None, app_env="production", expensive_per_minute=1, workspaces_per_day=1)
+    check_request(config, USER_A, "POST", "/datasets/id/files")
+    check_request(config, USER_B, "POST", "/datasets/id/files")
+    check_request(config, USER_A, "GET", "/datasets/id/runs")
+    check_request(config, USER_A, "POST", "/workspaces")
+    for path in ["/datasets/id/runs", "/workspaces"]:
+        with pytest.raises(AppError) as caught:
+            check_request(config, USER_A, "POST", path)
+        assert caught.value.status_code == 429
+    with Session(postgres) as session:
+        assert not session.scalar(text("SELECT has_table_privilege('authenticated','workspaces','INSERT')"))
+        assert not session.scalar(text("SELECT has_table_privilege('authenticated','usage_limits','SELECT')"))
+
+
+def test_user_budget_blocks_verifier_and_large_prompt(client, monkeypatch):
+    from app.config import get_settings
+    from app.llm_client.errors import ProviderError
+    from app.limits import charge
+    http, factory = client
+    dataset = _sample_id(http)
+    run = http.post(f"/datasets/{dataset}/runs", headers=_auth(USER_B), json={}).json()
+    settings = get_settings()
+    with factory() as session, session.begin():
+        charge(session, f"ai:{USER_B}", 10000, "test")
+    monkeypatch.setattr(settings, "ai_user_calls", 1)
+    provider = ReservingProvider(None, factory, uuid.UUID(run["id"]), 8)
+    for payload in ({}, {"text": "x" * settings.ai_input_bytes}):
+        with pytest.raises(ProviderError) as caught:
+            provider.complete(ModelRequest("fake", "system", payload, _Tiny, 1, 16, "verifier"))
+        assert caught.value.category == "budget_exhausted"

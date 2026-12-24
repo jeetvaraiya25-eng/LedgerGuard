@@ -49,6 +49,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         logger.warning("Application error code=%s status=%s", exc.code, exc.status_code)
         return JSONResponse(
             status_code=exc.status_code,
+            headers={"Retry-After": str(exc.detail["retry_after"])} if exc.status_code == 429 and isinstance(exc.detail, dict) and "retry_after" in exc.detail else {},
             content=error_payload(code=exc.code, message=exc.message, detail=exc.detail),
         )
 

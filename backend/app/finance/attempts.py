@@ -1,6 +1,10 @@
 """Reserve a model attempt in a committed transaction before the provider is called."""
 
 import logging
+import json
+from app.config import get_settings
+from app.limits import charge
+from app.exceptions import AppError
 import uuid
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -30,6 +34,11 @@ class ReservingProvider:
         self.sequence = 0
 
     def complete(self, request: ModelRequest) -> ModelResponse:
+        size = sum(len(part.encode("utf-8")) for part in (
+            request.system_instruction, json.dumps({"untrusted_payload": request.payload}, sort_keys=True),
+            json.dumps(request.schema.model_json_schema())))
+        if size > get_settings().ai_input_bytes:
+            raise ProviderError("budget_exhausted")
         self.sequence += 1
         key = f"req-{self.run_id}-{request.agent}-{self.sequence}-{uuid.uuid4().hex[:8]}"
         self._reserve(key, request.agent)
@@ -58,7 +67,14 @@ class ReservingProvider:
             if run is None:
                 raise ProviderError("missing_configuration")
             used = session.scalar(select(func.count()).select_from(ModelAttempt).where(ModelAttempt.run_id == self.run_id)) or 0
-            if int(used) >= run.model_calls_limit:
+            settings = get_settings()
+            try:
+                for scope, cap in ((f"ai:{run.initiated_by}", settings.ai_user_calls),
+                                   ("ai:global", settings.ai_global_calls)):
+                    charge(session, scope, cap, "AI budget exhausted.", seconds=settings.ai_window_seconds)
+            except AppError:
+                raise ProviderError("budget_exhausted") from None
+            if int(used) >= min(run.model_calls_limit, self.limit, settings.max_model_calls):
                 raise ProviderError("budget_exhausted")
             session.add(
                 ModelAttempt(

@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlparse
 
-from pydantic import SecretStr, ValidationInfo, field_validator
+from pydantic import PositiveInt, SecretStr, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -76,7 +76,25 @@ class Settings(BaseSettings):
     secondary_model: str = ""
     gemini_timeout_seconds: float = 20.0
     gemini_max_output_tokens: int = 2048
-    max_model_calls: int = 8
+    max_model_calls: PositiveInt = 8
+    invalid_auth_per_minute: PositiveInt = 120
+    ingress_per_minute: PositiveInt = 2400
+    api_per_minute: PositiveInt = 240
+    writes_per_minute: PositiveInt = 40
+    expensive_per_minute: PositiveInt = 15
+    workspaces_per_day: PositiveInt = 10
+    records_per_day: PositiveInt = 30000
+    files_per_dataset: PositiveInt = 3
+    bytes_per_dataset: PositiveInt = 3000000
+    records_per_dataset: PositiveInt = 5000
+    runs_per_day: PositiveInt = 30
+    active_per_user: PositiveInt = 3
+    queue_capacity: PositiveInt = 30
+    ai_window_seconds: PositiveInt = 86400
+    ai_user_calls: PositiveInt = 80
+    ai_global_calls: PositiveInt = 500
+    ai_input_bytes: PositiveInt = 32768
+    migration_project_ref: str = ""
     max_investigation_seconds: float = 45.0
     max_tool_calls: int = 4
     max_investigation_attempts: int = 1

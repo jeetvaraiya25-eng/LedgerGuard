@@ -88,3 +88,16 @@ def test_demo_dataset_has_one_automatic_match_and_one_review() -> None:
     assert len(automatic) == 1
     assert len(review) == 1
     assert "labels" not in rows[0]
+
+
+@pytest.mark.parametrize("body", [
+    b'{"source_type":[],"records":[]}',
+    b'[{"amount":{"value":1}}]',
+    b'[' * 1500 + b']' * 1500,
+    b'[{"description":"\\ud800"}]',
+    b'[{"account_id":"\\u0000"}]',
+    b'[{}' + b',{}' * 5000 + b']',
+])
+def test_malformed_upload_is_rejected_cleanly(body):
+    with pytest.raises(IngestError):
+        parse_upload("bank.json", body, "bank_statement")

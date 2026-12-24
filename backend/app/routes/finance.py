@@ -24,6 +24,7 @@ from app.finance.datasets import (
     summary,
     workspace_for,
 )
+from app.finance.ingest import MAX_BYTES
 from app.finance.read import (
     get_review,
     list_decisions,
@@ -128,16 +129,19 @@ async def post_file(
 ) -> dict:
     content_type = request.headers.get("content-type", "")
     if "application/json" in content_type:
-        payload = JsonRecords.model_validate(await request.json())
+        try:
+            payload = JsonRecords.model_validate_json(await request.body())
+        except ValueError:
+            raise AppError(code="validation_error", message="Invalid JSON records.", status_code=422) from None
         encoded = json.dumps({"source_type": payload.source_type, "records": payload.records}).encode("utf-8")
         return add_file(session, user_id, dataset_id, payload.filename, encoded, payload.source_type)
-    form = await request.form()
-    upload = form.get("file")
-    source_type = form.get("source_type")
-    if upload is None or not hasattr(upload, "read") or not isinstance(source_type, str):
-        raise AppError(code="validation_error", message="Upload a file and a source type.", status_code=422)
-    content = await upload.read()
-    return add_file(session, user_id, dataset_id, str(upload.filename or ""), content, source_type)
+    async with request.form(max_files=1, max_fields=1, max_part_size=1024) as form:
+        upload = form.get("file")
+        source_type = form.get("source_type")
+        if upload is None or not hasattr(upload, "read") or not isinstance(source_type, str):
+            raise AppError(code="validation_error", message="Upload a file and a source type.", status_code=422)
+        content = await upload.read(MAX_BYTES + 1)
+        return add_file(session, user_id, dataset_id, str(upload.filename or ""), content, source_type)
 
 
 @router.get("/datasets/{dataset_id}/records")
@@ -158,7 +162,7 @@ def post_run(
     user_id: UUID = Depends(get_current_user_id),
     session: Session = Depends(get_finance_session),
 ) -> dict:
-    return create_run(session, user_id, dataset_id, body.model_call_limit)
+    return create_run(session, user_id, dataset_id, body.model_call_limit, body.request_id)
 
 
 @router.get("/workspaces/{workspace_id}/runs")

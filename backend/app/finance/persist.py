@@ -98,6 +98,8 @@ def persist_result(session: Session, claim: Claim, result: Any, sources: dict[st
         _event(session, run, str(payload.get("event_type") or "execution"), payload)
     mode = result.processing_mode if result.processing_mode in _MODES else "NORMAL"
     run.processing_mode = mode
+    if result.budget_exhausted and run.model_calls_limit:
+        run.error_category = "budget_exhausted"
     run.progress_done = run.progress_total
     status = "COMPLETED_WITH_REVIEW" if review_count else "COMPLETED"
     _event(session, run, "run_completed", {"status": status, "processing_mode": mode, "reviews": review_count})

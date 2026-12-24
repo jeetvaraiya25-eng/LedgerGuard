@@ -13,7 +13,7 @@ From `backend/`:
 
 `--worker-id` sets the claim identity. `--poll-seconds` defaults to 1. `--once` claims at most one job.
 
-Live Gemini stays off unless `LEDGERGUARD_LIVE_GEMINI=1` is set in the process environment and a key is configured. The default worker uses the local controlled provider, which returns `INSUFFICIENT_EVIDENCE` and leaves uncertain rows for review. Do not set the live flag for ordinary persistence tests.
+Live Gemini stays off unless `LEDGERGUARD_LIVE_GEMINI=1` is set in the process environment and a key is configured. With APP_ENV=production the worker refuses startup unless live execution is enabled. An explicit live request always requires a key. The default local development worker uses the local controlled provider, which returns `INSUFFICIENT_EVIDENCE` and leaves uncertain rows for review. Do not set the live flag for ordinary persistence tests.
 
 ## Claim
 
@@ -65,3 +65,7 @@ These numbers are from one temporary local PostgreSQL 16 cluster on 10 December 
 | Dashboard summary | 6.525 ms | 8.398 ms |
 
 The record counts are 99 and 999 because the fixture builds exact trios. Resume of the six-row demonstration after a simulated interrupt took 14.325 ms, including revalidation and persistence. Audit writes are inside the reconcile time. They were not timed as a separate query.
+
+## Release controls
+
+See the [security hardening guide](security-hardening.md) for admission limits, per-attempt reservations, termination and recovery, and the required 0003_usage schema.

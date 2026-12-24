@@ -14,6 +14,8 @@ if str(BACKEND_DIR) not in sys.path:
 from app.config import get_settings
 from app.database.base import Base
 from app.database.connection import create_db_engine
+import app.database.finance  # noqa: F401
+from app.database.migration_target import check_migration_target
 import app.database.models  # noqa: F401
 
 config = context.config
@@ -54,6 +56,7 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
+    check_migration_target(get_settings())
     connectable = create_db_engine(get_settings())
     with connectable.connect() as connection:
         context.configure(

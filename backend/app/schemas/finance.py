@@ -31,6 +31,7 @@ class JsonRecords(BaseModel):
 class RunCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    request_id: UUID | None = None
     model_call_limit: int = Field(default=8, ge=0, le=40)
 
 

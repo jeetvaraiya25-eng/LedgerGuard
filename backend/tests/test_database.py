@@ -249,3 +249,18 @@ def test_alembic_env_does_not_render_a_live_password() -> None:
     source = (Path(__file__).resolve().parents[1] / "alembic" / "env.py").read_text()
     assert "hide_password=False" not in source
     assert "set_main_option" not in source
+
+
+def test_remote_migration_requires_matching_project():
+    from app.database.migration_target import check_migration_target
+    ref = "a" * 20
+    settings = Settings(_env_file=None, app_env="production",
+                        supabase_url=f"https://{ref}.supabase.co",
+                        database_url=f"postgresql://postgres.{ref}:fake@aws-0-test.pooler.supabase.com:5432/postgres")
+    with pytest.raises(RuntimeError):
+        check_migration_target(settings)
+    settings.migration_project_ref = ref
+    check_migration_target(settings)
+    settings.migration_project_ref = "b" * 20
+    with pytest.raises(RuntimeError):
+        check_migration_target(settings)
