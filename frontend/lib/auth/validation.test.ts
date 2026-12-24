@@ -10,11 +10,16 @@ test("password validation matches the 12 character minimum", () => {
 })
 
 test("safe next paths stay on this site", () => {
-  assert.equal(safeNextPath("/account"), "/account")
-  assert.equal(safeNextPath("//evil.example"), "/account")
-  assert.equal(safeNextPath("https://evil.example"), "/account")
-  assert.equal(safeNextPath("/\\evil"), "/account")
-  assert.equal(safeNextPath(null), "/account")
+  assert.equal(safeNextPath("/account"), "/app")
+  assert.equal(safeNextPath("//evil.example"), "/app")
+  assert.equal(safeNextPath("https://evil.example"), "/app")
+  assert.equal(safeNextPath("/\\evil"), "/app")
+  assert.equal(safeNextPath("/app/runs/run-123"), "/app/runs/run-123")
+  assert.equal(safeNextPath("/app/reviews"), "/app/reviews")
+  for (const path of ["/login", "/auth/callback", "/app/../login", "/app/%2f%2fhost", "/app?next=//host", "/app/settings#token"]) {
+    assert.equal(safeNextPath(path), "/app")
+  }
+  assert.equal(safeNextPath(null), "/app")
 })
 
 test("auth errors do not repeat tokens", () => {

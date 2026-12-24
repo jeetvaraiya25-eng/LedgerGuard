@@ -195,3 +195,45 @@ test("a rejected token is not treated as a signed-in user", async () => {
     fetchMock.restore()
   }
 })
+
+test("expired session rotates cookies, persists and clears on logout with a simulated provider", async () => {
+  const jar = new Map<string, string>()
+  let rotations = 0
+  const user = { id: userId, aud: "authenticated", user_metadata: {}, app_metadata: {} }
+  function client() {
+    return createServerClient(supabaseUrl, supabaseKey, {
+      cookies: {
+        getAll: () => Array.from(jar, ([name, value]) => ({ name, value })),
+        setAll(values: { name: string; value: string }[]) {
+          for (const { name, value } of values) {
+            if (value) jar.set(name, value)
+            else jar.delete(name)
+          }
+        },
+      },
+      global: {
+        fetch: async input => {
+          const url = new URL(String(input))
+          if (url.pathname.endsWith("/token")) {
+            rotations++
+            return Response.json({ access_token: "test.new.session", refresh_token: "fixture-rotated", expires_in: 3600, token_type: "bearer", user })
+          }
+          if (url.pathname.endsWith("/user")) return Response.json(user)
+          if (url.pathname.endsWith("/logout")) return new Response(null, { status: 204 })
+          return new Response(null, { status: 401 })
+        },
+      },
+    })
+  }
+  const expired = { access_token: "test.old.session", refresh_token: "fixture-old", expires_at: 1, user }
+  jar.set(storageKey, "base64-" + stringToBase64URL(JSON.stringify(expired)))
+  const first = client()
+  assert.equal((await first.auth.getUser()).data.user?.id, userId)
+  assert.equal(rotations, 1)
+  const second = client()
+  assert.equal((await second.auth.getUser()).data.user?.id, userId)
+  assert.equal(rotations, 1)
+  assert.equal((await second.auth.signOut()).error, null)
+  assert.equal(jar.size, 0)
+  assert.equal((await client().auth.getUser()).data.user, null)
+})

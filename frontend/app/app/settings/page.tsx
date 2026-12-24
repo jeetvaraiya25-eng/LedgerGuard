@@ -1,14 +1,17 @@
+"use client"
+
 import { AccountPanel } from "@/components/auth/account-panel"
 import { PageHeading } from "@/components/layout/product-shell"
+import { useWorkspace } from "@/components/layout/workspace-context"
 
 export default function SettingsPage() {
+  const workspace = useWorkspace()
   return (
     <div>
-      <PageHeading
-        title="Settings"
-        description="Profile, workspaces, password, and sign-out use the existing account API. Provider keys and database credentials are not shown here."
-      />
-      <AccountPanel />
+      <PageHeading title="Settings" />
+      <div className="account-panels">
+        <AccountPanel onWorkspaceCreated={workspace.refresh} />
+      </div>
     </div>
   )
 }

@@ -1,14 +1,17 @@
 "use client"
 
+import { ProviderMark } from "./provider-mark"
 import Link from "next/link"
-import { useSearchParams } from "next/navigation"
-import { useRef, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
 
+import { useFormReady } from "@/components/auth/use-form-ready"
 import { AuthShell } from "@/components/auth/auth-shell"
 import { PasswordField } from "@/components/auth/password-field"
 import { Button } from "@/components/ui/button"
 import {
-  confirmationEmailWasSent,
+  accountStatusHidden,
+  confirmationNotice,
   linkFailureMessage,
   rateLimitSeconds,
   resendFeedback,
@@ -18,7 +21,9 @@ import { authFailureMessage, emailError, passwordConfirmationError, passwordErro
 import { createBrowserSupabase } from "@/lib/supabase/browser"
 
 export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
+  const interactive = useFormReady()
   const params = useSearchParams()
+  const router = useRouter()
   const linkMessage = linkFailureMessage(params.get("error"))
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -39,8 +44,13 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
   const nextPath = safeNextPath(params.get("next"))
   const configured = createBrowserSupabase() !== null
 
+  useEffect(() => () => {
+    if (resendTimer.current !== null) window.clearInterval(resendTimer.current)
+  }, [])
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (pending) return
     const validation =
       emailError(email) ??
       passwordError(password) ??
@@ -55,15 +65,16 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
       setError("Supabase is not configured for this frontend.")
       return
     }
+    let navigating = false
     setPending(true)
     try {
       if (mode === "signup") {
-        const { data, error: signUpError } = await supabase.auth.signUp({
+        const { data: signup, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: { emailRedirectTo: `${window.location.origin}/auth/confirm` },
         })
-        if (signUpError) {
+        if (signUpError && !accountStatusHidden(signUpError)) {
           const wait = rateLimitSeconds(signUpError.message)
           setOfferResend(wait === null)
           setError(
@@ -73,14 +84,14 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
           )
           return
         }
-        const sent = confirmationEmailWasSent(data.user?.identities)
+        if (!signUpError && signup?.session && signup.user?.email_confirmed_at) {
+          document.cookie = "lg-welcome=created; Path=/app; Max-Age=60; SameSite=Lax"
+          router.replace("/app")
+          return
+        }
         setOfferResend(true)
         setError(null)
-        setInfo(
-          sent
-            ? "Check your email and open the confirmation link in this browser. The link works once. If it was opened on another device first, request another message below."
-            : "No new confirmation message was sent. If this email still needs confirmation, request one below. If it is already confirmed, sign in.",
-        )
+        setInfo(confirmationNotice)
         setPassword("")
         setConfirmation("")
         return
@@ -119,11 +130,12 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
       }
       document.body.append(form)
       form.submit()
+      navigating = true
     } catch {
       setError("The request could not be completed. Try again.")
       setOfferResend(false)
     } finally {
-      setPending(false)
+      if (!navigating) setPending(false)
     }
   }
 
@@ -187,16 +199,19 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
     }
     setPending(true)
     setError(null)
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
-      },
-    })
-    if (oauthError) {
-      setPending(false)
-      setError(authFailureMessage(oauthError.message, "The provider sign-in could not start."))
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+        },
+      })
+      if (!oauthError) return
+    } catch {
+      // Keep provider payloads out of the UI.
     }
+    setPending(false)
+    setError("Provider sign-in could not start. Try again in a regular browser window.")
   }
 
   return (
@@ -204,11 +219,11 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
       title={mode === "login" ? "Sign in" : "Create an account"}
       description={
         mode === "login"
-          ? "Use the email and password for your LedgerGuard account, or continue with Google or GitHub."
-          : "Use at least 12 characters and confirm the password. Open the confirmation link in this browser. A link opened on another device works only once and cannot reach localhost."
+          ? "Welcome back to your workspace."
+          : "Use at least 12 characters. Open the confirmation email in this browser."
       }
     >
-      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form method="post" inert={!interactive} onSubmit={onSubmit} className="space-y-4" noValidate>
         <label className="block text-sm font-medium" htmlFor="email">
           Email
           <input
@@ -243,24 +258,25 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
             {error}
           </p>
         ) : null}
-        {info ? <p className="text-sm leading-6 text-muted-foreground">{info}</p> : null}
-        <Button type="submit" className="h-11 w-full" disabled={pending || !configured}>
+        {info ? <p role="status" className="text-sm leading-6 text-muted-foreground">{info}</p> : null}
+        <Button type="submit" className="h-11 w-full" disabled={!interactive || pending || !configured}>
           {pending ? "Working…" : mode === "login" ? "Sign in" : "Create account"}
         </Button>
       </form>
       {offerResend ? (
         <div className="mt-4">
-          <Button type="button" variant="outline" className="h-11 w-full" disabled={pending || resendWait > 0 || !configured} onClick={resend}>
+          <Button type="button" variant="outline" className="h-11 w-full" disabled={!interactive || pending || resendWait > 0 || !configured} onClick={resend}>
             {resendWait > 0 ? `Wait ${resendWait} seconds` : "Resend confirmation email"}
           </Button>
         </div>
       ) : null}
+      <div data-divider="">or</div>
       <div className="mt-4 grid gap-2">
-        <Button type="button" variant="outline" className="h-11" disabled={pending || !configured} onClick={() => signInWith("google")}>
-          Continue with Google
+        <Button type="button" variant="outline" className="h-11" disabled={!interactive || pending || !configured} onClick={() => signInWith("google")}>
+          <ProviderMark provider="google" /> Continue with Google
         </Button>
-        <Button type="button" variant="outline" className="h-11" disabled={pending || !configured} onClick={() => signInWith("github")}>
-          Continue with GitHub
+        <Button type="button" variant="outline" className="h-11" disabled={!interactive || pending || !configured} onClick={() => signInWith("github")}>
+          <ProviderMark provider="github" /> Continue with GitHub
         </Button>
       </div>
       <p className="mt-6 text-sm leading-6 text-muted-foreground">

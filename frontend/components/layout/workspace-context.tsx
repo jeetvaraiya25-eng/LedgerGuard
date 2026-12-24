@@ -28,10 +28,11 @@ export function WorkspaceProvider({
   mode: "live" | "preview"
   children: React.ReactNode
 }) {
+  const [owner, setOwner] = useState("")
   const [email, setEmail] = useState<string | null>(mode === "preview" ? "preview@example.com" : null)
   const [token, setToken] = useState<string | null>(null)
   const [workspaces, setWorkspaces] = useState<{ id: string; name: string }[]>(
-    mode === "preview" ? [{ id: "preview", name: "Demonstration workspace" }] : [],
+    mode === "preview" ? [{ id: "preview", name: "Sample workspace" }] : [],
   )
   const [workspaceId, setWorkspaceId] = useState<string | null>(mode === "preview" ? "preview" : null)
   const [status, setStatus] = useState<WorkspaceValue["status"]>(mode === "preview" ? "ready" : "loading")
@@ -44,6 +45,23 @@ export function WorkspaceProvider({
     }
     const supabase = createBrowserSupabase()
     let active = true
+    const listener = supabase?.auth.onAuthStateChange((event, session) => {
+      if (event === "TOKEN_REFRESHED" && session) setToken(session.access_token)
+      if (event === "SIGNED_OUT") {
+        setToken(null)
+        setWorkspaces([])
+        setWorkspaceId(null)
+        window.location.replace("/login")
+      }
+    })
+    // Bound session initialization as well as the API request. Ignore late
+    // responses after a timeout so they cannot overwrite a retry.
+    if (generation > 0) queueMicrotask(() => { if (active) setStatus("loading") })
+    const timer = window.setTimeout(() => {
+      active = false
+      setError("Workspace loading timed out. Please try again.")
+      setStatus("error")
+    }, 12000)
     void (async () => {
       await Promise.resolve()
       if (!active) {
@@ -54,26 +72,41 @@ export function WorkspaceProvider({
         setError("Supabase is not configured for this frontend.")
         return
       }
-      const { data: userData } = await supabase.auth.getUser()
       const { data: sessionData } = await supabase.auth.getSession()
       if (!active) {
         return
       }
       const accessToken = sessionData.session?.access_token ?? null
-      setEmail(userData.user?.email ?? null)
-      setToken(accessToken)
-      if (!accessToken) {
+      const subject = sessionData.session?.user.id
+      if (!accessToken || !subject) {
         setStatus("error")
         setError("Sign-in did not keep a session in this browser.")
         return
       }
       try {
-        const listed = await listWorkspaces(accessToken)
+        // The API independently verifies the JWT. Publish neither result until
+        // the auth server and every returned workspace agree on the owner.
+        const [identity, listed] = await Promise.all([
+          supabase.auth.getUser(accessToken),
+          listWorkspaces(accessToken, subject),
+        ])
+        if (!active) return
+        const user = identity.data.user
+        if (identity.error || !user || user.id !== subject) {
+          setStatus("error")
+          setError("Could not verify your session. Please sign in again.")
+          return
+        }
+        setEmail(user.email ?? null)
+        setToken(accessToken)
+        let saved: string | null = null
+        try { saved = localStorage.getItem("ledgerguard.workspace." + subject) } catch { /* Private storage disabled. */ }
         if (!active) {
           return
         }
+        setOwner(subject)
         setWorkspaces(listed)
-        setWorkspaceId((current) => current && listed.some((item) => item.id === current) ? current : (listed[0]?.id ?? null))
+        setWorkspaceId(listed.find(item => item.id === saved)?.id ?? listed[0]?.id ?? null)
         setStatus(listed.length === 0 ? "empty" : "ready")
         setError(null)
       } catch (caught) {
@@ -83,8 +116,15 @@ export function WorkspaceProvider({
         setStatus("error")
         setError(caught instanceof ApiError ? caught.message : "The workspace list is unavailable.")
       }
-    })()
+    })().catch(() => {
+      if (active) {
+        setStatus("error")
+        setError("Could not verify your session. Try again.")
+      }
+    }).finally(() => window.clearTimeout(timer))
     return () => {
+      window.clearTimeout(timer)
+      listener?.data.subscription.unsubscribe()
       active = false
     }
   }, [mode, generation])
@@ -100,10 +140,16 @@ export function WorkspaceProvider({
       workspaceId,
       workspaceName: selected?.name ?? null,
       error,
-      selectWorkspace: setWorkspaceId,
+      selectWorkspace: (id) => {
+        if (!workspaces.some(item => item.id === id)) return
+        setWorkspaceId(id)
+        if (owner) {
+          try { localStorage.setItem("ledgerguard.workspace." + owner, id) } catch { /* Keep the in-memory selection. */ }
+        }
+      },
       refresh: () => setGeneration((item) => item + 1),
     }
-  }, [mode, status, email, token, workspaces, workspaceId, error])
+  }, [owner, mode, status, email, token, workspaces, workspaceId, error])
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>
 }

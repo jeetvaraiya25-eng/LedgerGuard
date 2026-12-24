@@ -1,10 +1,10 @@
 # Authentication
 
-**Status: implemented in code. One real confirmation email was delivered. A completed browser session is blocked: email confirmation is required, and there is no isolated mailbox. The existing account must not be used for automation. OAuth consent, recovery, and production are not verified.**
+**Status** — [Authentication audit and live checklist](authentication-audit.md). Hosted provider initiation succeeded. End-to-end live checks remain open.
 
-This document records the permanent authentication design for LedgerGuard. The application has email and password screens, Google and GitHub start buttons, confirmation and recovery routes, cookie sessions, logout, a protected `/account` page, and backend checks of Supabase access tokens. Automated tests use locally generated keys, an in-memory store, and Playwright mocks. A mocked browser flow does not prove that Supabase, Brevo, Google, or GitHub accepted a real request.
+This document records the permanent authentication design for LedgerGuard. The application has email and password screens, Google and GitHub start buttons, confirmation and recovery routes, cookie sessions, logout, a protected `/account` alias for `/app`, and backend checks of Supabase access tokens. Automated tests use locally generated keys, an in-memory store, and Playwright mocks. A mocked browser flow does not prove that Supabase, Brevo, Google, or GitHub accepted a real request.
 
-Authentication is a later milestone. It has to work end to end on localhost and on the deployed production site before the hackathon submission. Buttons that do not complete a real sign-in flow are not acceptable.
+Verify each flow on localhost and on the deployed origin before submission.
 
 ## Identity provider
 
@@ -165,7 +165,7 @@ An authenticated user with an email password can change it from the profile area
 
 Supabase email links are single-use. With the default template, the message opens `https://<project>.supabase.co/auth/v1/verify` and then redirects to this site with a `code`. That code can be exchanged only in the browser that requested it, because the PKCE verifier stays in that browser. Opening the link on a phone while the site is `localhost` still consumes the link: the phone reaches Supabase, then cannot load `localhost`. A second open on the computer is rejected.
 
-The account can already be confirmed after that first Supabase visit. Signing up again with the same email returns an empty `identities` array and does not send another message. The form must not say that a new message was sent in that case. Resend is a separate action. A rate limit or other failure must say that no message was sent.
+An empty identities list cannot tell the browser whether mail was delivered. Signup and resend give conditional instructions for both new and duplicate accounts. Check delivery separately in the mail provider.
 
 For production, and for any device other than the one that requested the message, change the Supabase email templates to the token-hash form. Signup:
 
@@ -177,7 +177,7 @@ Recovery:
 
 `/auth/confirm` and `/reset-password` already accept `token_hash`. That path does not need the original browser. The dashboard template is not changed by this repository.
 
-A successful password grant returns the session to the browser, then posts it to `/auth/session` on this site. That route checks the session with Supabase and sets the auth cookie on the redirect to `/account`. The cookie is not trusted from `document.cookie` alone, and the access token is not put in the redirect URL. If the browser keeps a small cookie but drops the session cookie, the sign-in page says the session was not kept. If a session cookie is present but Supabase does not accept it, the page says sign-in could not be verified. It does not return to a blank form.
+A successful password grant returns the session to the browser, then posts it to `/auth/session` on this site. That route requires the same origin and uses a 303 redirect so the browser does not replay the POST. It checks the session with Supabase and sets the auth cookie on the redirect to the validated protected path or `/app`. The cookie is not trusted from `document.cookie` alone, and the access token is not put in the redirect URL. If the browser keeps a small cookie but drops the session cookie, the sign-in page says the session was not kept. If a session cookie is present but Supabase does not accept it, the page says sign-in could not be verified. It does not return to a blank form.
 
 ## Protected routes
 
@@ -210,7 +210,7 @@ The current result for each item is in [testing-status.md](testing-status.md). T
 
 `user_profiles.id` is the Supabase Auth user id and references `auth.users`. The table does not store passwords or session tokens. `workspaces.owner_id` references that profile. Row Level Security lets `authenticated` reach only its own rows. `GET` and `PUT /me` and the `/workspaces` routes use the verified token subject. The SQLAlchemy session still uses the `postgres` pooler role, which bypasses Row Level Security, so those routes filter by that subject in application code.
 
-Google OAuth, GitHub OAuth, email delivery, and password recovery are wired to Supabase and have not been exercised against a real inbox or consent screen in this repository. Production redirect URLs are not configured. `frontend/.env.example` keeps the public Supabase names empty. A local untracked `frontend/.env.local` may hold the publishable key. Those names must never hold a database URL, service-role key, Gemini key, or OAuth client secret.
+Production redirect settings and delivery remain unverified. Only public project configuration belongs in the frontend. Keep service credentials outside the browser.
 
 Frontend routes:
 
@@ -221,3 +221,9 @@ Frontend routes:
 - Safe validation of post-login redirects.
 
 `/dev/shell` is a development layout preview and is not an authenticated route. Production returns 404 for it. Theme preference in `localStorage` is not an authentication session.
+
+## Workspace entry
+
+See the [routing and screen review](frontend-design-proposal.md#journey) for the shared password and OAuth policy, onboarding, workspace selection and legacy bookmarks.
+
+Signup remains accessible with an existing session. The legacy account destination resolves to Overview. A brief display-only notice distinguishes successful signup, email confirmation and password login. Pending confirmations retain neutral instructions. The notice never authorizes access.

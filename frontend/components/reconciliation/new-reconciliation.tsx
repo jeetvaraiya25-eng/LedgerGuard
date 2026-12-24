@@ -1,10 +1,10 @@
 "use client"
 
+import Link from "next/link"
 import { useState } from "react"
 
 import { PageHeading } from "@/components/layout/product-shell"
 import { useWorkspace } from "@/components/layout/workspace-context"
-import { EmptyState } from "@/components/shared/empty-state"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ApiError, resolveApiBaseUrl } from "@/lib/api/client"
@@ -23,12 +23,14 @@ type Chosen = { source: string; file: File }
 
 export function NewReconciliation({ preview = false }: { preview?: boolean }) {
   const workspace = useWorkspace()
+  const [queuedId, setQueuedId] = useState("")
   const [step, setStep] = useState(1)
   const [name, setName] = useState("March demonstration")
   const [datasetId, setDatasetId] = useState<string | null>(null)
   const [files, setFiles] = useState<Chosen[]>([])
   const [errors, setErrors] = useState<RowError[]>([])
   const [records, setRecords] = useState<FinancialRecord[]>([])
+  const [requestId, setRequestId] = useState<string>()
   const [limit, setLimit] = useState(0)
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -39,6 +41,11 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
     for (const file of list) {
       next.push({ source, file })
     }
+    if (next.length > 3 || next.reduce((sum, item) => sum + item.file.size, 0) > 3_000_000) {
+      setMessage("Select one file per source, up to 3 MB total.")
+      return
+    }
+    setMessage(null)
     setFiles(next)
     setErrors([])
   }
@@ -54,6 +61,7 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
       const created = sample
         ? await createSample(workspace.token, workspace.workspaceId, name.trim() || "Demonstration books")
         : await createDataset(workspace.token, workspace.workspaceId, name.trim())
+      setRequestId(crypto.randomUUID())
       setDatasetId(created.id)
       if (sample) {
         const page = await listRecords(workspace.token, created.id)
@@ -87,6 +95,8 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
         const result = await uploadSource(workspace.token, datasetId, item.file, item.source)
         if ("errors" in result) {
           found.push(...result.errors)
+        } else {
+          setFiles(current => current.filter(file => file !== item))
         }
       }
       setErrors(found)
@@ -106,9 +116,10 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
     if (preview || !workspace.token || !datasetId) return
     setBusy(true)
     try {
-      const run = await createRun(workspace.token, datasetId, limit)
-      setMessage(`Queued ${run.id}. The API returned immediately. Start the worker to process it.`)
-      setStep(5)
+      const run = await createRun(workspace.token, datasetId, limit, requestId)
+      setQueuedId(run.id)
+      setMessage(run.reused ? "This reconciliation already exists. Open the existing run." : "Reconciliation queued.")
+      setStep(4)
     } catch (error) {
       setMessage(error instanceof ApiError ? error.message : "The run was not queued.")
     } finally {
@@ -119,20 +130,17 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
   return (
     <div>
       <PageHeading
-        title="New reconciliation"
-        description="Name a dataset, add CSV or JSON sources, review the rows, then queue a run. PDF, Excel, and OCR are not accepted."
+        title="New reconciliation" description="CSV and JSON files only."
       />
-      <ol className="mb-4 flex flex-wrap gap-2 text-sm">
-        {["Name", "Upload", "Validate", "Configure", "Queue"].map((label, index) => (
-          <li key={label} className={step === index + 1 ? "rounded-md bg-primary px-2 py-1 text-primary-foreground" : "rounded-md bg-muted px-2 py-1"}>
-            {index + 1}. {label}
+      <ol className="steps mb-5 grid grid-cols-4 gap-1 text-sm">
+        {["Dataset", "Upload", "Configure", "Queued"].map((label, index) => (
+          <li key={label} aria-current={step === index + 1 ? "step" : undefined} className={step === index + 1 ? "rounded-md bg-primary px-2 py-1 text-primary-foreground" : "rounded-md bg-muted px-2 py-1"}>
+            <span>0{index + 1}</span>{label}
           </li>
         ))}
       </ol>
-      {workspace.status === "empty" && !preview ? (
-        <EmptyState title="Create a workspace first" description="Settings can create the workspace that will own this dataset." />
-      ) : null}
       {message ? <p role="status" className="mb-4 rounded-md border border-border bg-card px-3 py-2 text-sm">{message}</p> : null}
+      {queuedId && <Link className="underline" href={`/app/runs/${queuedId}`}>View reconciliation →</Link>}
       {step === 1 ? (
         <Card>
           <CardHeader><CardTitle>Dataset</CardTitle></CardHeader>
@@ -141,10 +149,10 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
             <input id="dataset-name" className="h-10 w-full max-w-md rounded-md border border-input bg-background px-3" value={name} onChange={(event) => setName(event.target.value)} />
             <div className="flex flex-wrap gap-2">
               <Button type="button" disabled={busy} onClick={() => void saveDataset(false)}>Continue to upload</Button>
-              <Button type="button" variant="outline" disabled={busy} onClick={() => void saveDataset(true)}>Use the demonstration dataset</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => void saveDataset(true)}>Use sample data</Button>
             </div>
             <p className="text-sm leading-6 text-muted-foreground">
-              The demonstration is six synthetic rows: one exact trio and one shortfall. It does not include evaluation labels.
+              Six sample rows, one match and one shortfall.
               Sample files: <a className="underline" href={`${resolveApiBaseUrl()}/samples/bank_statement.csv`}>bank</a>,{" "}
               <a className="underline" href={`${resolveApiBaseUrl()}/samples/ledger.csv`}>ledger</a>,{" "}
               <a className="underline" href={`${resolveApiBaseUrl()}/samples/invoice.csv`}>invoices</a>.
@@ -185,11 +193,11 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
           </CardContent>
         </Card>
       ) : null}
-      {step >= 3 && step < 5 ? (
+      {step === 3 ? (
         <Card className="mb-4">
           <CardHeader><CardTitle>Record preview</CardTitle></CardHeader>
           <CardContent className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-left text-sm">
+            <table className="ledger-table w-full min-w-[40rem] text-left text-sm">
               <caption className="sr-only">Validated source records</caption>
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
@@ -199,12 +207,12 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
               <tbody>
                 {records.map((row) => (
                   <tr key={row.record_id} className="border-b border-border">
-                    <td className="py-2 pr-3">{sourceLabel(row.source_type)}</td>
-                    <td className="py-2 pr-3">{row.booked_on}</td>
-                    <td className="max-w-40 truncate py-2 pr-3">{row.counterparty}</td>
-                    <td className="py-2 pr-3">{row.reference}</td>
-                    <td className="num py-2 pr-3">{formatCents(row.amount_cents, row.currency)}</td>
-                    <td className="py-2 pr-3">{row.direction}</td>
+                    <td data-label="Source" className="py-2 pr-3">{sourceLabel(row.source_type)}</td>
+                    <td data-label="Date" className="py-2 pr-3">{row.booked_on}</td>
+                    <td data-label="Counterparty" className="max-w-40 truncate py-2 pr-3">{row.counterparty}</td>
+                    <td data-label="Reference" className="py-2 pr-3">{row.reference}</td>
+                    <td data-label="Amount" className="num py-2 pr-3">{formatCents(row.amount_cents, row.currency)}</td>
+                    <td data-label="Direction" className="py-2 pr-3">{row.direction}</td>
                   </tr>
                 ))}
               </tbody>
@@ -212,13 +220,13 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
           </CardContent>
         </Card>
       ) : null}
-      {step === 3 || step === 4 ? (
+      {step === 3 ? (
         <Card>
           <CardHeader><CardTitle>Run configuration</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <label className="block text-sm font-medium" htmlFor="model-limit">Model call limit</label>
-            <input id="model-limit" className="h-10 w-28 rounded-md border border-input px-3" type="number" min={0} max={40} value={limit} onChange={(event) => setLimit(Number(event.target.value))} />
-            <p className="text-sm leading-6 text-muted-foreground">Zero skips the model and uses deterministic matching only. The worker still applies the integrity gate.</p>
+            <input id="model-limit" className="h-10 w-28 rounded-md border border-input px-3" type="number" min={0} max={8} value={limit} onChange={(event) => setLimit(Math.min(8, Math.max(0, Math.floor(Number(event.target.value)))))} />
+            <p className="text-sm leading-6 text-muted-foreground">Set 0 for rules only. Integrity checks always run.</p>
             <Button type="button" disabled={busy} onClick={() => void startRun()}>Queue reconciliation</Button>
           </CardContent>
         </Card>

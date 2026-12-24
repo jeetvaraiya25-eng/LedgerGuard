@@ -20,9 +20,11 @@ export async function GET(request: NextRequest) {
   if (!supabase) {
     return NextResponse.redirect(new URL("/login?error=configuration", url.origin))
   }
-  const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
-  if (exchangeError) {
-    return NextResponse.redirect(new URL("/login?error=expired", url.origin))
+  try {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+    if (!error && data.session) return response
+  } catch {
+    // Do not expose the exchange payload.
   }
-  return response
+  return NextResponse.redirect(new URL("/login?error=provider", url.origin))
 }

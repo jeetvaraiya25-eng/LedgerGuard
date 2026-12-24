@@ -1,8 +1,11 @@
 "use client"
 
+import { DashboardSkeleton } from "@/components/layout/dashboard-skeleton"
+
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
+import { Layers, Fingerprint, UserRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/lib/api/client"
 import { accountRequestError, showEmptyWorkspaces } from "@/lib/auth/account-load"
@@ -33,7 +36,7 @@ async function accountRequest(path: string, accessToken: string, method: "GET" |
   return response
 }
 
-export function AccountPanel() {
+export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWorkspaceCreated?: () => void; onboarding?: boolean }) {
   const router = useRouter()
   const [email, setEmail] = useState<string | null>(null)
   const [confirmed, setConfirmed] = useState(true)
@@ -47,12 +50,16 @@ export function AccountPanel() {
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [accountLoaded, setAccountLoaded] = useState(false)
+  const [created, setCreated] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    let active = true
     const supabase = createBrowserSupabase()
     void (async () => {
       await Promise.resolve()
+      if (!active) return
       if (!supabase) {
         setError("Supabase is not configured for this frontend.")
         setLoading(false)
@@ -75,7 +82,11 @@ export function AccountPanel() {
       setConfirmed(Boolean(user.email_confirmed_at))
       setHasEmailIdentity((user.identities ?? []).some((identity) => identity.provider === "email"))
       try {
-        const profileResponse = await accountRequest("/me", accessToken)
+        const [profileResponse, workspaceResponse] = await Promise.all([
+          accountRequest("/me", accessToken),
+          accountRequest("/workspaces", accessToken),
+        ])
+        if (!active) return
         const profileBody = profileResponse.status === 404
           ? await (await accountRequest("/me", accessToken, "PUT", {})).json()
           : await profileResponse.json()
@@ -85,12 +96,12 @@ export function AccountPanel() {
           return
         }
         setProfileName(profile.display_name ?? "")
-        const workspaceResponse = await accountRequest("/workspaces", accessToken)
         const workspaceBody = (await workspaceResponse.json()) as Workspace[]
         if (workspaceBody.some((workspace) => workspace.owner_id !== user.id)) {
           setError("A workspace does not belong to the signed-in account.")
           return
         }
+        if (onboarding && workspaceBody.length) { window.location.reload(); return }
         setWorkspaces(workspaceBody)
         setAccountLoaded(true)
       } catch (caught) {
@@ -98,8 +109,23 @@ export function AccountPanel() {
       } finally {
         setLoading(false)
       }
-    })()
-  }, [router])
+    })().catch(() => { setLoading(false); setError("Could not load your account. Refresh and try again.") })
+    return () => { active = false }
+  }, [router, onboarding])
+
+  async function perform(action: () => Promise<void>) {
+    if (busy) return
+    setBusy(true)
+    setMessage(null)
+    setError(null)
+    try {
+      await action()
+    } catch {
+      setError("The request failed. Check your connection and try again.")
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function accessToken() {
     const supabase = createBrowserSupabase()
@@ -119,8 +145,7 @@ export function AccountPanel() {
     return data.session.access_token
   }
 
-  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function saveProfile() {
     setError(null)
     const token = await accessToken()
     if (!token) {
@@ -134,8 +159,7 @@ export function AccountPanel() {
     setMessage("Profile saved.")
   }
 
-  async function addWorkspace(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function addWorkspace() {
     setError(null)
     const name = workspaceName.trim()
     if (!name) {
@@ -157,11 +181,12 @@ export function AccountPanel() {
     }
     const created = (await response.json()) as Workspace
     setWorkspaces((current) => [...current, created])
+    if (onboarding) setCreated(true)
     setWorkspaceName("")
+    onWorkspaceCreated?.()
   }
 
-  async function changePassword(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function changePassword() {
     const validation = passwordError(currentPassword) ?? passwordError(password) ?? passwordConfirmationError(password, confirmation)
     setError(validation)
     setMessage(null)
@@ -208,27 +233,57 @@ export function AccountPanel() {
 
   async function logout() {
     const supabase = createBrowserSupabase()
-    await supabase?.auth.signOut()
+    if (!supabase || (await supabase.auth.signOut()).error) {
+      setError("Sign out failed. Check your connection and retry.")
+      return
+    }
     router.replace("/login")
     router.refresh()
   }
 
   if (loading) {
-    return <p className="text-base text-muted-foreground">Loading account…</p>
+    return <DashboardSkeleton compact={onboarding} />
   }
+
+  const workspaceForm = (
+        <form onSubmit={event => { event.preventDefault(); void perform(addWorkspace) }} className="flex flex-col gap-3 sm:flex-row">
+          <label className={onboarding ? "text-sm font-medium" : "sr-only"} htmlFor="workspace-name">
+            Workspace name
+          </label>
+          <input
+            id="workspace-name"
+            value={workspaceName}
+            onChange={(event) => setWorkspaceName(event.target.value)}
+            maxLength={120}
+            placeholder={onboarding ? "Company or team name" : "Workspace name"}
+            className="h-11 flex-none sm:flex-1 rounded-md border border-input bg-background px-3 text-base"
+          />
+          <Button type="submit" disabled={busy || created}>{created ? "Workspace created" : busy ? "Working…" : "Create workspace"}</Button>
+        </form>
+  )
+
+  if (onboarding) return (
+    <section className="workspace-setup">
+      <Layers aria-hidden="true" className="setup-mark" />
+      <h1>Create your workspace</h1>
+      <p className="text-sm text-muted-foreground">Use your company or team name.</p>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {accountLoaded ? workspaceForm : <Button onClick={() => window.location.reload()}>Try again</Button>}
+    </section>
+  )
 
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-base">{email}</p>
-        <Button type="button" variant="outline" onClick={logout}>
+        <Button type="button" variant="outline" disabled={busy} onClick={() => void perform(logout)}>
           Log out
         </Button>
       </div>
       {!confirmed ? (
         <div className="rounded-md border border-border p-4">
           <p className="text-sm leading-6">Email confirmation is still pending.</p>
-          <Button type="button" className="mt-3" variant="outline" onClick={resend}>
+          <Button type="button" className="mt-3" variant="outline" disabled={busy} onClick={() => void perform(resend)}>
             Resend confirmation email
           </Button>
         </div>
@@ -239,7 +294,8 @@ export function AccountPanel() {
         </p>
       ) : null}
       {message ? <p className="text-sm leading-6 text-muted-foreground">{message}</p> : null}
-      <form onSubmit={saveProfile} className="space-y-3">
+      <form onSubmit={event => { event.preventDefault(); void perform(saveProfile) }} className="space-y-3">
+        <h2><UserRound aria-hidden="true" />Profile</h2>
         <label className="block text-sm font-medium" htmlFor="display-name">
           Display name
           <input
@@ -250,10 +306,10 @@ export function AccountPanel() {
             className="mt-1 h-11 w-full rounded-md border border-input bg-background px-3 text-base"
           />
         </label>
-        <Button type="submit">Save profile</Button>
+        <Button type="submit" disabled={busy}>Save profile</Button>
       </form>
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Workspaces</h2>
+        <h2 className="text-lg font-semibold"><Layers aria-hidden="true" />Workspaces</h2>
         {showEmptyWorkspaces(accountLoaded, workspaces.length) ? (
           <p className="text-sm text-muted-foreground">No workspaces yet.</p>
         ) : null}
@@ -264,24 +320,11 @@ export function AccountPanel() {
             </li>
           ))}
         </ul>
-        <form onSubmit={addWorkspace} className="flex flex-col gap-3 sm:flex-row">
-          <label className="sr-only" htmlFor="workspace-name">
-            Workspace name
-          </label>
-          <input
-            id="workspace-name"
-            value={workspaceName}
-            onChange={(event) => setWorkspaceName(event.target.value)}
-            maxLength={120}
-            placeholder="Workspace name"
-            className="h-11 flex-1 rounded-md border border-input bg-background px-3 text-base"
-          />
-          <Button type="submit">Create workspace</Button>
-        </form>
+        {workspaceForm}
       </section>
       {hasEmailIdentity ? (
-        <form onSubmit={changePassword} className="space-y-3">
-          <h2 className="text-lg font-semibold">Change password</h2>
+        <form onSubmit={event => { event.preventDefault(); void perform(changePassword) }} className="space-y-3">
+          <h2 className="text-lg font-semibold"><Fingerprint aria-hidden="true" />Change password</h2>
           <PasswordField
             id="current-password"
             label="Current password"
@@ -297,7 +340,7 @@ export function AccountPanel() {
             onChange={setConfirmation}
             autoComplete="new-password"
           />
-          <Button type="submit">Change password</Button>
+          <Button type="submit" disabled={busy}>Change password</Button>
         </form>
       ) : (
         <p className="text-sm leading-6 text-muted-foreground">

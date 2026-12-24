@@ -2,7 +2,9 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* The public landing page (.lg-light) has one fixed light appearance, even when the
+   app theme is dark. */
+@custom-variant dark (&:is(.dark *):not(:is(.lg-light, .lg-light *)));
 
 @theme inline {
   --color-background: var(--background);
@@ -135,6 +137,74 @@
   --info-foreground: #172554;
 }
 
+/* Match the browser canvas during elastic scrolling and under translucent chrome. */
+html:has(.lg-light), body:has(.lg-light) {
+  background-color:#f6f7f7;
+  color-scheme:light;
+}
+html:has(.workspace:not(.lg-light)),body:has(.workspace:not(.lg-light)) { background-color:#f6f7f7 }
+html.dark:has(.workspace:not(.lg-light)),html.dark body:has(.workspace:not(.lg-light)) { background-color:#101112 }
+
+/* The public header is 4rem tall. Keep one offset for hash links and focus. */
+html:has(#top.lg-light) {
+  scroll-padding-top: 4.5rem;
+}
+
+/* Long animated fragment jumps can stop short in WebKit while the phone
+   diagrams change state. Jump directly and let the target reveal in place. */
+@media (max-width: 1279px) {
+  html:has(#top.lg-light) {
+    scroll-behavior: auto;
+  }
+}
+
+/* Fixed light tokens for the public landing page: the :root values, re-declared so a
+   stored dark preference from the app does not reach this subtree. */
+.lg-light {
+  --landing-muted: #626667;
+  --landing-heading: #797e7e;
+  color-scheme: light;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #334155;
+  --accent: #eff6ff;
+  --accent-foreground: #1e3a8a;
+  --destructive: #dc2626;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #2563eb;
+  --chart-1: #2563eb;
+  --chart-2: #059669;
+  --chart-3: #d97706;
+  --chart-4: #dc2626;
+  --chart-5: #475569;
+  --radius: 0.375rem;
+  --sidebar: #0f172a;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1e293b;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: #334155;
+  --sidebar-ring: #60a5fa;
+  --success: #047857;
+  --success-foreground: #ffffff;
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --info: #1d4ed8;
+  --info-foreground: #ffffff;
+  --font-landing: var(--font-inter-tight), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -165,21 +235,6 @@
 
 .lg-step {
   animation: lg-step 0.35s ease both;
-}
-
-.lg-hero-wash {
-  background-image:
-    radial-gradient(ellipse 70% 50% at 10% -10%, rgba(37, 99, 235, 0.16), transparent 60%),
-    linear-gradient(to right, rgba(15, 23, 42, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(15, 23, 42, 0.05) 1px, transparent 1px);
-  background-size: auto, 56px 56px, 56px 56px;
-}
-
-.dark .lg-hero-wash {
-  background-image:
-    radial-gradient(ellipse 70% 50% at 10% -10%, rgba(37, 99, 235, 0.3), transparent 62%),
-    linear-gradient(to right, rgba(248, 250, 252, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(248, 250, 252, 0.06) 1px, transparent 1px);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useState } from "react"
 
+import { DashboardSelect } from "@/components/shared/dashboard-select"
 import { PageHeading } from "@/components/layout/product-shell"
 import { useWorkspace } from "@/components/layout/workspace-context"
 import { DataState } from "@/components/shared/data-state"
@@ -35,41 +36,42 @@ export function RunsView({ previewRuns }: { previewRuns?: ReconciliationRun[] })
 
   const body = (
     <div>
-      <PageHeading title="Reconciliations" description="A completed run with open reviews is not fully reconciled. Lifecycle, processing mode, and financial disposition stay separate." />
+      <PageHeading title="Reconciliations" />
       <div className="mb-4 flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="run-search">Search datasets</label>
         <input id="run-search" className="h-10 rounded-md border border-input px-3 text-sm" placeholder="Search dataset name" value={query} onChange={(event) => setQuery(event.target.value)} />
         <label className="sr-only" htmlFor="run-status">Status</label>
-        <select id="run-status" className="h-10 rounded-md border border-input px-2 text-sm" value={status} onChange={(event) => setStatus(event.target.value)}>
-          {["ALL", "QUEUED", "PROCESSING", "COMPLETED", "COMPLETED_WITH_REVIEW", "FAILED", "CANCELLED"].map((item) => (
-            <option key={item} value={item}>{item === "ALL" ? "All states" : lifecycleLabel(item)}</option>
-          ))}
-        </select>
+        <DashboardSelect
+          id="run-status"
+          value={status}
+          onChange={setStatus}
+          options={["ALL", "QUEUED", "PROCESSING", "COMPLETED", "COMPLETED_WITH_REVIEW", "FAILED", "CANCELLED"].map(item => [item, item === "ALL" ? "All states" : lifecycleLabel(item)] as const)}
+        />
       </div>
       {items.length === 0 ? (
-        <EmptyState title="No matching runs" description="Queue a reconciliation or clear the filters. An empty list after a successful request is not an error." />
+        <EmptyState title="No matching runs" description="Start a run or clear the filters." />
       ) : (
         <div className="overflow-x-auto rounded-md border border-border bg-card">
-          <table className="w-full min-w-[46rem] text-left text-sm">
+          <table className="ledger-table w-full min-w-[46rem] text-left text-sm">
             <caption className="sr-only">Reconciliation runs</caption>
             <thead>
               <tr className="border-b border-border text-muted-foreground">
-                {["Dataset", "Created", "Lifecycle", "Mode", "Progress"].map((heading) => <th key={heading} className="px-3 py-2 font-medium">{heading}</th>)}
+                {["Dataset", "Created", "Status", "Mode", "Progress"].map((heading) => <th key={heading} className="px-3 py-2 font-medium">{heading}</th>)}
               </tr>
             </thead>
             <tbody>
               {items.map((run) => (
                 <tr key={run.id} className="border-b border-border">
-                  <td className="px-3 py-3">
+                  <td data-label="Dataset" className="px-3 py-3">
                     <Link className="font-medium text-primary underline-offset-2 hover:underline" href={`${hrefBase}/runs/${run.id}`}>
                       {names.get(run.dataset_id) ?? "Dataset"}
                     </Link>
                     {run.status === "COMPLETED_WITH_REVIEW" ? <p className="text-xs text-muted-foreground">Unresolved cases remain</p> : null}
                   </td>
-                  <td className="px-3 py-3">{formatTimestamp(run.created_at)}</td>
-                  <td className="px-3 py-3"><StatusBadge tone={lifecycleTone(run.status)}>{lifecycleLabel(run.status)}</StatusBadge></td>
-                  <td className="px-3 py-3">{modeLabel(run.processing_mode)}</td>
-                  <td className="num px-3 py-3">{run.progress_done}/{run.progress_total}</td>
+                  <td data-label="Created" className="px-3 py-3">{formatTimestamp(run.created_at)}</td>
+                  <td data-label="Status" className="px-3 py-3"><StatusBadge tone={lifecycleTone(run.status)}>{lifecycleLabel(run.status)}</StatusBadge></td>
+                  <td data-label="Mode" className="px-3 py-3">{modeLabel(run.processing_mode)}</td>
+                  <td data-label="Progress" className="num px-3 py-3">{run.progress_done}/{run.progress_total}{run.progress_total > 0 && <progress aria-label="Run progress" className="block mt-1 w-20" value={run.progress_done} max={run.progress_total} />}</td>
                 </tr>
               ))}
             </tbody>
@@ -81,7 +83,7 @@ export function RunsView({ previewRuns }: { previewRuns?: ReconciliationRun[] })
 
   if (previewRuns) return body
   return (
-    <DataState status={workspace.status === "loading" ? "loading" : runs.status} error={runs.error} onRetry={runs.reload}>
+    <DataState status={runs.status === "ready" ? datasets.status : runs.status} error={runs.error ?? datasets.error} onRetry={runs.error ? runs.reload : datasets.reload}>
       {body}
     </DataState>
   )

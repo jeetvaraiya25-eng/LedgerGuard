@@ -43,7 +43,7 @@ export const previewSummary: WorkspaceSummary = {
     },
   ],
   aggregate_notes: {
-    outstanding_cents: "Demonstration gap: the INV-200 invoice is 10000 cents and the cash rows are 4000 cents. Bank, ledger, and invoice amounts are not added together.",
+    outstanding_cents: "INV-200 · $100.00 invoiced − $40.00 received.",
   },
 }
 
@@ -84,7 +84,7 @@ export const previewReview: ReviewItem = {
   id: "preview-review",
   run_id: "preview-run",
   reason_code: "partial_or_amount_discrepancy",
-  explanation: "The cash rows are 4000 cents and the invoice is 10000 cents. The integrity gate did not authorize the shortfall.",
+  explanation: "The $40.00 payment leaves $60.00 unpaid on invoice INV-200. The integrity gate withheld approval.",
   status: "OPEN",
   record_ids: ["demo-bank-200", "demo-ledger-200", "demo-invoice-200"],
   candidate_record_ids: ["demo-invoice-200"],

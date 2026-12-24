@@ -17,6 +17,10 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "LedgerGuard",
+  icons: {
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    icon: [{ url: "/ledgerguard-mono-v2.png", type: "image/png", sizes: "32x32" }],
+  },
   description:
     "LedgerGuard reconciles bank statements, ledgers, and invoices with deterministic matching, a separate verifier, an integrity gate, and human review.",
 }

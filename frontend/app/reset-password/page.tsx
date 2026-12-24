@@ -1,7 +1,8 @@
 "use client"
 
+import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Suspense, useEffect, useState } from "react"
+import { Suspense, useEffect, useRef, useState } from "react"
 
 import { AuthShell } from "@/components/auth/auth-shell"
 import { Button } from "@/components/ui/button"
@@ -16,11 +17,15 @@ function ResetPasswordForm() {
   const params = useSearchParams()
   const [password, setPassword] = useState("")
   const [confirmation, setConfirmation] = useState("")
+  const [saved, setSaved] = useState(false)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
+  const started = useRef(false)
   useEffect(() => {
+    if (started.current) return
+    started.current = true
     const supabase = createBrowserSupabase()
     const code = params.get("code")
     const tokenHash = params.get("token_hash")
@@ -31,23 +36,34 @@ function ResetPasswordForm() {
         setError("Supabase is not configured for this frontend.")
         return
       }
-      if (code) {
-        const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
+      if (params.has("error") || params.has("error_code") || window.location.hash.includes("error=")) {
+        router.replace("/forgot-password?error=expired")
+        return
+      }
+      if (code && !tokenHash) {
+        const { data: exchange, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
         if (exchangeError) {
           router.replace(`/forgot-password?error=${confirmationRedirectCode(exchangeError.code, exchangeError.message)}`)
           return
         }
+        if (!("redirectType" in exchange) || exchange.redirectType !== "recovery" || !exchange.session) {
+          setError("This is not a password recovery link. Request a new one.")
+          return
+        }
         window.history.replaceState({}, "", "/reset-password")
-      } else if (tokenHash && type) {
+      } else if (!code && tokenHash && type === "recovery") {
         const { error: verifyError } = await supabase.auth.verifyOtp({
           token_hash: tokenHash,
-          type: type === "recovery" ? "recovery" : "email",
+          type: "recovery",
         })
         if (verifyError) {
           router.replace(`/forgot-password?error=${confirmationRedirectCode(verifyError.code, verifyError.message)}`)
           return
         }
         window.history.replaceState({}, "", "/reset-password")
+      } else {
+        router.replace("/forgot-password?error=missing")
+        return
       }
       const { data } = await supabase.auth.getUser()
       if (!data.user) {
@@ -56,11 +72,12 @@ function ResetPasswordForm() {
       }
       setReady(true)
     }
-    void establish()
+    void establish().catch(() => setError("Could not verify the reset link. Request another link."))
   }, [params, router])
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!ready || pending) return
     const validation = passwordError(password) ?? passwordConfirmationError(password, confirmation)
     setError(validation)
     if (validation) {
@@ -71,23 +88,35 @@ function ResetPasswordForm() {
       return
     }
     setPending(true)
-    const { error: updateError } = await supabase.auth.updateUser({ password })
-    setPending(false)
-    if (updateError) {
-      setError("The password could not be changed. Request a new recovery email.")
-      return
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({ password })
+      if (updateError) {
+        setError(updateError.code === "same_password" ? "Choose a different password." : "Could not save your password. Try again or request a new link.")
+        return
+      }
+      setPassword("")
+      setConfirmation("")
+      setSaved(true)
+    } catch {
+      setError("Could not save your password. Check your connection and try again.")
+    } finally {
+      setPending(false)
     }
-    router.replace("/account")
-    router.refresh()
   }
+
+  if (saved) return (
+    <AuthShell title="Password updated" description="Use your new password next time you sign in.">
+      <Link className="underline" href="/app">Continue to workspace</Link>
+    </AuthShell>
+  )
 
   return (
     <AuthShell
       title="Choose a new password"
-      description="Use at least 12 characters. This replaces the password for the account that opened the recovery link."
+      description="Use at least 12 characters for your new password."
     >
       {ready ? (
-        <form onSubmit={onSubmit} className="space-y-4">
+        <form method="post" noValidate onSubmit={onSubmit} className="space-y-4">
           <PasswordField id="new-password" label="New password" value={password} onChange={setPassword} autoComplete="new-password" />
           <PasswordField
             id="confirm-password"
@@ -105,14 +134,16 @@ function ResetPasswordForm() {
             {pending ? "Saving…" : "Save password"}
           </Button>
         </form>
-      ) : (
-        <LoadingState label={error ? "Recovery link" : "Checking the recovery link"} />
-      )}
+      ) : !error ? <LoadingState label="Checking the recovery link" /> : null}
       {error && !ready ? (
         <p role="alert" className="mt-4 text-sm leading-6 text-destructive">
           {error}
         </p>
       ) : null}
+      <p className="mt-6 text-sm">
+        {error && !ready && <><Link href="/forgot-password">Request another link</Link>{" · "}</>}
+        <Link href="/login">Back to sign in</Link>
+      </p>
     </AuthShell>
   )
 }

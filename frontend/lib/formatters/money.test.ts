@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { reviewCommentError } from "./labels.ts"
-import { formatCents, formatCount, formatPercentRatio } from "./money.ts"
+import { formatTimestamp, formatCents, formatCount, formatPercentRatio } from "./money.ts"
 
 test("formatCents keeps exact cents without floating division", () => {
   assert.equal(formatCents(0), "$0.00")
@@ -29,4 +29,9 @@ test("ratios and counts stay honest when the denominator is zero", () => {
   assert.equal(formatPercentRatio(22, 25), "88.0%")
   assert.equal(formatPercentRatio(0, 0), "Unavailable")
   assert.equal(formatCount(null), "Unavailable")
+})
+
+test("timestamps use consistent UTC text across midnight", () => {
+  assert.equal(formatTimestamp("2026-03-01T00:03:00+05:30"), "28 Feb 2026, 18:33 UTC")
+  assert.equal(formatTimestamp("invalid"), "Not recorded")
 })

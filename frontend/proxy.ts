@@ -20,6 +20,8 @@ function clearAttemptCookie(response: NextResponse) {
 }
 
 export async function proxy(request: NextRequest) {
+  // The public landing page has no session-dependent content.
+  if (request.nextUrl.pathname === "/") return NextResponse.next()
   const env = supabaseEnv()
   if (!env) {
     if (protectedPrefixes.some((prefix) => request.nextUrl.pathname.startsWith(prefix))) {
@@ -30,6 +32,7 @@ export async function proxy(request: NextRequest) {
 
   let response = NextResponse.next({ request })
   const supabase = createServerClient(env.url, env.key, {
+    cookieOptions: { secure: request.nextUrl.protocol === "https:", sameSite: "lax" },
     cookies: {
       getAll() {
         return request.cookies.getAll()
@@ -54,7 +57,7 @@ export async function proxy(request: NextRequest) {
   }
   if (protectedPrefixes.some((prefix) => path.startsWith(prefix)) && !signedIn) {
     const login = new URL("/login", request.url)
-    login.searchParams.set("next", safeNextPath(path))
+    login.searchParams.set("next", path === "/account" ? path : safeNextPath(path))
     const hasAuthCookie = request.cookies.getAll().some((cookie) => cookie.name.includes("auth-token"))
     const sawAttempt = request.cookies.get(attemptCookie)?.value === "1"
     if (hasAuthCookie) {
@@ -66,7 +69,7 @@ export async function proxy(request: NextRequest) {
     clearAttemptCookie(redirect)
     return redirect
   }
-  if (signedIn && (path === "/login" || path === "/signup")) {
+  if (signedIn && path === "/login") {
     const redirect = redirectKeepingCookies(
       new URL(safeNextPath(request.nextUrl.searchParams.get("next")), request.url),
       response,

@@ -1,5 +1,15 @@
 # Testing status
 
+## Safari session and routing follow-up
+
+This update supersedes earlier local account and consent notes. The owner completed Google consent in Safari. A temporary local diagnostic, since removed, checked two loads. Supabase verified the user and OAuth method, Google was linked, and the backend accepted the JWT for both /me and /workspaces (200). The profile ID matched the verified subject. The workspace list was empty. The OAuth method alone does not identify the last provider. Safari later stayed on /app and followed /account to /app/settings. No live workspace was created.
+
+The production build passed. 65 frontend unit tests, 98 Chromium/WebKit browser tests, 14 dashboard preview tests and 52 selected local backend tests passed. A separate disposable loopback fixture passed in both browsers for first workspace creation, profile save, second workspace selection and reload, password change, logout, protected-route denial and re-login. Simulated PKCE callbacks preserved Reviews for GitHub and fell back to /app for an external Google return target. The mock does not establish financial API connectivity. Recovery request and reset tests used simulated responses.
+
+Live Safari logout and subsequent denial, long-lived token refresh, two-account isolation, GitHub consent, inbox delivery, live password reset and production redirects remain open. No production changes. See the [page audit and design proposal](frontend-design-proposal.md).
+
+## Earlier audit record
+
 This is the tracker for LedgerGuard. Update it in the same change as the feature it describes.
 
 Statuses:
@@ -37,8 +47,16 @@ A mocked test is not real end-to-end verification. Unit tests, integration tests
 | Resilience and chaos lab | Implemented in process | Fake-provider tests passed for retry, circuit, failover, checkpoints, and the chaos suite | v1 stayed 22/25 with wrongful 0 under the fault scenarios. The 13-record suite stayed 2/4 | Not a browser feature | One live Gemini ping through the wrapper returned INSUFFICIENT_EVIDENCE after a local timeout. 40 input tokens, 13 output tokens, 5634.2 ms | The secondary provider key is unset, so live independent failover was not run. The circuit breaker is process-local | Fake failover is not live failover. The ping is not an accuracy benchmark. Cost is unavailable | High | No distributed worker or frontend Chaos Lab |
 | Synthetic dataset generator | Implemented | Automated tests passed for every scenario, determinism, difficulty, integrity, and the CLI | Generation and validation run on local files only | Not a browser feature | Not a reconciliation result | None | Do not treat the sample as a bank format or as accuracy | Medium | Generator stays independent of the API |
 | Persistent financial workflow | Implemented | Automated tests passed for ingestion, cents, and the Gemini 404 classification | Local PostgreSQL 16 tests passed for migrations, two-user isolation, job claims, stale workers, budget reservation, process kill, checkpoint resume, review races, RLS, and append-only audit | The workspace screens call these routes. Playwright did not submit a financial action | Not a live Supabase Auth workflow. The hosted schema was upgraded to `0002_financial_workflow` and the 15 tables were present | None found in the local suite | Do not treat the mocked token as production authentication. Do not treat the local timings as hosted performance | High | Signed-in browser verification is Phase 14 |
-| Workspace website | Implemented | Frontend unit tests cover cent formatting and the review comment length | Not a database test | Playwright on Chromium and WebKit covers the landing page, theme switching, the resilience scenario control, viewport overflow, the unsigned `/app` redirect, and a production 404 for `/dev/preview` | The redesigned landing page was inspected in the browser at 1440, 1024, 768, and 390 pixels, in light and dark. That inspection did not sign in | Reference images were not attached. The landing page follows the written Phase 13A brief. The dashboard was not part of this pass | Do not treat the landing simulation or `/dev/preview` as a completed reconciliation | High | Attach the execution stream and verify upload, review, and chaos while signed in |
+| Workspace website | Implemented. Landing hero, reconciliation engine, workflow, financial integrity, resilience, benchmark, and closing sections and the footer redesigned | Frontend unit tests cover cent formatting, the review comment length, every hero dashboard figure, and the three reconciliation engine cases (records, scenario labels, rules, outcomes) against `eval/datasets/v1/inputs`, `labels.json`, and `docs/matching.md`, and the workflow stage claims (order, limits, row hash, no model client in the matcher or the gate, the verifier rule) against the backend source, and the integrity cases (reason codes in `policy.py`, check order, rows against `eval/datasets/v1/inputs`, the record shown on each case, and the column render anchors), and the resilience scenarios (event names, router order and limits, chaos runner configuration and recorded mode, recorded figures against `docs/chaos-lab.md`, and the terraces render anchors), and the benchmark cases (order and exact-match scores against `eval/baselines/v1-exact`, the deterministic result and its three misses against `docs/matching.md`, figures against the recorded run, and the blade anchors), and the closing row against `docs/integrity.md` and the recorded run. `frontend/scripts/integrity/check_landing_cases.py` ran the real matcher and integrity gate on the four integrity cases and matched every verdict and reason code | Not a database test | Playwright covers the landing heading, the fixed light appearance with a stored dark preference, the theme switcher on `/login`, the resilience scenario control, the resilience terraces heading, scenario group, recorded mode, illustrative label and replay controls, the benchmark scorer switch, captions and figures, the closing heading, recorded row, actions and footer links, the reconciliation engine heading, replay label, case controls, and screen-reader summaries, the workflow heading, stage list, illustrative-route label, and route controls, the integrity heading, check list, illustrative-case labels, case controls, closing statement, and the pause, resume, and replay controls, viewport overflow, the unsigned `/app` redirect, and a production 404 for `/dev/preview`. The landing tests passed on Chromium in the cloud workspace. WebKit was not installed there. The auth tests and the `/app` redirect failed there because no Supabase configuration was present; they failed the same way on the unchanged previous commit | The new hero and the reconciliation engine section were inspected in the browser at 1440, 1280, 1024, 768, and 390 pixels, including the load sequence, the sticky scroll transition, the pointer light reveal, the scroll-driven engine replay and its scroll-linked entrance and exit in both scroll directions, the timed replay on narrow screens, the workflow routes on a timer (wide) and following the scroll (narrow) with their entrance and exit, and reduced motion. The integrity verification column was inspected at the same widths and at 320, 375 and 430 pixels with all four cases, including pause, replay, reduced motion, and a check that no block moves while the cases play. The hero-to-engine, engine-to-workflow, and workflow-to-integrity transitions were sampled every eighth of a screen in both scroll directions at 1440, 1280, 1024, 768, and 390 pixels, and no sampled screen between the sections was empty. That inspection did not sign in | The hero follows a screen recording of a third-party design concept that the owner supplied; only the hero, navigation, reconciliation engine, workflow, financial integrity, resilience, benchmark, and closing sections and the footer were redesigned | Do not treat the landing simulation, the hero dashboard, or `/dev/preview` as a completed reconciliation | High | Local two-engine checks passed on 23 December 2026. Signed-in execution streaming, upload, review and chaos remain open |
 | Evaluation harness | Implemented | Automated tests passed, including hand-calculated metric fixtures, the committed v1 sample, the CLI, and the deterministic adapter | Grades local prediction files only | Not a browser feature | Reference adapters and the deterministic adapter were run on synthetic files. That is not a product accuracy result | None | Do not treat the exact-match baseline as the only matcher, and do not treat synthetic scores as real-world accuracy | Medium | Harness stays independent of the API and of model providers |
+
+## Public landing audit · 23 December 2026
+
+The [audit report](landing-audit.md) covers the exported redesign and local revisions on 921af62. With Node 24, the production build, ESLint, TypeScript and all 63 frontend unit tests passed. Playwright passed 66/66 tests across Chromium and WebKit. Both engines exercised widths of 320, 375, 390, 430, 768, 1024, 1280 and 1440 px. The new checks cover the menu bounds, Escape and anchor position, radio keyboard controls, reduced motion and phone replay selection. The small-phone test passed five more times on WebKit after switching to direct fragment navigation.
+
+The local frontend configuration was present. The earlier cloud configuration failures did not recur. The first local run failed the recovery and unsigned profile test once per browser because the API was absent on 127.0.0.1 port 8000. Starting the existing FastAPI server restored the expected 401 without changing the test. Provider responses in the browser suite are mocked. Live inbox, OAuth consent, hosted user isolation, signed-in financial actions and production redirects remain open.
+
+The synthetic v1 deterministic rerun returned 22/25 scenarios correct and 0/25 wrongful automatic resolutions. The integrity reproduction script matched four expected verdicts and reasons. No live model benchmark was run.
 
 ## Foundational session check
 
@@ -76,8 +94,124 @@ The worker is `cd backend && .venv/bin/python -m app.workers --once`. Leave `LED
 
 From `frontend/`, with Node.js 24: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`, and `npm run test:e2e`. Install the browsers once with `npx playwright install chromium webkit`.
 
-Playwright reuses `http://localhost:3000` when that server is already running. Failure screenshots go to `frontend/test-results/`, which is gitignored. Traces and video are off so cookies and tokens are not written into a trace. The tests use the fake password `correct-horse-1` and never the real account password.
+Start FastAPI with `cd backend && .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000` for the unsigned profile test. Playwright reuses `http://localhost:3000` when that server is already running. Failure screenshots go to `frontend/test-results/`, which is gitignored. Traces and video are off so cookies and tokens are not written into a trace. The tests use the fake password `correct-horse-1` and never the real account password.
 
 ## What automation must not do
 
 Do not sign in as the existing test account, send it a reset, confirm it by hand, or delete it. Do not print passwords, access tokens, refresh tokens, verification links, or cookie values. A mocked Supabase response is not evidence that Brevo, Google, or GitHub worked.
+
+## Approved mobile preview and replay follow-up · 23 December 2026
+
+Production build, lint, typecheck and 63 unit tests passed. The updated Playwright suite passed 70/70 across Chromium and WebKit, including the two synthetic preview outcomes and replay pause, resume, result and restart. Three additional WebKit replay runs passed after correcting the visibility trigger for manual selections. The automatic case waits for the diagram. A chosen case runs while the section is visible. Existing reduced-motion and eight-width checks passed. No physical iPhone, live provider or production verification was added.
+
+## Interactive evidence workflow · 23 December 2026
+
+The production build, TypeScript, ESLint and all 63 unit tests passed. Chromium and WebKit passed 74/74 Playwright tests. New checks cover the fast route, the illustrative verifier agreement, the integrity rejection, keyboard step selection, reduced motion at 320 px, restart, pause and playback to the gate. Chrome screenshots covered 320, 390, 900 and 1440 px. The local integrity script reproduced all four verdicts, including unbalanced_sources for the proposed full settlement of INV-64208. No live AI or production authentication check was performed.
+
+## Decision panels, resilience and benchmark comparison · 23 December 2026
+
+Production build, lint, typecheck, 63 unit tests and 78 Chromium/WebKit tests passed. New regressions verify selecting a recovery event and resuming, all 25 case controls, the 22 and 4 correct cases, selection across scorers and access to an escalated miss at 320 px. The suite covers eight widths and reduced motion. Chrome snapshots covered 320, 390, 900 and 1440 px. The local integrity checker reproduced all four expected outcomes. The demonstrations use synthetic cases and recorded fake-provider results. Physical devices, production authentication and live model behavior remain outside these checks.
+
+## Public landing redesign, 23 December 2026
+
+Lint, TypeScript, 63 unit tests, the production build and 80 Playwright checks across Chromium and WebKit passed. The browser suite includes carrying the hero selection into the replay and returning from the footer. Layout checks at 320, 375, 390, 430, 768, 970, 1024, 1280 and 1440 CSS pixels found no horizontal overflow in either engine. These local checks did not verify live authentication, Gemini, signed-in financial actions or deployment.
+
+## Dashboard redesign, 23 December 2026
+
+Lint, TypeScript, the production build, 64 frontend unit tests and 80 production Playwright regression checks passed. The separate development dashboard suite passed all 12 Chromium and WebKit tests. It visited ten fixture routes at 320, 390, 768 and 1440 CSS pixels, checked for horizontal document overflow and browser errors, and exercised sidebar controls, mobile navigation, theme switching, run filtering, tabs, keyboard record selection, integrity details, review filters, allocation input, audit metadata, search, sample creation and experiment preview guards. Consistent UTC formatting resolved the WebKit hydration failures.
+
+The sample actions do not write data. Live account updates, workspace switching and isolation, file ingestion, queueing and cancellation, real review submissions, chaos runs, live providers and deployment remain unverified in this pass. Settings preview covers appearance only. Production access checks remain in place.
+
+## Interactive overview follow-up
+
+14 development Playwright tests passed across Chromium and WebKit including decision selection and compact title on scroll. 64 frontend unit tests and 46 backend ingestion, PostgreSQL workflow, integrity and matcher tests passed. The API preflight for localhost port 3088 initially failed and passed with a process-local CORS allowlist. This does not verify a signed-in session or a live financial action.
+
+## Landing motion follow-up
+
+Production build, lint, type checking, 64 unit tests and 82 Chromium and WebKit checks passed. The new checks cover light section text contrast direction and entrance animation triggers through the footer. Signed-in financial actions remain open.
+
+## Reversible landing motion and sign-in
+
+82 production Chromium and WebKit tests, 64 unit tests, lint, type checks and build passed. Browser checks cover scroll re-entry, reduced motion, light sign-in at phone width and provider mark visibility. Mobile WebKit headings settled at the viewport edge after separating the entrance and exit thresholds. Live provider consent and signed-in finance remain unverified.
+
+## Shared authentication layout
+
+The production build and 64 unit tests passed. 82 existing Playwright checks passed. Both new resize checks passed on rerun with mocked recovery in Chromium and WebKit, covering 320, 390, 900, 1280 and 1470 px, a stored dark preference and mismatched reset passwords. No live reset email or password update was tested.
+
+## Frosted authentication surfaces
+
+Production build and 30 Chromium and WebKit authentication tests passed. Desktop and phone previews used blank fields and simulated recovery. No live password change or OAuth consent was tested.
+
+## Closing replay link
+
+Eight focused Chromium and WebKit tests passed after adjusting the scroll target. Checked visible playback controls at 390, 1280 and 1470 px. The production build, lint, type checks and 64 unit tests passed.
+
+## Authentication audit after manual sign-in reports
+
+See [the feature matrix and external checklist](authentication-audit.md). The final production build, lint, typecheck, 65 frontend unit and SDK tests, 52 selected backend tests and 98 Chromium/WebKit tests passed. A stale production server initially served mismatched build assets. A fresh server running the current build passed the full suite.
+
+Separate temporary loopback tests used a copied frontend with only fixture settings, a simulated auth server and simulated API. Chromium and WebKit exercised login, profile initialization and save, workspace creation, reload, password change, logout, protected route denial, old-password rejection and subsequent login. The WebKit retry exposed duplicate development profile initialization. Both browsers passed without an artificial login delay after the fix. The standalone fixture is outside the repository. Backend JWT and PostgreSQL isolation tests used separate local fixtures.
+
+Live Supabase settings returned HTTP 200 with signup and confirmation enabled. Both hosted OAuth starts returned HTTP 302 to the expected provider with the expected hosted callback. Local unsigned GET /me and /workspaces returned HTTP 401. No real mailbox, provider consent, live password change or production redirect was verified. Standard Safari was opened at localhost:3000 for manual testing.
+
+### Post-login presentation follow-up
+
+65 frontend unit checks and 14 dashboard preview checks passed, including mobile navigation and compact Overview. The isolated browser fixture passed workspace creation, selection, reload and sign-out in Chromium and WebKit. Desktop and mobile setup screenshots were inspected. This pass did not use live OAuth or financial records and did not measure frame times.
+
+### Signup, Overview and guided demo
+
+65 unit and 14 dashboard preview tests passed. The production browser run passed 98 of 100, with two failures due to the stopped local backend. After starting it and rebuilding, all 44 auth cases passed, including both failed checks. All 56 product cases passed in the first run. Isolated Chromium and WebKit fixtures verified signup with an existing session, confirmation feedback, default and legacy Google redirects, GitHub return links and light setup with a saved dark preference. No live provider consent, real inbox, Safari browser chrome or hardware performance measurement in this pass.
+
+### Navigation and sample runs
+
+The production build, 65 unit checks and 14 dashboard preview tests passed. The signed-in local app used the authenticated sample endpoint and the local worker for two synthetic datasets. The workspace summary returned 105 records, 34 automatic authorizations and one pending review. No live model or human approval was used. This verifies sample creation and reconciliation independently of manual file upload.
+
+Dashboard layout follow-up — production build, type check and 16 Chromium/WebKit tests passed, including ring geometry and navigation background checks. The authenticated workspace API confirmed two new empty workspaces alongside the existing one.
+
+Gradient and decision chart revision — 16 dashboard checks passed in Chromium and WebKit. Inspected light and dark preview screenshots at 1220 px.
+
+Decision card update — 16 dashboard checks passed. Inspected the 34-to-1 sample in isolated WebKit at 1220 and 375 px after adjusting label wrapping and gradients.
+
+Rounded decision chart — four focused Chromium and WebKit tests passed. Checked 34 automatic and one pending using isolated preview data.
+
+Open decision arc and header cleanup — 65 unit tests and all 16 dashboard tests passed on the final run. An earlier WebKit mobile run reported a transient fetch error. Verified desktop and phone layouts with synthetic counts. Production build passed.
+
+Dashboard palette and heading spacing — type check, production build and 16 dashboard browser tests passed. Inspected the dark WebKit preview at 1218 px.
+
+Toolbar spacing — all 18 dashboard checks passed, including navigation from Agents to Overview and action clearance at 1218, 1024 and 390 px in Chromium and WebKit.
+
+Reload regression — isolated Chromium and WebKit sessions passed a 1.5-second delayed workspace lookup on reload without showing setup. First-workspace creation, the production build and 65 unit tests passed.
+
+### Dashboard loading and site regression pass
+
+65 frontend units, 100 production browser cases, 18 dashboard preview checks and 129 local backend tests passed. The backend suite excluded the live Gemini module. Lint, type checking and production build passed. The dashboard suite ran again after the scroll adjustment. Separate isolated Chromium and WebKit accounts exercised a delayed workspace reload and audit fetch, skeleton visibility, onboarding, switching, reload, logout and protected-route denial. Confirmation and OAuth callbacks were simulated. No real inbox delivery, provider consent, production deployment, live financial changes or measured speedup claimed.
+
+### Dashboard dropdown regression
+
+22 Playwright preview checks passed across Chromium and WebKit, including dropdown placement at 320 and 1280 pixels for run status, audit actor, fault scenario and the account menu on New reconciliation. The separate auth suite passed 44 cases with simulated provider responses. Live authorization redirects reached the expected Google and GitHub destinations. Fresh consent, email receipt, a live password reset and signed-in dashboard timings remain unverified.
+
+### Signed-in Safari dashboard timing
+
+On localhost, Safari remained on the initial fallback for over 20 seconds during one reload before the URL reader was isolated. After the change, the first observed sidebar on a cache-bypassing reload was at 0.93 s and balances at 3.61 s. Normal reloads showed balances at 3.05 s and 1.96 s. Audit search appeared in 1.67 s and returning to Overview showed balances in 0.79 s. These are approximate Safari UI observations including automation overhead, using the owner's existing session. Separate simulated Chromium and WebKit tests passed delayed workspace reload, navigation, switching and logout. No production performance claim.
+
+### Browser icon and final local checks
+
+The production build, lint, type checks, 65 frontend units, 102 Chromium/WebKit production-build browser cases, 22 dashboard preview cases and 129 backend tests passed. Both browser engines checked the icon links and image responses. Local health returned 200 and unsigned dashboard access redirected. This pass excludes live Gemini, provider consent, real inbox delivery, live password changes and deployed production.
+
+The landing and built Overview pages reference the same 32×32 PNG. Chromium and WebKit icon tests passed after the addition. Existing Safari tab cache refresh is unverified.
+
+Single-icon check passed on Chromium and WebKit for home, login and signup. Built Overview metadata matches. Native Safari tab appearance remains unconfirmed.
+
+Native Safari localhost check — reproduced stale blue icons on / and /app. Refreshed the page associations with a temporary local page, removed it, then verified both monochrome icons in a fresh Safari window using the original addresses. Browser restart and other Safari profiles were not tested.
+
+### Workspace tour and isolation checks
+
+129 backend tests passed excluding live Gemini. Local PostgreSQL with simulated identities denied a second user access to the owner’s summary and review decision endpoint. The owner could still approve the review. All 30 Chromium and WebKit dashboard checks passed including touch emulation and rotation. Separate mocked first-workspace checks opened and closed the tour in both engines. Two live accounts and physical phones remain unverified.
+
+## Production readiness audit
+
+The local backend suite passed 132 tests with the live Gemini test skipped. Another 44 generator, evaluation and chaos tests passed. The frontend passed 65 unit tests, TypeScript, ESLint, the production build, 102 Chromium and WebKit production browser checks and 30 dashboard preview checks. The backend database tests used temporary PostgreSQL and fixture identities. Browser auth fixtures do not provide live provider or inbox evidence. See the [production readiness audit](production-readiness.md) for configuration, release blockers and required live checks.
+
+## Resource protection phase
+
+148 backend checks passed, one live Gemini test skipped. Generator, evaluation and chaos passed 44 checks. The frontend passed 65 unit tests, lint, typechecking and production compilation. Chromium and WebKit passed 102 production browser tests on rerun and 30 dashboard preview tests. The first concurrent run showed an intermittent five-pixel WebKit anchor offset. The hosted provider checks remain open. See [staging instructions and full evidence](security-hardening.md).

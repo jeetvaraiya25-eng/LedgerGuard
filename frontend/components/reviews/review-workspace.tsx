@@ -36,6 +36,13 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
   const items = previewItems?.filter((item) => status === "ALL" || item.status === status) ?? resource.data?.items ?? []
   const selected = items.find((item) => item.id === selectedId) ?? items[0] ?? null
 
+  function resetDraft() {
+    setComment("")
+    setAmounts("")
+    setAction("reject")
+    setResult(null)
+  }
+
   async function submit() {
     if (!selected || previewItems || !workspace.token) {
       setResult(previewItems ? "The preview does not submit a review." : "A session is required.")
@@ -53,7 +60,7 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
       if (action === "approve") {
         const cents = amounts.split(",").map((part) => Number(part.trim()))
         if (cents.length !== selected.record_ids.length || cents.some((value) => !Number.isSafeInteger(value) || value <= 0)) {
-          setResult("Enter one positive integer-cent amount per record, separated by commas. The page will not invent them.")
+          setResult("Enter one positive integer-cent amount per record, separated by commas.")
           setSubmitting(false)
           return
         }
@@ -64,7 +71,8 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
         }
       }
       const saved = await decideReview(workspace.token, selected.id, { action, comment: comment.trim(), ...allocation })
-      setResult(`${reviewLabel(saved.status)} was recorded by the server.`)
+      resetDraft()
+      setResult(`Decision saved · ${reviewLabel(saved.status)}`)
       resource.reload()
     } catch (error) {
       if (error instanceof ApiError && error.code === "conflict") {
@@ -81,20 +89,21 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
 
   const body = (
     <div>
-      <PageHeading title="Review queue" description="Approval records an internal reconciliation decision. It does not send a payment. The server confirms the result before this page shows it as saved." />
+      <PageHeading title="Review queue" description="Approval does not send payment." />
       <div className="mb-4 flex flex-wrap gap-2">
         {["OPEN", "APPROVED", "REJECTED", "NEEDS_INVESTIGATION", "UNRESOLVED", "ALL"].map((item) => (
-          <button key={item} type="button" className={status === item ? "rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground" : "rounded-md border border-border px-3 py-1.5 text-sm"} onClick={() => setStatus(item)}>
+          <button key={item} type="button" className={status === item ? "rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground" : "rounded-md border border-border px-3 py-1.5 text-sm"} aria-pressed={status === item} disabled={submitting} onClick={() => { if (status !== item) resetDraft(); setStatus(item) }}>
             {item === "ALL" ? "All" : reviewLabel(item)}
           </button>
         ))}
       </div>
-      {items.length === 0 ? <EmptyState title="No reviews in this filter" description="A successful empty queue means nothing is waiting. It is not a failed request." /> : (
+      {result && <p role="status" className="bg-card border p-4 mb-4 text-sm">{result}</p>}
+      {items.length === 0 ? <EmptyState title="No reviews in this filter" description="Try another status." /> : (
         <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-          <ul className="divide-y divide-border rounded-md border border-border bg-card">
+          <ul className="self-start overflow-hidden divide-y divide-border rounded-md border border-border bg-card">
             {items.map((item) => (
               <li key={item.id}>
-                <button type="button" className="w-full px-3 py-3 text-left text-sm hover:bg-muted" onClick={() => setSelectedId(item.id)}>
+                <button type="button" className="w-full px-3 py-3 text-left text-sm hover:bg-muted" aria-pressed={selected?.id === item.id} disabled={submitting} onClick={() => { if (selected?.id !== item.id) resetDraft(); setSelectedId(item.id) }}>
                   <span className="font-medium">{item.reason_code.replaceAll("_", " ")}</span>
                   <span className="mt-1 block text-muted-foreground">{formatTimestamp(item.created_at)}</span>
                   <span className="num mt-1 block">{formatCents(item.discrepancy_cents)}</span>
@@ -139,7 +148,6 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
                 <textarea id="review-comment" className="min-h-24 w-full rounded-md border border-input p-3 text-sm" value={comment} onChange={(event) => setComment(event.target.value)} />
                 <p className="text-sm text-muted-foreground">Approval cannot bypass a hard integrity failure. Use at least 12 characters.</p>
                 <Button type="submit" disabled={submitting || selected.status !== "OPEN"}>Submit decision</Button>
-                {result ? <p role="status" className="text-sm">{result}</p> : null}
               </form>
             </section>
           ) : null}

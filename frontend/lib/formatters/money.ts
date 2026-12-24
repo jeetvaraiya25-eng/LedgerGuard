@@ -51,11 +51,10 @@ export function formatTimestamp(value: string | null | undefined): string {
   if (Number.isNaN(date.getTime())) {
     return "Not recorded"
   }
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
-  }).format(date) + " UTC"
+  // Browser ICU versions differ on separators. Keep server and client text identical.
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+  const time = date.toISOString().split("T")[1].slice(0, 5)
+  return `${date.getUTCDate()} ${months[date.getUTCMonth()]} ${date.getUTCFullYear()}, ${time} UTC`
 }
 
 export function formatDurationMs(value: number | null | undefined): string {

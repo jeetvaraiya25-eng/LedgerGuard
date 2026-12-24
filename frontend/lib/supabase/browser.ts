@@ -10,6 +10,7 @@ export function createBrowserSupabase() {
     return null
   }
   return createBrowserClient(env.url, env.key, {
+    cookieOptions: { secure: typeof window !== "undefined" && window.location.protocol === "https:", sameSite: "lax" },
     auth: {
       flowType: "pkce",
       detectSessionInUrl: false,

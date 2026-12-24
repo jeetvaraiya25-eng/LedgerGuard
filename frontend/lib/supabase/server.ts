@@ -10,6 +10,7 @@ export async function createServerSupabase() {
   }
   const cookieStore = await cookies()
   return createServerClient(env.url, env.key, {
+    cookieOptions: { secure: process.env.VERCEL_ENV === "production" || process.env.VERCEL_ENV === "preview", sameSite: "lax" },
     cookies: {
       getAll() {
         return cookieStore.getAll()

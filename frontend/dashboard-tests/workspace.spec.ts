@@ -1,0 +1,209 @@
+import { expect, test } from "@playwright/test"
+
+const base = "/dev/preview"
+const paths = ["", "/new", "/runs", "/runs/preview-run", "/reviews", "/agents", "/resilience", "/benchmarks", "/audit", "/settings"]
+
+for (const width of [1440, 768, 390, 320]) {
+  test(`dashboard routes at ${width}px`, async ({ page }) => {
+    const errors: string[] = []
+    page.on("pageerror", error => errors.push(error.name))
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ reducedMotion: width === 320 ? "reduce" : "no-preference" })
+    for (const path of paths) {
+      await page.goto(base + path, { waitUntil: "networkidle" })
+      await expect(page.locator("[aria-label=Breadcrumb]")).toHaveCount(0)
+      await expect(page.locator("html")).toHaveCSS("scroll-behavior", "auto")
+      await expect(page.locator("main h1")).toBeVisible()
+      await expect(page.getByLabel("Workspace", { exact: true })).toBeVisible()
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(width)
+    }
+    expect(errors).toEqual([])
+  })
+}
+
+test("inspect a run and review the exception", async ({ page }) => {
+  await page.goto(base)
+  await page.getByRole("button", { name: "Collapse" }).click()
+  await page.getByRole("button", { name: "Expand sidebar" }).click()
+  await page.getByRole("link", { name: "Reconciliations", exact: true }).click()
+  await page.getByLabel("Search datasets").fill("absent")
+  await expect(page.getByText("No matching runs")).toBeVisible()
+  await page.getByLabel("Search datasets").clear()
+  await page.getByText("March demonstration").click()
+  for (const name of ["Source records", "Decisions", "Investigations", "Integrity", "Timeline", "Reviews"]) {
+    const tab = page.getByRole("tab", { name })
+    await tab.click()
+    await expect(tab).toHaveAttribute("aria-selected", "true")
+    if (name === "Source records") {
+      const row = page.locator("tbody button").first()
+      await row.press("Enter")
+      await expect(row).toHaveAttribute("aria-pressed", "true")
+    }
+    if (name === "Integrity") {
+      await page.locator("main summary").first().click()
+      await expect(page.locator("main pre").first()).toBeVisible()
+    }
+  }
+  await page.getByText("Open review queue").click()
+  await page.getByRole("button", { name: "Approved", exact: true }).click()
+  await expect(page.getByText("No reviews in this filter")).toBeVisible()
+  await page.getByRole("button", { name: "Open", exact: true }).click()
+  await page.getByRole("radio", { name: "Approve" }).check()
+  await expect(page.getByLabel(/Allocation cents/)).toBeVisible()
+  await page.getByLabel("Comment").fill("Review evidence first")
+  await page.getByText("Submit decision").click()
+  await expect(page.getByText("The preview does not submit a review.")).toBeVisible()
+})
+
+test("mobile navigation, audit, lab, profile and sample controls", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(base)
+  await page.getByLabel("Open navigation").click()
+  await page.getByRole("link", { name: "Audit logs" }).click()
+  await expect(page.getByRole("dialog")).toBeHidden()
+  await page.locator("tbody button").first().click()
+  await page.getByText("Metadata").click()
+  await expect(page.locator("main pre")).toBeVisible()
+  await page.getByLabel("Search events").fill("absent")
+  await expect(page.getByText("No audit events match")).toBeVisible()
+  await page.goto(base + "/resilience")
+  const trigger = page.getByRole("combobox", {name: /Fault scenario/})
+  await trigger.click()
+  const menu = page.locator(".dashboard-menu")
+  await expect(menu).toBeVisible()
+  const field = await trigger.boundingBox()
+  expect((await menu.boundingBox())!.y).toBeGreaterThanOrEqual(field!.y + field!.height)
+  await page.getByRole("option", {name:"Verifier failure"}).click()
+  await expect(trigger).toContainText("Verifier failure")
+  await trigger.click()
+  await expect(menu).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(menu).toBeHidden()
+  await page.getByLabel("Seed").fill("42")
+  await page.getByText("Run experiment").click()
+  await expect(page.getByText("Sign in to run experiments.")).toBeVisible()
+  await page.goto(base + "/new")
+  await page.getByText("Use sample data").click()
+  await expect(page.getByText("The preview does not create a dataset.")).toBeVisible()
+  await expect(page.getByRole("button", { name: /Activate to change theme/ })).toHaveCount(0)
+  await expect(page.locator("header select")).toHaveCount(0)
+  await page.locator("header summary").click()
+  await expect(page.locator(".glass-menu")).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.locator(".glass-menu")).toBeHidden()
+})
+
+test("overview follows scroll and selects decision shares", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 650 })
+  await page.goto(base)
+  const automatic = page.getByRole("button", { name: /Automatic 1/ })
+  await automatic.click()
+  await expect(page.locator(".decision-ring")).toContainText("50%")
+  await expect(page.locator("header")).not.toBeInViewport()
+  await automatic.click()
+  await expect(page.locator(".decision-ring")).toContainText("Total")
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect(page.locator("header")).toBeInViewport()
+})
+
+test("overview ring stays centered and the navigation shares the page canvas", async ({ page }) => {
+  for (const width of [1222, 390]) {
+    await page.setViewportSize({ width, height: 850 })
+    await page.goto(base)
+    const ring = page.locator(".decision-ring")
+    await expect(ring).toBeVisible()
+    await expect(ring.locator("path[stroke-linecap=round]")).toHaveCount(2)
+    expect(await ring.evaluate(node => {
+      const outer = node.getBoundingClientRect()
+      const inner = node.querySelector("div")!.getBoundingClientRect()
+      return Math.abs(outer.width / outer.height - 1.25) < .01
+        && Math.abs(inner.left + inner.width / 2 - outer.left - outer.width / 2) < 1
+        && Math.abs(inner.top + inner.height / 2 - outer.top - outer.height * .625) < 1
+    })).toBe(true)
+    const canvas = "rgba(0, 0, 0, 0)"
+    expect(await page.locator(".workspace").evaluate(el => getComputedStyle(el, "::before").backgroundImage)).toContain("radial-gradient")
+    await expect(page.locator("header")).toHaveCSS("background-color", canvas)
+    if (width > 1024) await expect(page.locator(".workspace > aside")).toHaveCSS("background-color", canvas)
+  }
+})
+
+test("workspace controls clear the reconciliation action after navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 1218, height: 850 })
+  await page.goto(base + "/agents")
+  await page.getByRole("link", { name: "Overview", exact: true }).click()
+  const action = page.locator("main").getByRole("link", { name: "New reconciliation" })
+  await expect(action).toBeVisible()
+  for (const width of [1218, 1024, 390]) {
+    await page.setViewportSize({ width, height: 850 })
+    const header = await page.locator("header").boundingBox()
+    const button = await action.boundingBox()
+    expect(button!.y).toBeGreaterThanOrEqual(header!.y + header!.height + 8)
+    await action.click({ trial: true })
+  }
+})
+
+for (const width of [320, 1280]) {
+  test(`dropdowns clear their fields at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 650 })
+    for (const [route, id] of [["runs", "run-status"], ["audit", "audit-actor"], ["resilience", "scenario"], ["new", ""]]) {
+      await page.goto(base + "/" + route)
+      const trigger = page.locator(id ? "#" + id : "header details summary").last()
+      await trigger.click()
+      const menu = page.locator(id ? ".dashboard-menu" : "header details[open] .glass-menu")
+      await expect(menu).toBeVisible()
+      await expect.poll(async () => {
+        const box = await menu.boundingBox()
+        const field = await trigger.boundingBox()
+        return !!box && !!field && box.x >= 0 && box.x + box.width <= width &&
+          (box.y >= field.y + field.height || box.y + box.height <= field.y)
+      }).toBe(true)
+      if (id) {
+        await page.getByRole("option").last().click()
+        await expect(menu).toBeHidden()
+      }
+    }
+  })
+}
+
+for (const width of [320, 390, 1280]) {
+  test(`workspace tour at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 })
+    await page.goto(base)
+    const tour = page.getByRole("dialog", { name: "Workspace tour" })
+    const start = async () => {
+      await page.locator("header details summary").last().click()
+      await page.getByRole("button", { name: "Workspace tour" }).click()
+      await expect(tour.getByText("Bring in your records")).toBeVisible()
+    }
+    await start()
+    await tour.getByText("Next").click()
+    await tour.getByText("Back").click()
+    await page.keyboard.press("Escape")
+    await expect(tour).toBeHidden()
+    await start()
+    await tour.getByText("Next").click()
+    await tour.getByText("Next").click()
+    expect(await tour.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy()
+    await tour.getByRole("link", { name: "Review queue" }).click()
+    await expect(page).toHaveURL(/\/reviews$/)
+    await expect(tour).toBeHidden()
+  })
+}
+
+test.describe("phone touch navigation", () => {
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 667 } })
+  test("finish the tour and open uploads in landscape", async ({ page }) => {
+    await page.goto(base)
+    await page.locator("header details summary").last().tap()
+    await page.getByRole("button", { name: "Workspace tour" }).tap()
+    const dialog = page.getByRole("dialog", { name: "Workspace tour" })
+    await dialog.getByText("Next").tap()
+    await page.setViewportSize({ width: 667, height: 375 })
+    await dialog.getByText("Next").tap()
+    await dialog.getByText("Done").tap()
+    await expect(dialog).toBeHidden()
+    await page.getByLabel("Open navigation").tap()
+    await page.getByRole("dialog").getByRole("link", { name: "New reconciliation" }).tap()
+    await expect(page.locator("#dataset-name")).toBeVisible()
+  })
+})

@@ -39,6 +39,7 @@ export type ReconciliationRun = {
   progress_total: number
   model_calls_reserved: number
   model_calls_completed: number
+  reused?: boolean
   model_calls_limit: number
   input_tokens: number
   output_tokens: number

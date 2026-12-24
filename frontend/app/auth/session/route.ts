@@ -7,15 +7,16 @@ const accessTokenLimit = 8192
 const refreshTokenLimit = 4096
 
 function redirectToLogin(request: NextRequest, code: "verify" | "configuration" | "session") {
-  return NextResponse.redirect(new URL(`/login?error=${code}`, request.url))
+  return NextResponse.redirect(new URL(`/login?error=${code}`, request.url), 303)
 }
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin")
-  if (origin && origin !== request.nextUrl.origin) {
+  if (origin !== request.nextUrl.origin) {
     return redirectToLogin(request, "verify")
   }
-  const form = await request.formData()
+  const form = await request.formData().catch(() => null)
+  if (!form) return redirectToLogin(request, "session")
   const accessToken = form.get("access_token")
   const refreshToken = form.get("refresh_token")
   const nextValue = form.get("next")
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
     return redirectToLogin(request, "session")
   }
   const nextPath = safeNextPath(typeof nextValue === "string" ? nextValue : null)
-  const success = NextResponse.redirect(new URL(nextPath, request.url))
+  const success = NextResponse.redirect(new URL(nextPath, request.url), 303)
   const supabase = createRouteSupabase(request, success)
   if (!supabase) {
     return redirectToLogin(request, "configuration")
@@ -53,5 +54,6 @@ export async function POST(request: NextRequest) {
     httpOnly: false,
     maxAge: 120,
   })
+  success.cookies.set("lg-welcome", "signed-in", { path: "/app", maxAge: 60, sameSite: "lax" })
   return success
 }

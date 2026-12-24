@@ -1,7 +1,9 @@
+import { Check, FileText, Landmark, BookOpen } from "lucide-react"
+import { interTight } from "@/components/landing/hero/font"
+import styles from "./login.module.css"
 import Link from "next/link"
 
 import { Logo } from "@/components/brand/logo"
-import { ThemeSwitcher } from "@/components/layout/theme-switcher"
 
 export function AuthShell({
   title,
@@ -13,19 +15,27 @@ export function AuthShell({
   children: React.ReactNode
 }) {
   return (
-    <div className="min-h-full bg-background">
-      <header className="flex h-16 items-center justify-between border-b border-border px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 text-base font-semibold tracking-tight">
-          <Logo className="size-7 text-primary" />
-          LedgerGuard
-        </Link>
-        <ThemeSwitcher />
-      </header>
-      <main className="mx-auto w-full max-w-md px-4 py-10">
-        <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-        <p className="mt-3 text-base leading-7 text-muted-foreground">{description}</p>
-        <div className="mt-8">{children}</div>
-      </main>
+    <div className={`lg-light ${styles.login} ${interTight.variable}`}>
+      <div className={styles.column}>
+        <Link href="/" className={styles.brand}><Logo tone="mono" />LedgerGuard</Link>
+        <main>
+          <h1>{title}</h1>
+          <p>{description}</p>
+          {children}
+        </main>
+      </div>
+      <aside className={styles.scene} aria-label="Sample reconciliation">
+        <div>
+          <h2>Three records.<br />One match.</h2>
+          <div className={styles.receipt}>
+            <div>Sample · INV-100 <span><Check size={15}/> Matched</span></div>
+            {([[Landmark, "Bank statement"], [BookOpen, "Ledger"], [FileText, "Invoice"]] as const).map(([Icon, label]) => (
+              <div key={label}><Icon size={18}/>{label}<strong>$50.00</strong></div>
+            ))}
+            <div>Difference <strong>$0.00</strong></div>
+          </div>
+        </div>
+      </aside>
     </div>
   )
 }

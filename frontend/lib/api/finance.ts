@@ -74,6 +74,7 @@ function run(value: unknown): ReconciliationRun {
     progress_total: num(row.progress_total) ?? 0,
     model_calls_reserved: num(row.model_calls_reserved) ?? 0,
     model_calls_completed: num(row.model_calls_completed) ?? 0,
+    reused: row.reused === true,
     model_calls_limit: num(row.model_calls_limit) ?? 0,
     input_tokens: num(row.input_tokens) ?? 0,
     output_tokens: num(row.output_tokens) ?? 0,
@@ -169,14 +170,17 @@ function recordRow(value: unknown): FinancialRecord {
   }
 }
 
-export async function listWorkspaces(token: string): Promise<{ id: string; name: string }[]> {
+export async function listWorkspaces(token: string, owner: string): Promise<{ id: string; name: string }[]> {
   const payload = await apiRequest("/workspaces", { accessToken: token })
   if (!Array.isArray(payload)) {
     throw new ApiError("The workspace list was not recognized.", null, "invalid_response")
   }
   return payload.flatMap((item) => {
     const row = asRecord(item, "workspace")
-    return typeof row.id === "string" && typeof row.name === "string" ? [{ id: row.id, name: row.name }] : []
+    if (row.owner_id !== owner || typeof row.id !== "string" || typeof row.name !== "string") {
+      throw new ApiError("Workspace ownership could not be verified.", null, "invalid_response")
+    }
+    return [{ id: row.id, name: row.name }]
   })
 }
 
@@ -241,11 +245,11 @@ export function getRun(token: string, runId: string) {
   return apiRequest(`/runs/${runId}`, { accessToken: token }).then(run)
 }
 
-export function createRun(token: string, datasetId: string, modelCallLimit: number) {
+export function createRun(token: string, datasetId: string, modelCallLimit: number, requestId?: string) {
   return apiRequest(`/datasets/${datasetId}/runs`, {
     method: "POST",
     accessToken: token,
-    body: { model_call_limit: modelCallLimit },
+    body: { model_call_limit: modelCallLimit, request_id: requestId },
   }).then(run)
 }
 

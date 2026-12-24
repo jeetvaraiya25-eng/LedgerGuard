@@ -9,6 +9,7 @@ export function createRouteSupabase(request: NextRequest, response: NextResponse
     return null
   }
   return createServerClient(env.url, env.key, {
+    cookieOptions: { secure: request.nextUrl.protocol === "https:", sameSite: "lax" },
     cookies: {
       getAll() {
         return request.cookies.getAll()

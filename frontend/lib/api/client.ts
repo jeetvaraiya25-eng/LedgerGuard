@@ -175,6 +175,13 @@ export async function apiRequest(path: string, options: RequestOptions = {}): Pr
       const message = typeof record.message === "string" && record.message.length < 240
         ? record.message
         : "The LedgerGuard API did not accept the request."
+      const retry = Number(response.headers?.get("Retry-After"))
+      if (response.status === 429 && retry > 0) {
+        throw new ApiError(message + " Try again in " + Math.ceil(retry / 60) + " min.", 429, code)
+      }
+      if (response.status === 503) {
+        throw new ApiError("Service temporarily unavailable. Please try again shortly.", 503, code)
+      }
       throw new ApiError(message, response.status, code)
     }
     return payload

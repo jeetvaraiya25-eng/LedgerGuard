@@ -1,5 +1,6 @@
 "use client"
 
+import { DashboardSelect } from "@/components/shared/dashboard-select"
 import { useState } from "react"
 
 import { PageHeading } from "@/components/layout/product-shell"
@@ -30,7 +31,7 @@ export function LabView({ preview = false }: { preview?: boolean }) {
 
   async function run() {
     if (preview || !workspace.token || !workspace.workspaceId) {
-      setMessage("This screen calls the chaos API. The preview does not invent an experiment result.")
+      setMessage("Sign in to run experiments.")
       setResult(null)
       return
     }
@@ -53,21 +54,29 @@ export function LabView({ preview = false }: { preview?: boolean }) {
 
   return (
     <div>
-      <PageHeading title="Resilience Lab" description="Experiments use the approved synthetic catalog and a fake provider. They do not inject faults into workspace books. A fake-provider result is not live independent-provider failover." />
+      <PageHeading title="Resilience Lab" description="Simulations use sample records only." />
       <div className="grid items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <form className="space-y-3 rounded-md border border-border bg-card p-4" onSubmit={(event) => { event.preventDefault(); void run() }}>
           <label className="block text-sm font-medium" htmlFor="scenario">Fault scenario</label>
-          <select id="scenario" className="h-10 w-full rounded-md border border-input px-2 text-sm" value={scenario} onChange={(event) => setScenario(event.target.value)}>
-            {chaosScenarios.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
+          <DashboardSelect
+            id="scenario"
+            options={chaosScenarios}
+            disabled={busy}
+            value={scenario}
+            onChange={value => {
+              setScenario(value)
+              setResult(null)
+              setMessage(null)
+            }}
+          />
           <label className="block text-sm font-medium" htmlFor="seed">Seed</label>
-          <input id="seed" className="h-10 w-full rounded-md border border-input px-3" type="number" min={0} max={1000000} value={seed} onChange={(event) => setSeed(Number(event.target.value))} />
-          <p className="text-sm leading-6 text-muted-foreground">Primary provider in these experiments is the local fake provider. A secondary provider is used only when the API is configured with one. The default retry policy is three attempts. The circuit breaker is process-local.</p>
+          <input disabled={busy} id="seed" className="h-10 w-full rounded-md border border-input px-3" type="number" min={0} max={1000000} value={seed} onChange={(event) => { setSeed(Number(event.target.value)); setResult(null); setMessage(null) }} />
+          <p className="text-sm leading-6 text-muted-foreground">Simulated provider · Three attempts by default</p>
           <Button type="submit" disabled={busy}>Run experiment</Button>
         </form>
         <section className="rounded-md border border-border bg-card p-4 text-sm leading-6">
           <h2 className="text-base font-semibold">Result</h2>
-          {message ? <p role="status" className="mt-3">{message}</p> : <p className="mt-3 text-muted-foreground">No experiment has been run in this view.</p>}
+          {message ? <p role="status" className="mt-3">{message}</p> : !result && <p role="status" className="mt-3 text-muted-foreground">{busy ? "Running experiment…" : "Choose a fault and run the experiment."}</p>}
           {result ? (
             <dl className="mt-4 grid gap-2 sm:grid-cols-2">
               <div><dt className="text-muted-foreground">Simulated</dt><dd>{String(result.simulated)}</dd></div>

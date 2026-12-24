@@ -12,7 +12,7 @@ export type AuthLinkCode =
 const linkMessages: Record<AuthLinkCode, string> = {
   expired: "That link is invalid or has expired. Request a new one and open it in this browser.",
   consumed:
-    "That link was already used. Opening it on another device uses it up, even if that device cannot reach this site. Request a new message and open it in this browser. If the email is already confirmed, sign in.",
+    "This link has expired or was already used. Request a new link and open it in this browser.",
   verifier:
     "That link has to be opened in the browser that requested it. Request a new message from this browser.",
   missing: "That link was incomplete. Request a new one.",
@@ -24,7 +24,7 @@ const linkMessages: Record<AuthLinkCode, string> = {
 }
 
 export function linkFailureMessage(code: string | null | undefined): string | null {
-  if (!code || !(code in linkMessages)) {
+  if (!code || !Object.hasOwn(linkMessages, code)) {
     return null
   }
   return linkMessages[code as AuthLinkCode]
@@ -59,8 +59,11 @@ export function rateLimitSeconds(message: string | undefined): number | null {
   return null
 }
 
-export function confirmationEmailWasSent(identities: unknown): boolean {
-  return Array.isArray(identities) && identities.length > 0
+export const confirmationNotice = "Check your email and open the confirmation link if one arrives. Already confirmed? Sign in instead."
+
+export function accountStatusHidden(error: { code?: string; message?: string }) {
+  return ["email_exists", "user_already_exists", "user_not_found", "email_not_found"].includes(error.code ?? "") ||
+    /already (been )?(confirmed|registered)|email address already|user not found/i.test(error.message ?? "")
 }
 
 export function isUnconfirmed(code: string | undefined, message: string | undefined): boolean {
@@ -104,10 +107,10 @@ export function resendFeedback(error: { code?: string; message?: string } | null
   message: string
   waitSeconds: number | null
 } {
-  if (!error) {
+  if (!error || accountStatusHidden(error)) {
     return {
       sent: true,
-      message: "If that email still needs confirmation, we sent another message. Open it in this browser.",
+      message: confirmationNotice,
       waitSeconds: 60,
     }
   }
@@ -117,13 +120,6 @@ export function resendFeedback(error: { code?: string; message?: string } | null
       sent: false,
       message: `Wait ${wait} seconds before requesting another confirmation email. No message was sent.`,
       waitSeconds: wait,
-    }
-  }
-  if (/already confirmed|already registered|email address already/i.test(error.message ?? "") || error.code === "email_exists") {
-    return {
-      sent: false,
-      message: "No new message was sent. If this email is already confirmed, sign in.",
-      waitSeconds: null,
     }
   }
   return {

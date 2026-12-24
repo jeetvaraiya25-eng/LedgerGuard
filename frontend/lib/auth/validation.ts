@@ -27,13 +27,9 @@ export function passwordConfirmationError(password: string, confirmation: string
 }
 
 export function safeNextPath(value: string | null | undefined): string {
-  if (!value) {
-    return "/account"
-  }
-  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\") || value.includes("://")) {
-    return "/account"
-  }
-  return value
+  // Only application destinations. Never forward auth codes or nested redirects.
+  if (value && /^\/app(?:\/(?:new|agents|reviews|resilience|benchmarks|audit|settings|runs(?:\/[a-zA-Z0-9_-]+)?))?$/.test(value)) return value
+  return "/app"
 }
 
 export function authFailureMessage(raw: string | undefined, fallback: string): string {
@@ -48,10 +44,10 @@ export function authFailureMessage(raw: string | undefined, fallback: string): s
     return "Confirm your email before signing in."
   }
   if (/already registered|already been registered/i.test(message)) {
-    return "An account with this email already exists."
+    return fallback
   }
   if (/password/i.test(message) && /least|short|characters/i.test(message)) {
     return `Use at least ${MIN_PASSWORD_LENGTH} characters.`
   }
-  return message
+  return fallback
 }

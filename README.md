@@ -145,7 +145,7 @@ Implemented:
 - `user_profiles` and `workspaces` tables, Alembic revision `0001_profiles_workspaces`, and Row Level Security policies.
 - `GET /health/ready`, which checks `SELECT 1` and does not report authentication or Gemini. With the saved local database URL, the live endpoint returned HTTP 200.
 - Credential redaction for logs, settings errors, and database failures. Automated tests use fake secrets.
-- Next.js public site, design system, light and dark themes, authentication screens, and a typed client for the health routes.
+- Next.js public site, design system, light and dark themes for the application, authentication screens, and a typed client for the health routes. The landing page has a redesigned hero with one fixed light appearance.
 - Supabase email, Google, and GitHub sign-in screens, cookie sessions, password recovery pages, and backend access-token checks for `/me` and `/workspaces`.
 - Synthetic dataset generator and the small `eval/datasets/v1` sample. See [docs/datasets.md](docs/datasets.md).
 - Evaluation harness, prediction schema, and reference-adapter reports. See [docs/evaluation.md](docs/evaluation.md).
@@ -224,7 +224,12 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
 - AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, the investigation runtime, the integrity gate, the resilience layer, the persistent financial workflow, and the workspace dashboard. No AI tool is a Git author or co-author.
-- Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, `@supabase/supabase-js`, `@supabase/ssr`, and Playwright 1.65.2. The app was initialized with `create-next-app` and the shadcn CLI.
+- Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, Motion 15.0.2 (MIT), `@supabase/supabase-js`, `@supabase/ssr`, and Playwright 1.65.2. The app was initialized with `create-next-app` and the shadcn CLI.
+- Fonts: Geist for the application and Inter Tight for the landing page, both loaded through `next/font/google` under the SIL Open Font License 1.1.
+- Landing sculptures: rendered offline with Blender 5.3.1 (the `bpy` Python module, GPL) from `frontend/scripts/sculptures/render_sculptures.py`. The geometry, materials, and lighting are procedural and original. No third-party models, textures, or HDRIs are used, and Blender is not part of the shipped site.
+- Design inspiration: the layout and motion of the landing hero were inspired by the "Synex AI Fintech Website" concept shot on Dribbble (dribbble.com/shots/27265126). No code, images, or branding from that concept are used, and it is not credited on the public site.
+- OpenAI Codex assisted with the [landing page audit](docs/landing-audit.md), accessibility, animation, image loading and browser regression tests.
+- AI coding assistance in Claude Code was used for the landing hero redesign and the sculpture render script.
 - Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, PyJWT 2.10.1, google-genai 3.8.0, and Pytest 9.2.0.
 - No pre-existing application code or starter template was imported.
 - Synthetic matcher measurements are recorded in [docs/matching.md](docs/matching.md) with their commands. They are not real-world financial accuracy. Test results belong in the development report for the commit that ran them, not as product metrics.
@@ -233,3 +238,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 ## Security note
 
 `backend/.env.example` keeps credential values empty. Safe defaults are set for `APP_NAME`, `APP_VERSION`, `APP_ENV`, `LOG_LEVEL`, `CORS_ORIGINS`, and `FRONTEND_URL`. `SUPABASE_PUBLISHABLE_KEY` is the future client-safe key. `SUPABASE_KEY` is a legacy placeholder and must not hold a privileged secret. Do not commit filled-in environment files, API keys, or real financial documents.
+
+### Sign-in design credits
+
+The sign-in layout draws on [Mobbin](https://mobbin.com/explore/web/screens/login) and [shadcn login blocks](https://ui.shadcn.com/blocks/login). Provider buttons identify [Google](https://developers.google.com/identity/branding-guidelines) and [GitHub](https://brand.github.com/foundations/logo) using their respective marks.

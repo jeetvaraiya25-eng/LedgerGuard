@@ -11,8 +11,9 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test lib/utils.test.ts lib/status.test.ts lib/api/client.test.ts lib/auth/validation.test.ts lib/auth/messages.test.ts lib/auth/session-cookie.test.ts lib/auth/account-load.test.ts lib/formatters/money.test.ts",
-    "test:e2e": "playwright test"
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test lib/utils.test.ts lib/status.test.ts lib/api/client.test.ts lib/auth/validation.test.ts lib/auth/messages.test.ts lib/auth/session-cookie.test.ts lib/auth/account-load.test.ts lib/formatters/money.test.ts lib/landing/hero-data.test.ts lib/landing/engine-cases.test.ts lib/landing/workflow.test.ts lib/landing/integrity.test.ts lib/landing/resilience.test.ts lib/landing/benchmarks.test.ts lib/landing/closing.test.ts",
+    "test:e2e": "playwright test",
+    "test:dashboard": "playwright test --config=playwright.dashboard.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -21,6 +22,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.89.0",
+    "motion": "15.0.2",
     "next": "16.5.1",
     "next-themes": "^0.4.6",
     "react": "19.3.1",

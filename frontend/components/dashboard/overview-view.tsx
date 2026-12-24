@@ -1,5 +1,9 @@
 "use client"
 
+import { WorkspaceTour } from "@/components/layout/workspace-tour"
+
+import { ArrowUpRight, Plus, Files, Copy, Unlink, ClipboardList } from "lucide-react"
+import { useState } from "react"
 import Link from "next/link"
 
 import { PageHeading } from "@/components/layout/product-shell"
@@ -15,117 +19,141 @@ import { auditDescription, modeLabel } from "@/lib/formatters/labels"
 import { formatTimestamp } from "@/lib/formatters/money"
 import type { WorkspaceSummary } from "@/types/finance"
 
-function Metric({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="num text-2xl font-semibold tracking-tight">{value}</p>
-        <p className="mt-2 text-sm leading-5 text-muted-foreground">{note}</p>
-      </CardContent>
-    </Card>
-  )
-}
-
-function OutcomeBar({ summary }: { summary: WorkspaceSummary }) {
-  const parts = [
-    { label: "Automatic", value: summary.authorized_automatic, className: "bg-[#059669]" },
-    { label: "Human", value: summary.human_authorized, className: "bg-[#2563EB]" },
-    { label: "In review", value: summary.pending_reviews, className: "bg-[#D97706]" },
-    { label: "Unmatched records", value: summary.unmatched_records, className: "bg-[#DC2626]" },
-  ]
-  const total = parts.reduce((sum, part) => sum + part.value, 0)
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Current outcome mix</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-sm leading-6 text-muted-foreground">
-          Counts from the latest summary. This is not a historical trend.
-        </p>
-        {total === 0 ? (
-          <p className="mt-4 text-sm">No outcomes are stored yet.</p>
-        ) : (
-          <div className="mt-4" role="img" aria-label={parts.map((part) => `${part.label} ${part.value}`).join(", ")}>
-            <div className="flex h-3 overflow-hidden rounded-sm bg-muted">
-              {parts.map((part) => (
-                <div key={part.label} className={part.className} style={{ width: `${(part.value / total) * 100}%` }} />
-              ))}
-            </div>
-            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-              {parts.map((part) => (
-                <li key={part.label} className="flex items-center justify-between gap-3 text-sm">
-                  <span className="flex items-center gap-2">
-                    <span className={`size-2.5 ${part.className}`} aria-hidden="true" />
-                    {part.label}
-                  </span>
-                  <span className="num">{formatCount(part.value)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
 function OverviewBody({ summary, hrefBase }: { summary: WorkspaceSummary; hrefBase: string }) {
-  const empty = summary.dataset_count === 0 && summary.run_count === 0
+  const [focus, setFocus] = useState<number | null>(null)
+  if (summary.dataset_count === 0 && summary.run_count === 0 && !summary.pending_reviews && !summary.recent_activity?.length) {
+    return (
+      <div>
+        <PageHeading title="Overview" />
+        <section className="first-run">
+          <div>
+            <h2>Reconcile your first set of records</h2>
+            <p>Compare bank statements, ledger entries and invoices from CSV or JSON files.</p>
+            <Link href={hrefBase + "/new"} className="bg-primary text-primary-foreground">
+              New reconciliation <ArrowUpRight size={17} aria-hidden="true" />
+            </Link>
+            <WorkspaceTour base={hrefBase} />
+          </div>
+          <div className="source-stack" aria-hidden="true">
+            <Files size={26} /> Bank statement
+          </div>
+        </section>
+      </div>
+    )
+  }
+  const usage = summary.model_usage
+  const outcomes = [
+    { label: "Automatic", value: summary.authorized_automatic, color: "var(--automatic)" },
+    { label: "Reviewer approved", value: summary.human_authorized, color: "var(--approved)" },
+    { label: "Pending review", value: summary.pending_reviews, color: "var(--pending)" },
+  ]
+  const total = outcomes.reduce((sum, part) => sum + part.value, 0)
+  const shares = outcomes.map(part => total ? part.value / total * 100 : 0)
+  // Allocate a 244° sweep, leaving room for both round caps at each break.
+  const active = shares.filter(Boolean).length
+  const sweep = 244 - Math.max(0, active - 1) * 12
+  const segments = shares.map((share, index) => {
+    const prior = shares.slice(0, index)
+    const start = 148 + prior.filter(Boolean).length * 12 + prior.reduce((a, b) => a + b, 0) * sweep / 100
+    const span = share * sweep / 100
+    const point = (degrees: number) => {
+      const angle = degrees * Math.PI / 180
+      return `${60 + 54 * Math.cos(angle)} ${60 + 54 * Math.sin(angle)}`
+    }
+    return { index, share, path: `M${point(start)} A54 54 0 ${span > 180 ? 1 : 0} 1 ${point(start + span)}` }
+  })
+  const percentage = (share: number) => !total ? "—" : share > 0 && share < 0.1 ? "<0.1%" : Number(share.toFixed(1)) + "%"
+  const metrics = [
+    { label: "Source records", value: summary.record_count, icon: Files },
+    { label: "Unmatched records", value: summary.unmatched_records, icon: Unlink },
+    { label: "Duplicate exceptions", value: summary.duplicate_exceptions, icon: Copy },
+    { label: "Pending reviews", value: summary.pending_reviews, icon: ClipboardList },
+  ]
   return (
     <div>
-      <PageHeading
-        title="Overview"
-        description="Workspace totals from the summary API. Outstanding and discrepancy amounts come from stored decisions, not from adding bank, ledger, and invoice rows."
-        action={<Link href={`${hrefBase}/new`} className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground">New reconciliation</Link>}
-      />
-      {empty ? (
-        <EmptyState
-          title="This workspace has no financial records"
-          description="Create the synthetic demonstration or upload CSV or JSON files. Empty totals below are a real empty result."
-          action={<Link href={`${hrefBase}/new`} className="text-sm font-medium text-primary underline">Start a demonstration</Link>}
-        />
-      ) : null}
-      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <Metric label="Financial records" value={formatCount(summary.record_count)} note="Stored source rows in this workspace." />
-        <Metric label="Automatic authorizations" value={formatCount(summary.authorized_automatic)} note="Decisions the integrity gate accepted." />
-        <Metric label="Human authorizations" value={formatCount(summary.human_authorized)} note="Internal decisions recorded by a reviewer." />
-        <Metric label="Pending reviews" value={formatCount(summary.pending_reviews)} note="Open items that are not reconciled." />
-        <Metric label="Outstanding" value={formatCents(summary.outstanding_cents)} note={summary.aggregate_notes.outstanding_cents ?? "Sum of decision outstanding cents."} />
-        <Metric label="Discrepancies" value={formatCents(summary.discrepancy_cents)} note={`${formatCount(summary.discrepancy_count)} decisions with a discrepancy.`} />
-        <Metric label="Duplicate exceptions" value={formatCount(summary.duplicate_exceptions)} note="Decisions that list duplicate record ids." />
-        <Metric label="Unmatched records" value={formatCount(summary.unmatched_records)} note="Source ids with no authorized allocation." />
+      <PageHeading title="Overview" action={
+        <Link href={`${hrefBase}/new`} className="inline-flex h-10 gap-2 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">
+          <Plus size={16} />New reconciliation
+        </Link>
+      } />
+      <section aria-label="Financial summary" className="balances">
+        <div>
+          Outstanding
+          <strong>{formatCents(summary.outstanding_cents)}</strong>
+          {summary.aggregate_notes.outstanding_cents ? <details><summary>Calculation</summary>{summary.aggregate_notes.outstanding_cents}</details> : null}
+        </div>
+        <div>
+          Discrepancies
+          <strong>{formatCents(summary.discrepancy_cents)}</strong>
+          {formatCount(summary.discrepancy_count)} {summary.discrepancy_count === 1 ? "decision" : "decisions"}
+        </div>
+        <Link href={`${hrefBase}/reviews`}>Review queue <ArrowUpRight size={16} /></Link>
+      </section>
+      <div className="metric-grid my-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {metrics.map(({ label, value, icon: Icon }, index) => (
+          <Link key={label} href={hrefBase + (index === 3 ? "/reviews" : "/runs")} className="metric rounded-md bg-card border p-4">
+            <ArrowUpRight className="metric-arrow" size={16} />
+            <Icon size={35} className="metric-icon mb-3"/>
+            <p className="text-3xl tracking-tight font-medium">{formatCount(value)}</p>
+            <p className="text-sm text-muted-foreground">{label}</p>
+          </Link>
+        ))}
       </div>
-      <div className="mt-4 grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Processing and recovery</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm leading-6">
-            <p>Latest processing mode: <StatusBadge tone="info">{modeLabel(summary.processing_mode)}</StatusBadge></p>
-            <p>Model calls reserved {formatCount(summary.model_usage.reserved)}, completed {formatCount(summary.model_usage.completed)}.</p>
-            <p>Tokens in {formatCount(summary.model_usage.input_tokens)}, out {formatCount(summary.model_usage.output_tokens)}. Cost is {summary.model_usage.cost_known ? "known" : "unavailable"}.</p>
-            <p>Recovery events recorded on runs: {formatCount(summary.recovery_events)}.</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card className="decision-card">
+          <CardHeader><CardTitle>Decision breakdown</CardTitle></CardHeader>
+          <CardContent className="decision-layout">
+            <div className="decision-ring">
+              <svg viewBox="0 0 120 96" fill="none" aria-hidden="true">
+                {total === 0 && <path d="M14.2 88.62 A54 54 0 1 1 105.8 88.62" stroke="var(--border)" strokeWidth="8" strokeLinecap="round" />}
+                {segments.map(({ index, share, path }) => share > 0 && (
+                  <path key={index} d={path} stroke={outcomes[index].color} strokeWidth="8"
+                    strokeLinecap="round" opacity={focus === null || focus === index ? 1 : 0.28} />
+                ))}
+              </svg>
+              <div aria-live="polite">
+                <strong>{formatCount(focus === null ? total : outcomes[focus].value)}</strong>
+                {focus === null ? "Total" : percentage(shares[focus])}
+              </div>
+            </div>
+            <div>
+              {outcomes.map((part, index) => (
+                <button type="button" key={part.label} aria-pressed={focus === index}
+                  onClick={() => setFocus(focus === index ? null : index)}>
+                  <i aria-hidden="true" style={{ background: part.value ? part.color : "var(--muted-foreground)" }} />
+                  <span>{part.label}</span>
+                  <b aria-hidden="true" />
+                  <strong>{formatCount(part.value)}</strong>
+                </button>
+              ))}
+            </div>
           </CardContent>
         </Card>
-        <OutcomeBar summary={summary} />
+        <Card>
+          <CardHeader><CardTitle className="flex flex-wrap justify-between gap-2">Processing <StatusBadge tone="info">{modeLabel(summary.processing_mode)}</StatusBadge></CardTitle></CardHeader>
+          <CardContent>
+            {[
+              ["Calls completed / reserved", `${formatCount(usage.completed)} / ${formatCount(usage.reserved)}`],
+              ["Reported tokens in / out", usage.input_tokens || usage.output_tokens ? `${formatCount(usage.input_tokens)} / ${formatCount(usage.output_tokens)}` : "Unavailable"],
+              ["Model cost", usage.cost_known ? "Known" : "Unavailable"],
+              ["Recovery events", formatCount(summary.recovery_events)],
+            ].map(([label, value]) => <div key={label} className="usage-row flex justify-between gap-2 py-1.5"><span className="text-muted-foreground">{label}</span>{value}</div>)}
+          </CardContent>
+        </Card>
       </div>
       <Card className="mt-4">
         <CardHeader>
-          <CardTitle>Recent audit activity</CardTitle>
+          <CardTitle className="flex justify-between">Recent activity <Link className="text-sm" href={`${hrefBase}/audit`}>Audit logs ↗</Link></CardTitle>
         </CardHeader>
         <CardContent>
           {summary.recent_activity.length === 0 ? (
             <p className="text-sm text-muted-foreground">No audit events yet.</p>
           ) : (
-            <ul className="divide-y divide-border">
+            <ul className="activity-feed divide-y divide-border">
               {summary.recent_activity.map((item) => (
                 <li key={item.id} className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                   <span>{auditDescription(item.event_type)}</span>
-                  <span className="text-muted-foreground">{formatTimestamp(item.created_at)}</span>
+                  <time dateTime={item.created_at ?? undefined}>{formatTimestamp(item.created_at)}</time>
                 </li>
               ))}
             </ul>
@@ -151,8 +179,8 @@ export function OverviewView({ previewSummary }: { previewSummary?: WorkspaceSum
   if (workspace.status === "empty") {
     return (
       <div>
-        <PageHeading title="Overview" description="Create a workspace before loading financial records." />
-        <EmptyState title="No workspace yet" description="Settings can create a workspace for this account." action={<Link href="/app/settings" className="text-sm font-medium text-primary underline">Open settings</Link>} />
+        <PageHeading title="Overview" />
+        <EmptyState title="No workspace yet" description="Create a workspace in Settings." action={<Link href="/app/settings" className="text-sm font-medium text-primary underline">Open settings</Link>} />
       </div>
     )
   }

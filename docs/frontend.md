@@ -4,17 +4,17 @@
 
 ## Architecture
 
-Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, and the existing shadcn/ui primitives. Geist is the typeface. Financial figures use `font-variant-numeric: tabular-nums` through the `num` class.
+Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, and the existing shadcn/ui primitives. Geist is the typeface of the application. The public landing page uses Inter Tight instead. Financial figures use `font-variant-numeric: tabular-nums` through the `num` class.
 
 Routes:
 
 | Route | What it shows |
 | --- | --- |
-| `/` | Public landing page. Product marketing layout with an illustrative reconciliation preview, a local resilience simulation, and recorded v1 benchmark figures. Explore demo stays on this page. It does not use `/dev/preview`. |
+| `/` | Public landing page. An interactive payment slip, followed by the reconciliation engine, workflow, financial integrity, resilience and benchmark sections. Replay a payment stays on this page. It does not use `/dev/preview`. |
 | `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/auth/confirm` | Existing Supabase screens. |
 | `/account` | Existing profile and workspace panel. |
 | `/app` | Workspace overview. Requires a session. |
-| `/app/new` | Five-step dataset, upload, validation, configuration, and queue flow. |
+| `/app/new` | Dataset, upload, configuration and queue confirmation. Uploaded rows are validated before configuration. |
 | `/app/runs`, `/app/runs/[runId]` | Run list and the evidence explorer. |
 | `/app/agents` | Stored agent and integrity activity. |
 | `/app/reviews` | Human review queue. |
@@ -29,13 +29,13 @@ Routes:
 
 ## Design system
 
-Tokens live in `frontend/app/globals.css`.
+The dashboard scopes its palette and motion in `frontend/components/layout/workspace.css`. Shared defaults live in `frontend/app/globals.css`.
 
 | Token | Light |
 | --- | --- |
-| Background | `#F8FAFC` |
-| Navy sidebar | `#0F172A` |
-| Primary | `#2563EB` |
+| Background | `#F6F7F7` |
+| Graphite sidebar | `#151718` |
+| Primary | `#151718` |
 | Success mark | `#059669` |
 | Success text | `#047857` |
 | Warning | `#D97706` |
@@ -45,7 +45,62 @@ The success text is darker than the mark so small labels stay readable on the li
 
 The logo is an inline shield with three ledger lines in `frontend/components/brand/logo.tsx`. Cards use a medium radius. Statuses pair a word with an icon.
 
-The written Phase 13 brief referred to reference images. Those images were not in the repository or the task payload. The layout follows the written structure: navy sidebar, grouped navigation, metric cards, tables, and an evidence panel.
+The overview separates source counts from decisions. Outstanding and discrepancy amounts come directly from the summary. The interactive ring compares automatic approvals, reviewer approvals and pending reviews. It does not combine unmatched source rows with decisions. Audit and review shortcuts lead to their respective workspace pages.
+
+The run explorer exposes source evidence and expandable investigation and integrity results. The review form clears its draft on case or filter changes. The benchmark chart uses recorded scenario scores, with source paths and limitations in expandable details. Settings refreshes the workspace list after creation.
+
+## Landing motion and surfaces
+
+The header keeps a translucent light surface while scrolling. Resilience shares the light section palette. The closing section fades into a pale footer. The hero and replay retain their own timing. `landing-motion.tsx` replays entrances in either scroll direction, applies eased depth to visible groups, and staggers the case grid and closing strip. Content remains visible without JavaScript. Reduced motion skips entrance effects.
+
+## Landing hero
+
+`components/landing/hero/landing-hero.tsx` shares the selected example with the reconciliation engine. The payment slip in `hero/payment-slip.tsx` compares the bank, ledger and invoice amounts from the synthetic sample. Switching from Exact match to Shortfall shows the amount that still needs review. See how it works opens that example in the replay.
+
+The desktop layout places the slip beside the headline. Narrow screens stack them. The slip respects reduced motion. The public page no longer loads sculpture images.
+
+## Landing reconciliation engine
+
+The `#product` section, `components/landing/engine/reconciliation-engine.tsx`, replays the deterministic matcher on three synthetic v1 records. It is labelled "Replay of the deterministic matcher on three synthetic v1 records. Not customer data."
+
+- `lib/landing/engine-cases.ts` holds the three cases. `engine-cases.test.ts` checks that every record is a real row in `eval/datasets/v1/inputs`, that the labels match the scenario type in `labels.json`, and that the rule names and outcomes agree with `docs/matching.md`.
+  - INV-95724, exact match: `exact_trio`, authorized automatically.
+  - INV-64208, shortfall: $233.00 cash against a $2,014.00 invoice. `partial_or_amount_discrepancy`, escalated, nothing allocated. The dataset labels this case a partial payment; the matcher does not decide that, it sends the case to review.
+  - PAY-68179, ambiguous: one cash pair against two equal invoices. `ambiguous`, escalated, no invoice chosen.
+- Records ride in on three source rails, wait so their amounts can be read, remain visible while the trace reaches the decision panel, and the decision leaves on one of two exits: "Authorized automatically" (16 in the recorded run) or "Review queue" (14 in the recorded run). The selected result remains visible until another case starts. A readout under the engine compares the amounts and names the rule.
+- At every width the selected case plays once when its diagram is in view. The rails draw over 420 ms and the case takes 3.2 seconds of animation time. Pause, resume, replay or switch cases without moving the page. Reduced motion shows the selected outcome immediately.
+- `components/landing/engine/use-section-motion.ts` handles the section's entrance and exit. Scroll position puts each group (the heading block, the diagram) in a hidden, shown, or past state. The change then plays with a decelerating curve, so elements arrive quickly and settle after the scroll stops. The heading lines rise through a mask, the eyebrow, description, and tabs follow in a stagger, and all of them resolve from a blur. The decision panel grows from a smaller, softened state on a critically damped spring (no bounce), and the rails draw in behind it. Leaving, the copy lifts out first, then the engine blurs and fades, then the rails and records. Every state reverses when scrolling back, and the thresholds have a margin so a small scroll does not flicker. A separate, spring-smoothed parallax drifts the copy, the engine, and the rails at different rates. Exits are timed against the next section: the heading fades once it is mostly past the top, and the diagram (on narrow screens together with its readout and caption) only after the end of the section is well up the screen, by which point the workflow heading is already rising below it, so no screen between the two sections is empty. Nothing delays or hijacks the scroll. With reduced motion every layer sits at rest.
+- `components/landing/engine/geometry.ts` lays out the rails, exits, and chips for the measured stage. The frame function writes transforms straight to the DOM instead of re-rendering React on every scroll event.
+- The visual is `aria-hidden`. A visually hidden list carries the three case summaries for screen readers.
+- The central panel reports the exact difference, payment shortfall or number of candidate invoices. Inputs stay visible beside the result.
+
+## Landing workflow
+
+The `#how` section in `components/landing/workflow/workflow-journey.tsx` keeps the bank, ledger and invoice rows visible while an invoice reference moves between decision steps. It uses a light statement and a graphite panel. They stack below 861 px. The previous sculpture rail remains available in the asset folder but is no longer rendered.
+
+- Fast route shows the recorded exact match for INV-95724. The matcher and integrity gate handle the $68.00 trio without model tokens.
+- Selective AI route uses the synthetic rows and illustrative full-settlement proposal from `lib/landing/integrity.ts`. The investigator proposes full settlement. The illustrative verifier supports it, but the deterministic gate rejects the $1,781.00 gap between the $233.00 payment and $2,014.00 invoice. The proposal and verifier response are examples. The verdict was reproduced with the local gate.
+- Selecting a route starts playback unless reduced motion is requested. Visitors can pause, restart, advance or choose a step. Manual navigation stops playback. The timer runs only in view and stops on the final decision. A screen-reader list covers all eight pipeline stages. The browser makes no model request.
+
+## Landing financial integrity
+
+`components/landing/integrity/settlement-checks.tsx` pairs the source rows with a six-step verification log. Choose a rule settlement, an unsupported full settlement, reused records or competing invoices. The log stops at the first failed check and shows the backend reason code. The examples and verdicts come from `lib/landing/integrity.ts`. Run `cd backend && .venv/bin/python ../frontend/scripts/integrity/check_landing_cases.py` to reproduce them.
+
+## Landing resilience
+
+`components/landing/resilience/recovery-trace.tsx` replays five illustrative sequences from `lib/landing/resilience.ts`. Each fault has a selectable event list, the final recorded mode and source context. Events and timing illustrate the sequence. The recorded figures are from fake-provider chaos runs documented in `docs/chaos-lab.md`. No live provider is invoked.
+
+Both sections use `use-replay.ts`. The timer stops outside the viewport and pauses on event selection. A selected example plays once and holds the outcome. Visitors can replay or cycle through all examples. Reduced motion shows the final result without autoplay and expands the recovery explanations.
+
+## Landing benchmarks
+
+`components/landing/benchmarks/case-comparison.tsx` compares exact matching (4/25) and deterministic rules (22/25) on synthetic v1. The 25 numbered controls follow the harness scenario breakdown. Switching scorers keeps the selected case. The three rules misses have shortcuts showing their escalation outcomes. The segmented meter represents the total correct, while the matrix identifies individual cases. Correct grading can include a correct escalation. Allocation metrics below the comparison always describe the deterministic run.
+
+The shared responsive layout and transitions are in `components/landing/evidence.module.css`. These sections replace the original verification column, terraces and blades.
+
+## Landing closing and footer
+
+`components/landing/closing/closing-horizon.tsx` summarizes the recorded sample in `lib/landing/closing.ts`. Each mark represents one decision, grouped by outcome. Text totals provide the same information without relying on color. Replay a payment restarts the selected case at `#replay`. The footer links to page sections, account access, GitHub and the top of the page.
 
 ## Shared pieces
 
@@ -79,17 +134,19 @@ A 404 from the chaos route is shown as disabled. The page does not invent a reco
 
 ## Development fixtures
 
-`/dev/preview` renders the same components with `frontend/lib/fixtures/preview-data.ts`. The banner says the figures are not live books. The six rows are one exact Northwind trio and one shortfall. Preview actions do not call the API. Each preview page calls `notFound()` when `NODE_ENV` is `production`.
+`/dev/preview` renders the same components with `frontend/lib/fixtures/preview-data.ts`. The selector identifies the sample workspace. The six rows are one exact Northwind trio and one shortfall. Preview actions do not call the API. Each preview page calls `notFound()` when `NODE_ENV` is `production`.
 
 The benchmarks page uses the recorded artifact file on both the live and preview routes. It is not workspace data. Failed live requests do not fall back to the preview file.
 
 ## Authentication
 
+Sign-in, registration, password recovery and password reset share a fixed light glass form and a desktop sample receipt. The form and receipt respect reduced motion. The workspace keeps its own theme preference. Google and GitHub controls use inline marks and the existing OAuth handlers.
+
 Login, signup, email confirmation, forgot password, reset password, Google, GitHub, and the password visibility toggle are the existing screens. The product shell adds the logo and a light default theme. It does not replace the session or weaken token checks. Outstanding live inbox, OAuth consent, profile save, two-user isolation, logout-then-deny, and production checks stay open.
 
 ## Responsive behavior and accessibility
 
-The sidebar is a sheet below the `lg` breakpoint. Tables scroll inside their frame. The account control truncates on a narrow header. Playwright checks that the landing heading stays inside a 390px viewport. Focus rings, labels, table captions, and a skip link are in the shell. Charts are labeled counts, not color-only series. `prefers-reduced-motion` is respected by the theme transition styles already in the global sheet.
+The sidebar is a sheet below the `lg` breakpoint. At widths up to 760px ledger tables stack into labeled rows. Wider tables scroll inside their frame. The account menu uses an initial. Playwright checks that the landing heading stays inside a 390px viewport. Focus rings, labels, table captions, and a skip link are in the shell. Charts include numerical values. The dashboard enables entrance, strip and sidebar animation only when the browser allows motion. UTC formatting is consistent across browser engines.
 
 ## Checks
 
@@ -99,11 +156,14 @@ From `frontend/`, with Node.js 24 on `PATH`:
 npm test
 npm run typecheck
 npm run lint
+npm run test:dashboard
 npm run build
 npm run test:e2e
 ```
 
-Playwright starts the production server. Chromium and WebKit cover the landing page, the unsigned `/app` redirect, and the production 404 for `/dev/preview`. Those tests do not upload a file or record a review.
+The dashboard suite starts a development preview server on port 3088. It uses fixture data and exercises all ten routes in Chromium and WebKit. The settings preview only exposes appearance controls.
+
+Start the local API on port 8000 for the unauthenticated profile assertion. Playwright starts the production frontend server. Chromium and WebKit cover the landing page, its fixed light appearance, fixed light sign-in with Google and GitHub marks, the unsigned `/app` redirect, and the production 404 for `/dev/preview`. Those tests do not upload a file or record a review.
 
 Local development: `npm run dev`, then http://localhost:3000. The demonstration is http://localhost:3000/dev/preview while `NODE_ENV` is `development`.
 
@@ -113,3 +173,39 @@ Local development: `npm run dev`, then http://localhost:3000. The demonstration 
 - Attach `readEventStream` to a live run and verify reconnect and duplicate event ids.
 - Confirm profile save and workspace creation from `/app/settings` against the live account API.
 - Measure a production browser session. Dev compile times are not a Lighthouse score.
+
+### Post-login presentation
+
+Workspace setup uses a centered translucent form with the profile menu. The normal navigation and workspace selector appear after setup. The dashboard header scrolls with the page. Page headings replace breadcrumbs. The public and authentication shells are separate.
+
+Design references include [Muzli dashboard examples](https://muz.li/blog/best-dashboard-design-examples-inspirations-for-2026/) and [Naimur Rahman's dashboard study](https://dribbble.com/shots/27591082-AI-Trading-Signals-Dashboard-UI-Design).
+
+Workspace setup now shares the light authentication background and hides the theme control. Dashboard appearance preferences resume after setup. The public navigation expands at 1120 px. Explore demo opens the selected reconciliation case and a five-step tour with previous, next and exit controls. Public pages set a light document canvas for overscroll.
+
+The dashboard follows the current appearance without a theme button. A single workspace uses a static label. Multiple workspaces open a separate menu below the label. The profile menu closes on Escape or an outside click.
+
+The dashboard uses a single background across desktop navigation, header and content. The decision ring has a centered inset and Recent activity uses plain timestamped rows.
+
+Overview uses one shared teal and slate gradient. Decision shares and counts follow the [Carbon chart anatomy guidance](https://www.carbondesignsystem.com/building-blocks/data-visualization/chart-anatomy).
+
+The open decision arc uses rounded ends and a responsive legend. Select a category to see its count and percentage.
+
+Desktop headings without actions share a row with workspace controls. Decision arcs use muted teal, lavender and amber with separate light and dark shades.
+
+Overview and run details reserve a separate row for workspace controls to keep page actions accessible after navigation.
+
+The dashboard retains its own background during workspace lookup. Setup appears only after an empty result.
+
+### Loading and navigation
+
+The public home page skips session lookup. Protected navigation retains server checks. The client fetches verified identity and owned workspaces concurrently and waits for both before releasing data. Account reads run in parallel. Dashboard routes use layout-specific skeletons with reduced-motion support and immediate scroll reset. The runs list waits for dataset names and reports lookup errors with retry.
+
+Dashboard filters use DashboardSelect for run status, audit actor and fault scenario. The popup uses a portal, a gap from the trigger and a scrollable list. New reconciliation uses file inputs and the shared workspace and account menus. Use Node 24 for local development.
+
+The dashboard renders its navigation and skeleton independently of the URL reader. Sidebar links prefetch on hover or keyboard focus. Workspace initialization offers a retry after 12 seconds and ignores late results from expired attempts.
+
+The default logo is monochrome. The browser SVG, fallback ICO and Apple home screen PNG use the inverse shield on charcoal. The idle Next.js development badge is disabled. Build and runtime errors remain visible.
+
+The only declared tab icon is /ledgerguard-mono-v2.png. SVG and ICO remain available for older requests.
+
+The optional three-step workspace tour opens from the empty Overview or the profile menu. It links to New reconciliation, Reconciliations and Review queue. Closing it does not create or change financial records.

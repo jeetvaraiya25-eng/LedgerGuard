@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import {
-  confirmationEmailWasSent,
+  accountStatusHidden,
   confirmationRedirectCode,
   linkFailureMessage,
   rateLimitSeconds,
@@ -22,10 +22,11 @@ test("supabase expired codes map to a consumed link", () => {
   assert.equal(confirmationRedirectCode(null, "unexpected"), "expired")
 })
 
-test("duplicate signup does not count as a sent email", () => {
-  assert.equal(confirmationEmailWasSent([]), false)
-  assert.equal(confirmationEmailWasSent([{ provider: "email" }]), true)
-  assert.equal(confirmationEmailWasSent(undefined), false)
+test("account-state responses use neutral feedback", () => {
+  assert.equal(accountStatusHidden({code: "user_already_exists"}), true)
+  assert.equal(accountStatusHidden({message: "already registered"}), true)
+  assert.deepEqual(resendFeedback({code: "email_exists"}), resendFeedback(null))
+  assert.equal(linkFailureMessage("constructor"), null)
 })
 
 test("a rejected session is not described as a blocked cookie", () => {
@@ -47,6 +48,6 @@ test("resend failures do not claim that a message was sent", () => {
   assert.equal(limited.waitSeconds, 45)
   assert.equal(limited.message.includes("No message was sent"), true)
   const missing = resendFeedback({ message: "User not found" })
-  assert.equal(missing.sent, false)
+  assert.deepEqual(missing, resendFeedback(null))
   assert.equal(rateLimitSeconds("too many requests"), 60)
 })

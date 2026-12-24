@@ -94,7 +94,7 @@ test("duplicate signup does not claim that a confirmation email was sent", async
   await textbox(page, "Password").fill("correct-horse-1")
   await textbox(page, "Confirm password").fill("correct-horse-1")
   await page.getByRole("button", { name: "Create account" }).click()
-  await expect(page.getByText("No new confirmation message was sent.")).toBeVisible()
+  await expect(page.getByText("Check your email and open the confirmation link if one arrives.")).toBeVisible()
   await expect(page.getByRole("button", { name: "Resend confirmation email" })).toBeVisible()
 })
 
@@ -164,21 +164,35 @@ test("signup shows a loading label while the request is open", async ({ page }) 
   await expect(page.getByText("Check your email and open the confirmation link")).toBeVisible()
 })
 
-test("google sign-in starts at the provider and does not complete consent", async ({ page }) => {
-  await mockSupabase(page, async (route, url) => {
-    if (url.pathname.includes("/authorize")) {
-      await route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>stopped</title>" })
-      return
-    }
-    await fulfillJson(route, 200, {})
-  })
-  await page.goto("/login")
-  const requestPromise = page.waitForRequest((request) => request.url().includes("/authorize"))
-  await page.getByRole("button", { name: "Continue with Google" }).click()
-  const request = await requestPromise
-  const url = new URL(request.url())
-  expect(url.searchParams.get("provider")).toBe("google")
-  expect(url.searchParams.get("redirect_to") ?? "").toContain("http://localhost:3000/auth/callback")
+for (const provider of ["Google", "GitHub"]) {
+  for (const path of ["/login", "/signup"]) {
+    test(`${provider} starts PKCE from ${path}`, async ({ page }) => {
+      await mockSupabase(page, route => route.fulfill({ status: 200, contentType: "text/html", body: "<title>stopped</title>" }))
+      await page.goto(path)
+      const start = page.waitForRequest(request => request.url().includes("/authorize"))
+      await page.getByRole("button", { name: "Continue with " + provider }).click()
+      const params = new URL((await start).url()).searchParams
+      expect(params.get("provider")).toBe(provider.toLowerCase())
+      expect(params.get("redirect_to")).toContain("http://localhost:3000/auth/callback")
+      expect(params.get("code_challenge_method")?.toLowerCase()).toBe("s256")
+      expect(Boolean(params.get("code_challenge"))).toBe(true)
+    })
+  }
+}
+
+test("session POST redirects as GET and rejects cross-origin requests", async ({ request }) => {
+  const response = await request.post("/auth/session", { headers: { Origin: "https://example.invalid" }, form: {}, maxRedirects: 0 })
+  expect(response.status()).toBe(303)
+  expect(response.headers().location).toContain("/login?error=verify")
+})
+
+test("wrong recovery type and expired links cannot start a reset", async ({ page }) => {
+  await page.goto("/reset-password?token_hash=fixture&type=signup")
+  await expect(page).toHaveURL(/forgot-password.*missing/)
+  await mockSupabase(page, route => fulfillJson(route, 403, { error_code: "otp_expired", msg: "Expired" }))
+  await page.goto("/reset-password?token_hash=fixture&type=recovery")
+  await expect(page).toHaveURL(/forgot-password.*consumed/)
+  await expect(alert(page)).toContainText("expired")
 })
 
 test("cancelled provider and consumed confirmation links are explained", async ({ page }) => {
@@ -308,4 +322,75 @@ test("recovery failure and an unauthenticated profile request stay safe", async 
   const body = await response.text()
   expect(body).toContain("unauthenticated")
   expect(body).not.toContain("eyJ")
+})
+
+test("account entry and recovery pages resize without a theme control", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ledgerguard-theme", "dark"))
+  const user = { id: fakeUserId, aud: "authenticated", app_metadata: {}, user_metadata: {} }
+  await mockSupabase(page, async (route, url) => {
+    if (url.pathname.endsWith("/verify")) {
+      return fulfillJson(route, 200, {
+        access_token: "test.header.signature", refresh_token: "test-refresh",
+        expires_in: 3600, token_type: "bearer", user,
+      })
+    }
+    if (url.pathname.endsWith("/user")) return fulfillJson(route, 200, user)
+    await fulfillJson(route, 401, { message: "invalid" })
+  })
+  for (const path of ["/login", "/signup", "/forgot-password", "/reset-password?token_hash=fixture&type=recovery"]) {
+    await page.goto(path)
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+    await expect(page.getByRole("button", { name: /theme/i })).toHaveCount(0)
+    await expect(page.locator(".lg-light:visible")).toHaveCSS("color-scheme", "light")
+    for (const width of [1280, 1470, 900, 390, 320]) {
+      await page.setViewportSize({ width, height: 835 })
+      await expect(page.locator(".lg-light:visible")).toHaveCSS("width", width + "px")
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    }
+  }
+  await expect(page.getByRole("button", { name: "Save password" })).toBeVisible()
+  await page.locator("#new-password").fill("example-password-one")
+  await page.locator("#confirm-password").fill("example-password-two")
+  await page.getByRole("button", { name: "Save password" }).click()
+  await expect(alert(page)).toContainText("Those passwords do not match.")
+})
+
+
+test("mock recovery preserves the PKCE verifier and reports a successful update", async ({ page }) => {
+  const user = { id: fakeUserId, aud: "authenticated", app_metadata: {}, user_metadata: {} }
+  let updated = false
+  await mockSupabase(page, async (route, url) => {
+    if (url.pathname.endsWith("/recover")) return fulfillJson(route, 200, {})
+    if (url.pathname.endsWith("/token")) {
+      expect(url.searchParams.get("grant_type")).toBe("pkce")
+      return fulfillJson(route, 200, {
+        access_token: "test.header.signature", refresh_token: "test-refresh",
+        expires_in: 3600, token_type: "bearer", user,
+      })
+    }
+    if (url.pathname.endsWith("/user")) {
+      if (route.request().method() === "PUT") updated = true
+      return fulfillJson(route, 200, user)
+    }
+    await fulfillJson(route, 401, { message: "invalid" })
+  })
+  await page.goto("/forgot-password")
+  await textbox(page, "Email").fill("fixture@example.com")
+  await page.getByRole("button", { name: "Send recovery email" }).click()
+  await expect(page.getByText(/If this address is eligible/)).toBeVisible()
+  await page.goto("/reset-password?code=fixture")
+  await page.locator("#new-password").fill("test-only-password")
+  await page.locator("#confirm-password").fill("test-only-password")
+  await page.getByRole("button", { name: "Save password" }).click()
+  await expect(page.getByRole("heading", { name: "Password updated" })).toBeVisible()
+  expect(updated).toBe(true)
+  expect(new URL(page.url()).search).toBe("")
+})
+
+test("recovery rate limit gives a wait time", async ({ page }) => {
+  await mockSupabase(page, route => fulfillJson(route, 429, { msg: "Only request this after 30 seconds." }))
+  await page.goto("/forgot-password")
+  await textbox(page, "Email").fill("fixture@example.com")
+  await page.getByRole("button", {name: "Send recovery email"}).click()
+  await expect(alert(page)).toContainText("Wait 30 seconds")
 })
