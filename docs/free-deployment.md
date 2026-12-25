@@ -1,6 +1,6 @@
 # Free deployment
 
-**Status: deployed on the free hosts.** The frontend is `https://ledgerguard-snowy.vercel.app`. The API is `https://ledgerguard-api-6sp4.onrender.com`. The hosted database revision is `0004_usage_permissions`. Production live Gemini runs used `gemini-3.6-flash`. Billing was not changed.
+**Status: deployed on the free hosts.** The frontend is `https://ledgerguard-snowy.vercel.app`. The API is `https://ledgerguard-api-6sp4.onrender.com`. The hosted database revision is `0005_native_currency`. Production live Gemini runs used `gemini-3.6-flash`. Billing was not changed.
 
 The application can run as one Vercel Hobby frontend and one Render Free web service. The existing Supabase Free database and authentication, and the existing Brevo Free email delivery, stay in place. Gemini is allowed only while the Google project remains on the Free tier with no billing account.
 
@@ -177,4 +177,4 @@ Set `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUP
 
 ## What remains unverified
 
-Render and Vercel are deployed. No billing change was made. The hosted schema is at `0004_usage_permissions`. Hosted jobs have been processed by the combined worker. Hosted cold start, live inbox, OAuth consent completion, and several production authentication flows still need a later check.
+Render and Vercel are deployed. No billing change was made. The hosted schema is `0005_native_currency`. Hosted jobs have been processed by the combined worker. Hosted cold start, live inbox, OAuth consent completion, and several production authentication flows still need a later check.

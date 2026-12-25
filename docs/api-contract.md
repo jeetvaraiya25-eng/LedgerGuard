@@ -85,9 +85,9 @@ Event reads use `after` instead of `page`.
 | Method | Path | Success | Notes |
 | --- | --- | --- | --- |
 | `GET` | `/me` | 200 | 404 `profile_missing` when the profile row does not exist. |
-| `PUT` | `/me` | 200 | Display name and avatar URL. A client `id` is rejected. |
-| `GET` | `/workspaces` | 200 | Workspaces owned by the token subject. |
-| `POST` | `/workspaces` | 201 | Owner is the token subject. A duplicate name returns 409. |
+| `PUT` | `/me` | 200 | Display name, avatar URL, and `default_currency`. A client `id` is rejected. Unsupported currency codes return 422. |
+| `GET` | `/workspaces` | 200 | Workspaces owned by the token subject, including `currency`. |
+| `POST` | `/workspaces` | 201 | Owner is the token subject. Optional `currency` defaults to the profile preference, then USD. A duplicate name returns 409. Workspace currency is immutable. |
 | `GET` | `/workspaces/{workspace_id}` | 200 | Another user's workspace returns 404. |
 
 ## Samples
@@ -108,7 +108,7 @@ Event reads use `after` instead of `page`.
 { "name": "Demonstration books", "preset": null, "seed": 12 }
 ```
 
-`preset` is omitted, `small`, or `medium`. The response is the dataset object: `id`, `workspace_id`, `name`, `fingerprint`, `record_count`, `created_at`.
+`preset` is omitted, `small`, or `medium`. The response is the dataset object: `id`, `workspace_id`, `name`, `currency`, `fingerprint`, `record_count`, `created_at`. A new dataset inherits the workspace currency.
 
 `POST /datasets/{dataset_id}/files` accepts either:
 
@@ -193,7 +193,8 @@ A decision includes `decision_key`, `record_ids`, `rule_id`, `auto_resolved`, `h
 | `observed_shortfall_cents` | Sum of observed differences derived from current-run source rows. Distinct from stored historical discrepancy. |
 | `unresolved_exposure_cents` | Sum of known unresolved exposure on current-run decisions, counted once per case. Not a confirmed loss, and not added to outstanding or discrepancy. |
 | `unresolved_exposure_unknown` | Current-run unresolved decisions whose exposure could not be counted. |
-| `amounts_available` | False when current completed runs mix currencies or use a currency other than USD. |
+| `amounts_available` | False when current completed runs mix currencies or the currency does not match the workspace. |
+| `currency` | Workspace currency when amounts are available. Mixed current currencies report `MIXED` and null money totals. |
 | `duplicate_exceptions` | Current-run decisions that list duplicate record ids. |
 | `unmatched_records` | Source rows with no authorized allocation on the current completed run of their own dataset. |
 | `processing_mode` | Mode of the newest run, or null. |

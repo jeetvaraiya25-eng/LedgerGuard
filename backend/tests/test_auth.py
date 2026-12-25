@@ -274,7 +274,7 @@ def test_profile_flush_resolves_the_auth_user_foreign_key() -> None:
         connection.exec_driver_sql(
             "CREATE TABLE user_profiles ("
             "id CHAR(32) PRIMARY KEY, display_name VARCHAR(120), "
-            "avatar_url VARCHAR(2048), created_at DATETIME, updated_at DATETIME)"
+            "avatar_url VARCHAR(2048), default_currency VARCHAR(3), created_at DATETIME, updated_at DATETIME)"
         )
     now = datetime.now(timezone.utc)
     with Session(engine) as session:

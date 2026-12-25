@@ -1,6 +1,6 @@
 # Database
 
-**Status: financial tables exist.** The repository revisions run through `0004_usage_permissions`. The hosted database is at that revision. `0002_financial_workflow` adds the financial tables. It does not alter `auth.users`, `user_profiles`, or `workspaces`.
+**Status: financial tables exist.** The repository revisions run through `0005_native_currency`. The hosted database is at `0005_native_currency`. `0002_financial_workflow` adds the financial tables. `0005_native_currency` adds `user_profiles.default_currency`, `workspaces.currency`, and `financial_datasets.currency`, all defaulting to `USD`. Existing financial records, hashes, allocations, reviews, and audit rows are not rewritten. `amount_cents` remains the integer minor-unit amount for every supported two-decimal currency.
 
 ## Commands
 
@@ -77,6 +77,6 @@ The session-pooler login used by the API is the privileged `postgres` role. That
 
 ## Where this was applied
 
-On 10 December 2026 the configured LedgerGuard database moved from `0001_profiles_workspaces` to `0002_financial_workflow`. Later revisions `0003_usage` and `0004_usage_permissions` were applied. The Batch 2 production check saw hosted revision `0004_usage_permissions`. The URL was not printed.
+On 10 December 2026 the configured LedgerGuard database moved from `0001_profiles_workspaces` to `0002_financial_workflow`. Later revisions `0003_usage`, `0004_usage_permissions`, and `0005_native_currency` were applied. After `0005_native_currency`, existing profiles, workspaces, and datasets remained USD, and financial record counts were unchanged. The URL was not printed.
 
 Automated migration, locking, and isolation tests use a temporary local PostgreSQL 16 cluster. They do not use the hosted database. The local cluster result and the hosted schema check are separate.

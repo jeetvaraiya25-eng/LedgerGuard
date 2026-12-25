@@ -531,9 +531,12 @@ def _payload(decision: Decision, records: list[Any]) -> dict[str, Any]:
         for key in ("description", "counterparty", "reference"):
             body[key] = str(body[key])[:240]
         rows.append(body)
+    currencies = {str(body.get("currency") or "") for body in rows}
     return {
         "untrusted_payload": {
             "records": rows,
+            "currency": next(iter(currencies)) if len(currencies) == 1 else None,
+            "amount_unit": "integer_minor_units",
             "rule_id": decision.rule_id,
             "investigation": decision.investigation,
             "candidate_record_ids": list(decision.candidate_record_ids),

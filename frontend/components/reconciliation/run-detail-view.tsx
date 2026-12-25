@@ -229,14 +229,14 @@ export function RunDetailView({ runId, preview = false }: { runId: string; previ
                       <td data-label="Disposition" className="px-3 py-2">{item.decision_key || "Recorded"}</td>
                       <td data-label="Rule" className="px-3 py-2">{item.rule_id || "Not recorded"}</td>
                       <td data-label="Authorization" className="px-3 py-2">{item.authorization_source ?? (item.auto_resolved ? "automatic" : "not authorized")}</td>
-                      <td data-label="Outstanding" className="px-3 py-2">{formatKnownCents(item.outstanding_cents, item.outstanding_known ?? item.auto_resolved)}</td>
+                      <td data-label="Outstanding" className="px-3 py-2">{formatKnownCents(item.outstanding_cents, item.outstanding_known ?? item.auto_resolved, item.currency ?? "USD")}</td>
                       <td data-label="Discrepancy" className="px-3 py-2">
-                        <MoneyCell cents={item.discrepancy_cents} />
+                        <MoneyCell cents={item.discrepancy_cents} currency={item.currency ?? "USD"} />
                         {item.observed_shortfall_cents != null && item.observed_shortfall_cents !== item.discrepancy_cents
-                          ? <span className="block text-muted-foreground">Observed {formatCents(item.observed_shortfall_cents)}</span>
+                          ? <span className="block text-muted-foreground">Observed {formatCents(item.observed_shortfall_cents, item.currency ?? "USD")}</span>
                           : null}
                       </td>
-                      <td data-label="Unresolved exposure" className="px-3 py-2">{item.unresolved_exposure_known ? <MoneyCell cents={item.unresolved_exposure_cents ?? 0} /> : "Unknown"}</td>
+                      <td data-label="Unresolved exposure" className="px-3 py-2">{item.unresolved_exposure_known ? <MoneyCell cents={item.unresolved_exposure_cents ?? 0} currency={item.currency ?? "USD"} /> : "Unknown"}</td>
                     </tr>
                   ))}
                 </tbody>

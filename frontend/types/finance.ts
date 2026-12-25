@@ -11,6 +11,7 @@ export type Dataset = {
   name: string
   fingerprint: string
   record_count: number
+  currency?: string | null
   created_at: string | null
 }
 
@@ -67,6 +68,7 @@ export type Decision = {
   unresolved_exposure_cents?: number | null
   unresolved_exposure_known?: boolean
   authorized_allocation_cents?: number
+  currency?: string | null
   duplicate_record_ids: string[]
   explanation: string | null
   created_at?: string | null
@@ -88,6 +90,7 @@ export type ReviewItem = {
   missing_evidence_cents?: number | null
   unresolved_exposure_cents?: number | null
   unresolved_exposure_known?: boolean
+  currency?: string | null
   verifier_verdict: string | null
   integrity_verdict: string | null
   evidence: unknown

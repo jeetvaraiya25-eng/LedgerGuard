@@ -8,6 +8,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.currency import SUPPORTED_SET, normalize_currency
 from app.matching.config import MatchConfig
 from app.matching.models import MatchInputError
 from app.matching.validate import load_records, raw_row_hash
@@ -40,7 +41,12 @@ def safe_filename(filename: str) -> str:
     return filename
 
 
-def parse_upload(filename: str, content: bytes, source_type: str) -> list[dict[str, Any]]:
+def parse_upload(
+    filename: str,
+    content: bytes,
+    source_type: str,
+    expected_currency: str | None = None,
+) -> list[dict[str, Any]]:
     """Validate one file and return canonical records. Invalid files raise."""
     safe_filename(filename)
     if source_type not in _SOURCES:
@@ -52,16 +58,24 @@ def parse_upload(filename: str, content: bytes, source_type: str) -> list[dict[s
     if filename.endswith(".json"):
         rows = _json_rows(content, source_type)
     else:
-        rows = _csv_rows(content, source_type)
+        rows = _csv_rows(content, source_type, expected_currency)
     if not rows or len(rows) > MAX_ROWS:
         raise IngestError([_issue(0, "file", "File must contain between 1 and 5000 records.")])
-    canonical, errors = _canonicalize(rows, source_type)
+    canonical, errors = _canonicalize(rows, source_type, expected_currency)
+    currencies = {row["currency"] for row in canonical}
+    if len(currencies) > 1:
+        errors.append(_issue(0, "currency", "A file must use one supported currency."))
     if errors:
         raise IngestError(errors)
     try:
         grouped = {"bank_statement": [], "ledger": [], "invoice": []}
         grouped[source_type] = canonical
-        load_records(grouped["bank_statement"], grouped["ledger"], grouped["invoice"], MatchConfig())
+        load_records(
+            grouped["bank_statement"],
+            grouped["ledger"],
+            grouped["invoice"],
+            MatchConfig(currencies=(expected_currency,) if expected_currency else MatchConfig().currencies),
+        )
     except MatchInputError as exc:
         raise IngestError(
             [_issue(0, item.get("field", "record"), item.get("message", "Record was rejected.")) for item in exc.errors]
@@ -87,7 +101,7 @@ def _json_rows(content: bytes, source_type: str) -> list[Any]:
     return payload
 
 
-def _csv_rows(content: bytes, source_type: str) -> list[dict[str, str]]:
+def _csv_rows(content: bytes, source_type: str, expected_currency: str | None) -> list[dict[str, str]]:
     try:
         text = content.decode("utf-8")
     except UnicodeError:
@@ -98,7 +112,8 @@ def _csv_rows(content: bytes, source_type: str) -> list[dict[str, str]]:
         reader = csv.DictReader(io.StringIO(text), strict=True)
         fieldnames = reader.fieldnames or []
         unknown = [name for name in fieldnames if name not in _COLUMNS]
-        missing = [name for name in _REQUIRED if name not in fieldnames]
+        required = [name for name in _REQUIRED if name != "currency" or expected_currency is None]
+        missing = [name for name in required if name not in fieldnames]
         if unknown or missing or ("amount" not in fieldnames and "amount_cents" not in fieldnames):
             raise IngestError([_issue(1, "columns", "CSV columns do not match the documented format.")])
         rows = []
@@ -111,7 +126,11 @@ def _csv_rows(content: bytes, source_type: str) -> list[dict[str, str]]:
         raise IngestError([_issue(0, "file", "CSV file could not be read.")]) from None
 
 
-def _canonicalize(rows: list[Any], source_type: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def _canonicalize(
+    rows: list[Any],
+    source_type: str,
+    expected_currency: str | None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     canonical: list[dict[str, Any]] = []
     errors: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -124,7 +143,7 @@ def _canonicalize(rows: list[Any], source_type: str) -> tuple[list[dict[str, Any
         if any(isinstance(v, str) and ("\x00" in v or re.search(r"[\ud800-\udfff]", v)) for v in row.values()):
             errors.append(_issue(index, "record", "Invalid text encoding."))
             continue
-        built = _one(index, row, source_type, seen, errors)
+        built = _one(index, row, source_type, seen, errors, expected_currency)
         if built is not None:
             canonical.append(built)
     return canonical, errors
@@ -136,6 +155,7 @@ def _one(
     source_type: str,
     seen: set[str],
     errors: list[dict[str, Any]],
+    expected_currency: str | None,
 ) -> dict[str, Any] | None:
     if row.get("source_type") not in {None, "", source_type}:
         errors.append(_issue(index, "source_type", "Source type does not match the upload."))
@@ -149,12 +169,26 @@ def _one(
             errors.append(_issue(index, "record_id", "Record id is duplicated."))
         seen.add(record_id)
     amount = _cents(index, row, errors)
-    currency = row.get("currency")
-    if not isinstance(currency, str) or currency.strip() not in MatchConfig().currencies:
-        errors.append(_issue(index, "currency", "Currency must be USD."))
-        currency = ""
+    raw_currency = row.get("currency")
+    if raw_currency in {None, ""}:
+        if expected_currency:
+            currency = expected_currency
+        else:
+            errors.append(_issue(index, "currency", "Currency is required."))
+            currency = ""
     else:
-        currency = currency.strip()
+        currency = normalize_currency(raw_currency) or ""
+        if not currency or currency not in SUPPORTED_SET:
+            errors.append(_issue(index, "currency", "Currency is not supported."))
+            currency = ""
+        elif expected_currency and currency != expected_currency:
+            errors.append(
+                _issue(
+                    index,
+                    "currency",
+                    f"Currency {currency} does not match the workspace currency {expected_currency}.",
+                )
+            )
     direction = row.get("direction")
     if not isinstance(direction, str) or direction.strip() not in {"debit", "credit"}:
         errors.append(_issue(index, "direction", "Direction must be debit or credit."))

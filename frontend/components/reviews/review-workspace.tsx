@@ -130,8 +130,8 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
                 <button type="button" className="w-full px-3 py-3 text-left text-sm hover:bg-muted" aria-pressed={selected?.id === item.id} disabled={submitting} onClick={() => { if (selected?.id !== item.id) resetDraft(); setSelectedId(item.id) }}>
                   <span className="font-medium">{item.reason_code.replaceAll("_", " ")}</span>
                   <span className="mt-1 block text-muted-foreground">{formatTimestampPrecise(item.created_at)}</span>
-                  <span className="num mt-1 block">{formatCents(item.discrepancy_cents)}</span>
-                  {item.missing_evidence_cents != null ? <span className="num mt-1 block">Missing evidence {formatCents(item.missing_evidence_cents)}</span> : null}
+                  <span className="num mt-1 block">{formatCents(item.discrepancy_cents, item.currency ?? "USD")}</span>
+                  {item.missing_evidence_cents != null ? <span className="num mt-1 block">Missing evidence {formatCents(item.missing_evidence_cents, item.currency ?? "USD")}</span> : null}
                 </button>
               </li>
             ))}
@@ -149,11 +149,11 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
                 <div><dt className="text-muted-foreground">Run ID</dt><dd><CopyValue value={selected.run_id} /></dd></div>
                 <div><dt className="text-muted-foreground">Records</dt><dd>{selected.record_ids.join(", ")}</dd></div>
                 <div><dt className="text-muted-foreground">Candidates</dt><dd>{selected.candidate_record_ids.join(", ") || "None stored"}</dd></div>
-                <div><dt className="text-muted-foreground">Outstanding</dt><dd className="num">{formatKnownCents(selected.outstanding_cents, selected.outstanding_known ?? selected.outstanding_cents > 0)}</dd></div>
-                <div><dt className="text-muted-foreground">Discrepancy</dt><dd className="num">{formatCents(selected.discrepancy_cents)}</dd></div>
-                <div><dt className="text-muted-foreground">Observed shortfall</dt><dd className="num">{selected.observed_shortfall_cents == null ? "Unknown" : formatCents(selected.observed_shortfall_cents)}</dd></div>
-                <div><dt className="text-muted-foreground">Missing evidence</dt><dd className="num">{selected.missing_evidence_cents == null ? "None" : formatCents(selected.missing_evidence_cents)}</dd></div>
-                <div><dt className="text-muted-foreground">Unresolved exposure</dt><dd className="num">{selected.unresolved_exposure_known ? formatCents(selected.unresolved_exposure_cents ?? 0) : "Unknown"}</dd></div>
+                <div><dt className="text-muted-foreground">Outstanding</dt><dd className="num">{formatKnownCents(selected.outstanding_cents, selected.outstanding_known ?? selected.outstanding_cents > 0, selected.currency ?? "USD")}</dd></div>
+                <div><dt className="text-muted-foreground">Discrepancy</dt><dd className="num">{formatCents(selected.discrepancy_cents, selected.currency ?? "USD")}</dd></div>
+                <div><dt className="text-muted-foreground">Observed shortfall</dt><dd className="num">{selected.observed_shortfall_cents == null ? "Unknown" : formatCents(selected.observed_shortfall_cents, selected.currency ?? "USD")}</dd></div>
+                <div><dt className="text-muted-foreground">Missing evidence</dt><dd className="num">{selected.missing_evidence_cents == null ? "None" : formatCents(selected.missing_evidence_cents, selected.currency ?? "USD")}</dd></div>
+                <div><dt className="text-muted-foreground">Unresolved exposure</dt><dd className="num">{selected.unresolved_exposure_known ? formatCents(selected.unresolved_exposure_cents ?? 0, selected.currency ?? "USD") : "Unknown"}</dd></div>
                 <div><dt className="text-muted-foreground">Verifier</dt><dd>{selected.verifier_verdict ?? "Not required or not recorded"}</dd></div>
                 <div><dt className="text-muted-foreground">Integrity</dt><dd>{selected.integrity_verdict ?? "Not applicable until a settlement is proposed"}</dd></div>
                 <div><dt className="text-muted-foreground">Opened</dt><dd>{formatTimestampPrecise(selected.created_at)}</dd></div>

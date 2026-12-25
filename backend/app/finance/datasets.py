@@ -17,6 +17,7 @@ from app.database.finance import (
     ReviewRequest,
     SourceFile,
 )
+from app.currency import DEFAULT_CURRENCY, SUPPORTED_SET
 from app.database.models import Workspace
 from app.exceptions import AppError
 from app.config import get_settings
@@ -25,7 +26,7 @@ from app.finance.amounts import reporting_amounts
 from app.finance.audit import add_audit
 from app.finance.errors import flush
 from app.finance.ingest import IngestError, content_sha256, parse_upload
-from app.finance.sample import demo_records, preset_records
+from app.finance.sample import demo_records, labeled_records, preset_records
 from app.integrity.schema import POLICY_VERSION
 from app.resilience.checkpoint import dataset_fingerprint
 
@@ -48,12 +49,13 @@ def dataset_for(session: Session, user_id: uuid.UUID, dataset_id: uuid.UUID) -> 
 
 
 def create_dataset(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID, name: str) -> dict[str, Any]:
-    workspace_for(session, user_id, workspace_id)
+    workspace = workspace_for(session, user_id, workspace_id)
     dataset = FinancialDataset(
         workspace_id=workspace_id,
         owner_id=user_id,
         name=name,
         origin="upload",
+        currency=workspace.currency or DEFAULT_CURRENCY,
         fingerprint="",
         record_count=0,
     )
@@ -108,7 +110,7 @@ def add_file(
     if dataset.origin != "upload":
         raise AppError(code="validation_error", message="Sample datasets do not accept uploads.", status_code=422)
     try:
-        records = parse_upload(filename, content, source_type)
+        records = parse_upload(filename, content, source_type, dataset.currency)
     except IngestError as exc:
         add_audit(
             session,
@@ -190,9 +192,9 @@ def create_sample(
     preset: str | None,
     seed: int,
 ) -> dict[str, Any]:
-    workspace_for(session, user_id, workspace_id)
+    workspace = workspace_for(session, user_id, workspace_id)
     try:
-        records = demo_records() if preset is None else preset_records(preset, seed)[0]
+        records = demo_records(workspace.currency) if preset is None else labeled_records(preset_records(preset, seed)[0], workspace.currency)
     except ValueError:
         raise AppError(code="validation_error", message="Preset must be small or medium.", status_code=422) from None
     except Exception:
@@ -205,6 +207,7 @@ def create_sample(
         owner_id=user_id,
         name=name,
         origin="sample",
+        currency=workspace.currency or DEFAULT_CURRENCY,
         fingerprint="",
         record_count=0,
     )
@@ -276,7 +279,7 @@ def unmatched_record_count(
 
 def summary(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID) -> dict[str, Any]:
     """Workspace totals. Current balances use the latest completed run of each dataset."""
-    workspace_for(session, user_id, workspace_id)
+    workspace = workspace_for(session, user_id, workspace_id)
     datasets = session.scalar(select(func.count()).select_from(FinancialDataset).where(FinancialDataset.workspace_id == workspace_id)) or 0
     runs = session.scalar(select(func.count()).select_from(ReconciliationRun).where(ReconciliationRun.workspace_id == workspace_id)) or 0
     record_count = session.scalar(select(func.count()).select_from(FinancialRecord).where(FinancialRecord.workspace_id == workspace_id)) or 0
@@ -312,8 +315,13 @@ def summary(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID) -> di
         for row in record_rows
         if row.dataset_id in current_by_dataset
     }
-    amounts_available = len(current_currencies) <= 1 and current_currencies <= {"USD"}
-    currency = next(iter(current_currencies), "USD") if amounts_available else ("MIXED" if len(current_currencies) > 1 else next(iter(current_currencies), None))
+    workspace_currency = workspace.currency or DEFAULT_CURRENCY
+    single = next(iter(current_currencies), workspace_currency) if len(current_currencies) <= 1 else None
+    amounts_available = (
+        len(current_currencies) <= 1
+        and (not current_currencies or (single in SUPPORTED_SET and single == workspace_currency))
+    )
+    currency = single if amounts_available else ("MIXED" if len(current_currencies) > 1 else next(iter(current_currencies), workspace_currency))
     exposure = 0
     exposure_unknown = 0
     observed_shortfall = 0
@@ -327,7 +335,7 @@ def summary(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID) -> di
         authorized = bool(item.auto_resolved or item.human_authorized)
         if not reported["outstanding_known"]:
             outstanding_unknown += 1
-        if not amounts_available or reported["currency"] not in {None, "USD"}:
+        if not amounts_available or reported["currency"] not in {None, workspace_currency}:
             if not authorized:
                 exposure_unknown += 1
             if reported["observed_shortfall_cents"] is None and not authorized:
@@ -456,6 +464,7 @@ def _dataset(dataset: FinancialDataset) -> dict[str, Any]:
         "origin": dataset.origin,
         "fingerprint": dataset.fingerprint,
         "record_count": dataset.record_count,
+        "currency": dataset.currency,
         "policy_version": POLICY_VERSION,
         "created_at": _iso(dataset.created_at),
     }

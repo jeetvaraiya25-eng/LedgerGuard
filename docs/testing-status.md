@@ -1,5 +1,13 @@
 # Testing status
 
+## Native multi-currency · 25 December 2026
+
+Local automated checks for this batch: 210 backend tests passed and 1 live Gemini test was skipped, 44 generator/evaluation/chaos tests, 72 frontend unit tests, TypeScript, ESLint, the production build, 46 dashboard preview checks, and 104 local production-browser checks. The skipped test is the live Gemini smoke call. No live Gemini call was made.
+
+The hosted database moved from `0004_usage_permissions` to `0005_native_currency` after a local logical backup. Existing profile, workspace, dataset, record, allocation, review, and audit counts stayed unchanged. Existing records remained USD. Phase 1 still has 28 source records.
+
+Local signed-in browser workflows were blocked because `localhost:3000` had no session and no authorized test mailbox was provided. Isolated PostgreSQL tests covered INR ingestion, eight-currency uploads, mixed-currency totals, and two-user denial. Production INR and EUR workflows are recorded only after the application deploy.
+
 ## Autonomous Batch 2 · 25 December 2026
 
 Production commit under test for the approval correction: `1d9d2302d82d01909e333ad06d553951873f4632`. Frontend `https://ledgerguard-snowy.vercel.app`, Vercel deployment `dpl_3xSNRB3ukdrkG8H4jUAxvkKNat3x`. Backend `https://ledgerguard-api-6sp4.onrender.com`, Render deploy `dep-dcn0ftivcj2c73c4he00`. Hosted schema `0004_usage_permissions`. The Phase 1 workspace `57d8e9d0-0379-4a41-bc27-f4789e5b4a0d` stayed unchanged: 2 runs.

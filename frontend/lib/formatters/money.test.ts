@@ -18,11 +18,24 @@ test("unknown outstanding is not formatted as confirmed zero", () => {
   assert.equal(formatKnownCents(0, true), "$0.00")
 })
 
-test("formatCents rejects unsafe numbers and non-USD currency", () => {
+test("formatCents rejects unsafe numbers and unsupported currency", () => {
   assert.equal(formatCents(Number.MAX_SAFE_INTEGER + 2), "Unavailable")
   assert.equal(formatCents(1.5), "Unavailable")
   assert.equal(formatCents("10.00"), "Unavailable")
-  assert.equal(formatCents(5000, "EUR"), "Unavailable")
+  assert.equal(formatCents(5000, "JPY"), "Unavailable")
+})
+
+test("supported currencies keep two decimals and Indian grouping", () => {
+  assert.equal(formatCents(5000, "EUR"), "€50.00")
+  assert.equal(formatCents(5000, "GBP"), "£50.00")
+  assert.equal(formatCents(125000050, "INR"), "₹12,50,000.50")
+  assert.equal(formatCents(12500000050, "INR"), "₹12,50,00,000.50")
+  assert.equal(formatCents(125000050, "USD"), "$1,250,000.50")
+  assert.equal(formatCents(5000, "AED"), "د.إ50.00")
+  assert.equal(formatCents(5000, "SGD"), "S$50.00 SGD")
+  assert.equal(formatCents(5000, "CAD"), "CA$50.00 CAD")
+  assert.equal(formatCents(5000, "AUD"), "A$50.00 AUD")
+  assert.equal(formatKnownCents(0, false, "INR"), "Not confirmed")
 })
 
 test("review comments must explain the decision", () => {

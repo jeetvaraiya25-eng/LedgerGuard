@@ -28,6 +28,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.currency import DEFAULT_CURRENCY, currency_check_sql
 from app.database.base import Base
 import app.database.finance  # noqa: F401
 
@@ -58,6 +59,7 @@ class UserProfile(Base):
             "avatar_url IS NULL OR char_length(btrim(avatar_url)) > 0",
             name="user_profiles_avatar_url_not_blank",
         ),
+        CheckConstraint(currency_check_sql("default_currency"), name="user_profiles_default_currency"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -67,6 +69,7 @@ class UserProfile(Base):
     )
     display_name: Mapped[str | None] = mapped_column(String(120))
     avatar_url: Mapped[str | None] = mapped_column(String(2048))
+    default_currency: Mapped[str] = mapped_column(String(3), nullable=False, default=DEFAULT_CURRENCY, server_default=DEFAULT_CURRENCY)
     created_at: Mapped[datetime] = _timestamp()
     updated_at: Mapped[datetime] = _timestamp()
 
@@ -85,6 +88,7 @@ class Workspace(Base):
             name="workspaces_description_not_blank",
         ),
         UniqueConstraint("owner_id", "name", name="workspaces_owner_name_unique"),
+        CheckConstraint(currency_check_sql("currency"), name="workspaces_currency"),
         Index("workspaces_owner_id_idx", "owner_id"),
     )
 
@@ -100,5 +104,6 @@ class Workspace(Base):
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str | None] = mapped_column(String(2000))
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default=DEFAULT_CURRENCY, server_default=DEFAULT_CURRENCY)
     created_at: Mapped[datetime] = _timestamp()
     updated_at: Mapped[datetime] = _timestamp()

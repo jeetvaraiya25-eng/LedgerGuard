@@ -26,7 +26,7 @@ LedgerGuard is designed to run that workflow as an explicit, reviewable pipeline
 8. Keep an audit trail of each state change, and test failure and recovery on purpose.
 9. Score the system against labelled evaluation sets when those sets exist.
 
-The pipeline now persists datasets, runs, decisions, reviews, and audit events. The generator, harness, and matcher still run without the API. A live model call runs only when a Gemini key is configured and, for the worker, when `LEDGERGUARD_LIVE_GEMINI=1`. Production live runs used `gemini-3.6-flash`. The code default remains `gemini-3.5-flash`. Ingestion accepts USD only. The key stays out of Git.
+The pipeline now persists datasets, runs, decisions, reviews, and audit events. The generator, harness, and matcher still run without the API. A live model call runs only when a Gemini key is configured and, for the worker, when `LEDGERGUARD_LIVE_GEMINI=1`. Production live runs used `gemini-3.6-flash`. The code default remains `gemini-3.5-flash`. Ingestion accepts USD, INR, EUR, GBP, AED, SGD, CAD, and AUD. Each workspace has one native currency. Amounts are not converted. The key stays out of Git.
 
 ## Specialized multi-agent architecture
 
@@ -200,7 +200,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - [Architecture](docs/architecture.md) — running API and the remaining design.
 - [Authentication](docs/authentication.md) — Supabase Auth design. Screens and token checks exist. Live inbox, OAuth consent, and several production auth flows are still open.
 - [Database](docs/database.md) — financial tables, constraints, and migration status.
-- [Financial ingestion](docs/financial-ingestion.md) — CSV and JSON upload format. USD only.
+- [Financial ingestion](docs/financial-ingestion.md) — CSV and JSON upload format for the eight supported currencies.
 - [Workers](docs/workers.md) — job queue, checkpoints, and measured local timings.
 - [Free deployment](docs/free-deployment.md) — ₹0 Render and Vercel deployment and its limits.
 - [Financial metrics](docs/financial-metrics.md) — outstanding, discrepancy, authorized settlement, and unknown amounts.

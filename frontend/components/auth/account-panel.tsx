@@ -14,9 +14,11 @@ import { resendFeedback } from "@/lib/auth/messages"
 import { passwordConfirmationError, passwordError } from "@/lib/auth/validation"
 import { createBrowserSupabase } from "@/lib/supabase/browser"
 import { useWorkspace } from "@/components/layout/workspace-context"
+import { DashboardSelect } from "@/components/shared/dashboard-select"
+import { currencyOptions, DEFAULT_CURRENCY, normalizeCurrency } from "@/lib/currency"
 
-type Profile = { id: string; display_name: string | null }
-type Workspace = { id: string; name: string; owner_id: string }
+type Profile = { id: string; display_name: string | null; default_currency?: string | null }
+type Workspace = { id: string; name: string; owner_id: string; currency?: string }
 
 async function accountRequest(path: string, accessToken: string, method: "GET" | "POST" | "PUT" = "GET", body?: unknown) {
   const { resolveApiBaseUrl } = await import("@/lib/api/client")
@@ -44,8 +46,11 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
   const [confirmed, setConfirmed] = useState(true)
   const [hasEmailIdentity, setHasEmailIdentity] = useState(false)
   const [profileName, setProfileName] = useState("")
+  const [defaultCurrency, setDefaultCurrency] = useState(DEFAULT_CURRENCY)
+  const [workspaceCurrency, setWorkspaceCurrency] = useState(DEFAULT_CURRENCY)
   const [workspaces, setWorkspaces] = useState<Workspace[]>([])
   const [workspaceName, setWorkspaceName] = useState("")
+  const [currencyMessage, setCurrencyMessage] = useState<string | null>(null)
   const [currentPassword, setCurrentPassword] = useState("")
   const [password, setPassword] = useState("")
   const [confirmation, setConfirmation] = useState("")
@@ -103,7 +108,10 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
           return
         }
         setProfileName(profile.display_name ?? "")
-        const workspaceBody = workspace.workspaces.map((item) => ({ id: item.id, name: item.name, owner_id: owner }))
+        const savedCurrency = normalizeCurrency(profile.default_currency) ?? DEFAULT_CURRENCY
+        setDefaultCurrency(savedCurrency)
+        setWorkspaceCurrency(savedCurrency)
+        const workspaceBody = workspace.workspaces.map((item) => ({ id: item.id, name: item.name, owner_id: owner, currency: item.currency ?? "USD" }))
         if (onboarding && workspaceBody.length) { window.location.reload(); return }
         setWorkspaces(workspaceBody)
         setAccountLoaded(true)
@@ -162,6 +170,26 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
     setMessage("Profile saved.")
   }
 
+  async function saveCurrency() {
+    setError(null)
+    setCurrencyMessage(null)
+    const token = await accessToken()
+    if (!token) {
+      return
+    }
+    const response = await accountRequest("/me", token, "PUT", { default_currency: defaultCurrency })
+    if (!response.ok) {
+      setError("The currency preference could not be saved.")
+      setCurrencyMessage(null)
+      return
+    }
+    const saved = (await response.json()) as Profile
+    const code = normalizeCurrency(saved.default_currency) ?? defaultCurrency
+    setDefaultCurrency(code)
+    setWorkspaceCurrency(code)
+    setCurrencyMessage("Currency preference saved.")
+  }
+
   async function addWorkspace() {
     setError(null)
     const name = workspaceName.trim()
@@ -173,7 +201,7 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
     if (!token) {
       return
     }
-    const response = await accountRequest("/workspaces", token, "POST", { name })
+    const response = await accountRequest("/workspaces", token, "POST", { name, currency: workspaceCurrency })
     if (response.status === 409) {
       setError("A workspace with that name already exists.")
       return
@@ -249,10 +277,11 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
   }
 
   const workspaceForm = (
-        <form onSubmit={event => { event.preventDefault(); void perform(addWorkspace) }} className="flex flex-col gap-3 sm:flex-row">
+        <form onSubmit={event => { event.preventDefault(); void perform(addWorkspace) }} className="flex flex-col gap-3">
           <label className={onboarding ? "text-sm font-medium" : "sr-only"} htmlFor="workspace-name">
             Workspace name
           </label>
+          <div className="flex flex-col gap-3 sm:flex-row">
           <input
             id="workspace-name"
             value={workspaceName}
@@ -262,6 +291,10 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
             className="h-11 flex-none sm:flex-1 rounded-md border border-input bg-background px-3 text-base"
           />
           <Button type="submit" disabled={busy || created}>{created ? "Workspace created" : busy ? "Working…" : "Create workspace"}</Button>
+          </div>
+          <label className="block text-sm font-medium" htmlFor="workspace-currency">Workspace currency</label>
+          <DashboardSelect id="workspace-currency" className="w-full max-w-md" value={workspaceCurrency} options={currencyOptions()} disabled={busy || created} onChange={setWorkspaceCurrency} />
+          <p className="text-sm leading-6 text-muted-foreground">This currency stays with the workspace. Financial records are not converted.</p>
         </form>
   )
 
@@ -311,6 +344,16 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
         </label>
         <Button type="submit" disabled={busy}>Save profile</Button>
       </form>
+      <form onSubmit={event => { event.preventDefault(); void perform(saveCurrency) }} className="space-y-3">
+        <h2 className="text-lg font-semibold">Currency</h2>
+        <p className="text-sm leading-6 text-muted-foreground">
+          Your default currency applies to new workspaces. Existing financial records are not converted or modified.
+        </p>
+        <label className="block text-sm font-medium" htmlFor="default-currency">Default currency</label>
+        <DashboardSelect id="default-currency" className="w-full max-w-md" value={defaultCurrency} options={currencyOptions()} disabled={busy} onChange={setDefaultCurrency} />
+        <Button type="submit" disabled={busy}>Save currency</Button>
+        {currencyMessage ? <p className="text-sm leading-6 text-muted-foreground">{currencyMessage}</p> : null}
+      </form>
       <section className="space-y-3">
         <h2 className="text-lg font-semibold"><Layers aria-hidden="true" />Workspaces</h2>
         {showEmptyWorkspaces(accountLoaded, workspaces.length) ? (
@@ -319,7 +362,7 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
         <ul className="space-y-2">
           {workspaces.map((workspace) => (
             <li key={workspace.id} className="rounded-md border border-border px-3 py-2 text-sm">
-              {workspace.name}
+              {workspace.name} · {workspace.currency ?? "USD"}
             </li>
           ))}
         </ul>

@@ -299,6 +299,24 @@ test("light outstanding card uses silver surfaces and dark mode keeps the charco
   await expect(card.getByRole("link", { name: /Review queue/ })).toHaveCSS("color", "rgb(255, 255, 255)")
 })
 
+test("settings preview lists the eight currencies and formats INR with Indian grouping", async ({ page }) => {
+  await page.goto(base + "/settings")
+  await expect(page.getByText("Your default currency applies to new workspaces. Existing financial records are not converted or modified.")).toBeVisible()
+  await page.getByRole("combobox", { name: "Default currency" }).click()
+  await expect(page.getByRole("option", { name: /Indian Rupee \(INR\)/ })).toBeVisible()
+  await expect(page.getByRole("option")).toHaveCount(8)
+  await page.getByRole("option", { name: /Indian Rupee \(INR\)/ }).click()
+  await expect(page.getByText("₹12,50,000.50")).toBeVisible()
+  await page.getByRole("combobox", { name: "Workspace currency" }).click()
+  await page.getByRole("option", { name: /Euro \(EUR\)/ }).click()
+  await expect(page.getByRole("combobox", { name: "Workspace currency" })).toContainText("Euro (EUR)")
+})
+
+test("new reconciliation preview shows the workspace currency", async ({ page }) => {
+  await page.goto(base + "/new")
+  await expect(page.getByText("Workspace currency: USD. Uploaded records must use this currency. Existing records are not converted.")).toBeVisible()
+})
+
 test("sidebar navigation stays in the same shell and marks the destination immediately", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(base)

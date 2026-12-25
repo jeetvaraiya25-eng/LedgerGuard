@@ -31,6 +31,7 @@ def test_profile_response_requires_timezone_and_uuid() -> None:
             id=UUID("00000000-0000-0000-0000-000000000000"),
             display_name=None,
             avatar_url=None,
+            default_currency="USD",
             created_at=datetime(2026, 12, 8, 12, 0, 0),
             updated_at=datetime(2026, 12, 8, 12, 0, 0, tzinfo=timezone.utc),
         )
@@ -38,6 +39,7 @@ def test_profile_response_requires_timezone_and_uuid() -> None:
         id=UUID("00000000-0000-0000-0000-000000000000"),
         display_name=None,
         avatar_url=None,
+        default_currency="USD",
         created_at=datetime(2026, 12, 8, 12, 0, 0, tzinfo=timezone.utc),
         updated_at=datetime(2026, 12, 8, 12, 0, 0, tzinfo=timezone.utc),
     )
@@ -76,6 +78,7 @@ def test_workspace_response_uses_server_fields() -> None:
         owner_id=owner,
         name="Close",
         description=None,
+        currency="USD",
         created_at=now,
         updated_at=now,
     )

@@ -52,6 +52,7 @@ function dataset(value: unknown): Dataset {
     name: row.name,
     fingerprint: String(row.fingerprint ?? ""),
     record_count: count,
+    currency: text(row.currency) ?? "USD",
     created_at: text(row.created_at),
   }
 }
@@ -105,6 +106,7 @@ function decision(value: unknown): Decision {
     unresolved_exposure_cents: num(row.unresolved_exposure_cents),
     unresolved_exposure_known: row.unresolved_exposure_known === true,
     authorized_allocation_cents: num(row.authorized_allocation_cents) ?? 0,
+    currency: text(row.currency) ?? "USD",
     duplicate_record_ids: Array.isArray(row.duplicate_record_ids) ? row.duplicate_record_ids.map(String) : [],
     explanation: text(row.explanation),
     created_at: text(row.created_at),
@@ -129,6 +131,7 @@ function review(value: unknown): ReviewItem {
     missing_evidence_cents: num(row.missing_evidence_cents),
     unresolved_exposure_cents: num(row.unresolved_exposure_cents),
     unresolved_exposure_known: row.unresolved_exposure_known === true,
+    currency: text(row.currency) ?? "USD",
     verifier_verdict: text(row.verifier_verdict),
     integrity_verdict: text(row.integrity_verdict),
     evidence: row.evidence ?? null,
@@ -189,7 +192,7 @@ function recordRow(value: unknown): FinancialRecord {
   }
 }
 
-export async function listWorkspaces(token: string, owner: string): Promise<{ id: string; name: string }[]> {
+export async function listWorkspaces(token: string, owner: string): Promise<{ id: string; name: string; currency: string }[]> {
   const payload = await apiRequest("/workspaces", { accessToken: token })
   if (!Array.isArray(payload)) {
     throw new ApiError("The workspace list was not recognized.", null, "invalid_response")
@@ -199,7 +202,7 @@ export async function listWorkspaces(token: string, owner: string): Promise<{ id
     if (row.owner_id !== owner || typeof row.id !== "string" || typeof row.name !== "string") {
       throw new ApiError("Workspace ownership could not be verified.", null, "invalid_response")
     }
-    return [{ id: row.id, name: row.name }]
+    return [{ id: row.id, name: row.name, currency: typeof row.currency === "string" && row.currency ? row.currency : "USD" }]
   })
 }
 
@@ -230,7 +233,7 @@ export async function getSummary(token: string, workspaceId: string): Promise<Wo
     unresolved_exposure_cents: num(row.unresolved_exposure_cents),
     unresolved_exposure_unknown: num(row.unresolved_exposure_unknown) ?? 0,
     amounts_available: row.amounts_available !== false,
-    currency: text(row.currency),
+    currency: text(row.currency) ?? "USD",
     duplicate_exceptions: num(row.duplicate_exceptions) ?? 0,
     unmatched_records: num(row.unmatched_records) ?? 0,
     processing_mode: text(row.processing_mode),

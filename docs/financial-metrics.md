@@ -1,6 +1,6 @@
 # Financial reporting metrics
 
-These amounts are integer cents. They describe a reconciliation decision. They do not move money and they do not authorize a settlement.
+These amounts are integer minor units. For the eight supported currencies, one major unit is 100 minor units. The database and API field names still say cents. They describe a reconciliation decision. They do not move money and they do not authorize a settlement.
 
 Bank, ledger, and invoice rows that describe one settlement are counted once. Their amounts are not added together.
 
@@ -72,7 +72,7 @@ Unknown unresolved exposure is excluded from the exposure total and counted in `
 
 `run_count`, `record_count`, model usage, recovery events, and audit history stay workspace-wide processing statistics.
 
-Amounts in different currencies are not added into one cent total. If current completed runs contain more than one currency, or a currency other than USD, `amounts_available` is false and the money totals are null.
+Amounts in different currencies are not added into one total. `amount_cents` and the related integer fields are minor units of the workspace currency. If current completed runs mix currencies, or the currency does not match the workspace, `amounts_available` is false and the money totals are null. Existing USD workspaces keep the same integer results.
 
 ## Historical runs
 

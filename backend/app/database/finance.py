@@ -28,6 +28,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.currency import currency_check_sql
 from app.database.base import Base
 
 
@@ -51,6 +52,7 @@ class FinancialDataset(Base):
         CheckConstraint("char_length(btrim(name)) > 0", name="financial_datasets_name_not_blank"),
         CheckConstraint("origin IN ('upload', 'sample')", name="financial_datasets_origin"),
         CheckConstraint("record_count >= 0", name="financial_datasets_record_count"),
+        CheckConstraint(currency_check_sql("currency"), name="financial_datasets_currency"),
         Index("financial_datasets_workspace_idx", "workspace_id"),
     )
 
@@ -61,6 +63,7 @@ class FinancialDataset(Base):
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     origin: Mapped[str] = mapped_column(String(16), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, server_default="USD")
     fingerprint: Mapped[str] = mapped_column(String(64), nullable=False, server_default="")
     record_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     created_at: Mapped[datetime] = _timestamp()
@@ -115,7 +118,7 @@ class FinancialRecord(Base):
             name="financial_records_source_type",
         ),
         CheckConstraint("amount_cents > 0", name="financial_records_amount"),
-        CheckConstraint("currency ~ '^[A-Z]{3}$'", name="financial_records_currency"),
+        CheckConstraint(currency_check_sql("currency"), name="financial_records_currency"),
         CheckConstraint("direction IN ('debit', 'credit')", name="financial_records_direction"),
         CheckConstraint("char_length(record_id) > 0", name="financial_records_record_id"),
         Index("financial_records_workspace_idx", "workspace_id"),

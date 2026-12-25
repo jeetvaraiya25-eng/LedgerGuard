@@ -123,6 +123,7 @@ def postgres():
                 _migration("0002_financial_workflow.py").upgrade()
                 _migration("0003_usage.py").upgrade()
                 _migration("0004_usage_permissions.py").upgrade()
+                _migration("0005_native_currency.py").upgrade()
             params = {
                 "a": USER_A,
                 "b": USER_B,
@@ -220,6 +221,27 @@ def test_migration_keeps_profiles_and_rejects_audit_changes(postgres) -> None:
         assert conn.scalar(text("SELECT to_regclass('public.financial_records')")) is None
         with Operations.context(ctx):
             module.upgrade()
+        # 0002 recreates financial tables without later revisions.
+        conn.execute(
+            text(
+                "ALTER TABLE financial_datasets "
+                "ADD COLUMN IF NOT EXISTS currency VARCHAR(3) NOT NULL DEFAULT 'USD'"
+            )
+        )
+        conn.execute(text("ALTER TABLE financial_datasets DROP CONSTRAINT IF EXISTS financial_datasets_currency"))
+        conn.execute(
+            text(
+                "ALTER TABLE financial_datasets ADD CONSTRAINT financial_datasets_currency "
+                "CHECK (currency IN ('USD', 'INR', 'EUR', 'GBP', 'AED', 'SGD', 'CAD', 'AUD'))"
+            )
+        )
+        conn.execute(text("ALTER TABLE financial_records DROP CONSTRAINT IF EXISTS financial_records_currency"))
+        conn.execute(
+            text(
+                "ALTER TABLE financial_records ADD CONSTRAINT financial_records_currency "
+                "CHECK (currency IN ('USD', 'INR', 'EUR', 'GBP', 'AED', 'SGD', 'CAD', 'AUD'))"
+            )
+        )
 
 
 def test_two_user_workflow_review_and_summary(client) -> None:
@@ -1358,3 +1380,126 @@ def _upload_exact(http, name: str, suffix: str) -> str:
         )
         assert uploaded.status_code == 200, uploaded.text
     return dataset_id
+
+
+def test_inr_workspace_keeps_native_amounts_and_rejects_usd(client, postgres) -> None:
+    http, factory = client
+    workspace_id = uuid.UUID("00000000-0000-4000-8000-00000000c1a1")
+    with postgres.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO workspaces (id, owner_id, name, currency) VALUES (:id, :owner, 'India books', 'INR')"
+            ),
+            {"id": workspace_id, "owner": USER_A},
+        )
+    created = http.post(f"/workspaces/{workspace_id}/datasets", headers=_auth(USER_A), json={"name": "INR books"})
+    assert created.status_code == 200, created.text
+    assert created.json()["currency"] == "INR"
+    dataset_id = created.json()["id"]
+    header = "record_id,amount,currency,booked_on,counterparty,reference,description,direction,account_id\n"
+    files = {
+        "bank_statement": "inr-bank,1250000.50,INR,2026-03-01,Northwind Supplies,INV-INR,Supplier payment,debit,SYN-INR\n",
+        "ledger": "inr-ledger,1250000.50,INR,2026-03-01,Northwind Supplies,INV-INR,Supplier payment,credit,\n",
+        "invoice": "inr-invoice,1250000.50,INR,2026-03-01,Northwind Supplies,INV-INR,Supplier invoice,credit,\n",
+    }
+    for source, body in files.items():
+        uploaded = http.post(
+            f"/datasets/{dataset_id}/files",
+            headers=_auth(USER_A),
+            data={"source_type": source},
+            files={"file": (f"{source}.csv", (header + body).encode(), "text/csv")},
+        )
+        assert uploaded.status_code == 200, uploaded.text
+    mismatch = http.post(
+        f"/workspaces/{workspace_id}/datasets",
+        headers=_auth(USER_A),
+        json={"name": "Mismatch"},
+    )
+    rejected = http.post(
+        f"/datasets/{mismatch.json()['id']}/files",
+        headers=_auth(USER_A),
+        data={"source_type": "bank_statement"},
+        files={"file": ("usd.csv", (header + "usd-bank,50.00,USD,2026-03-01,Northwind Supplies,INV-USD,Supplier payment,debit,SYN-INR\n").encode(), "text/csv")},
+    )
+    assert rejected.status_code == 422
+    assert http.get(f"/datasets/{dataset_id}", headers=_auth(USER_B)).status_code == 404
+    run_id = _finish_sample(http, factory, dataset_id, "inr-worker")
+    records = http.get(f"/datasets/{dataset_id}/records", headers=_auth(USER_A)).json()["items"]
+    assert {item["currency"] for item in records} == {"INR"}
+    assert {item["amount_cents"] for item in records} == {125000050}
+    decisions = http.get(f"/runs/{run_id}/decisions", headers=_auth(USER_A)).json()["items"]
+    assert any(item["auto_resolved"] and item["currency"] == "INR" for item in decisions)
+    summary = http.get(f"/workspaces/{workspace_id}/summary", headers=_auth(USER_A)).json()
+    assert summary["currency"] == "INR"
+    assert summary["amounts_available"] is True
+    assert summary["authorized_allocation_cents"] == 125000050
+
+
+def test_mixed_workspace_totals_are_unavailable(client, postgres) -> None:
+    http, factory = client
+    workspace_id = uuid.UUID("00000000-0000-4000-8000-00000000c1a2")
+    with postgres.begin() as conn:
+        conn.execute(
+            text("INSERT INTO workspaces (id, owner_id, name, currency) VALUES (:id, :owner, 'Mixed books', 'INR')"),
+            {"id": workspace_id, "owner": USER_A},
+        )
+    inr = http.post(f"/workspaces/{workspace_id}/datasets", headers=_auth(USER_A), json={"name": "INR native"})
+    usd = http.post(f"/workspaces/{workspace_id}/datasets", headers=_auth(USER_A), json={"name": "USD legacy"})
+    assert inr.status_code == 200 and usd.status_code == 200
+    with postgres.begin() as conn:
+        conn.execute(text("UPDATE financial_datasets SET currency = 'USD' WHERE id = :id"), {"id": usd.json()["id"]})
+    header = "record_id,amount,currency,booked_on,counterparty,reference,description,direction,account_id\n"
+    for dataset_id, currency, prefix in ((inr.json()["id"], "INR", "mix-inr"), (usd.json()["id"], "USD", "mix-usd")):
+        files = {
+            "bank_statement": f"{prefix}-bank,50.00,{currency},2026-03-01,Northwind Supplies,INV-{prefix},Supplier payment,debit,SYN-MIX\n",
+            "ledger": f"{prefix}-ledger,50.00,{currency},2026-03-01,Northwind Supplies,INV-{prefix},Supplier payment,credit,\n",
+            "invoice": f"{prefix}-invoice,50.00,{currency},2026-03-01,Northwind Supplies,INV-{prefix},Supplier invoice,credit,\n",
+        }
+        for source, body in files.items():
+            uploaded = http.post(
+                f"/datasets/{dataset_id}/files",
+                headers=_auth(USER_A),
+                data={"source_type": source},
+                files={"file": (f"{source}.csv", (header + body).encode(), "text/csv")},
+            )
+            assert uploaded.status_code == 200, uploaded.text
+        _finish_sample(http, factory, dataset_id, prefix)
+    mixed = http.get(f"/workspaces/{workspace_id}/summary", headers=_auth(USER_A)).json()
+    assert mixed["amounts_available"] is False
+    assert mixed["currency"] == "MIXED"
+    assert mixed["authorized_allocation_cents"] is None
+    assert mixed["outstanding_cents"] is None
+
+
+@pytest.mark.parametrize("code", ["USD", "INR", "EUR", "GBP", "AED", "SGD", "CAD", "AUD"])
+def test_each_supported_currency_is_stored_without_conversion(client, postgres, code: str) -> None:
+    http, _factory = client
+    workspace_id = uuid.uuid4()
+    with postgres.begin() as conn:
+        conn.execute(
+            text("INSERT INTO workspaces (id, owner_id, name, currency) VALUES (:id, :owner, :name, :currency)"),
+            {"id": workspace_id, "owner": USER_A, "name": f"{code} books", "currency": code},
+        )
+    created = http.post(f"/workspaces/{workspace_id}/datasets", headers=_auth(USER_A), json={"name": f"{code} dataset"})
+    assert created.status_code == 200, created.text
+    assert created.json()["currency"] == code
+    dataset_id = created.json()["id"]
+    header = "record_id,amount,booked_on,counterparty,reference,description,direction,account_id\n"
+    uploaded = http.post(
+        f"/datasets/{dataset_id}/files",
+        headers=_auth(USER_A),
+        data={"source_type": "bank_statement"},
+        files={"file": ("bank.csv", (header + f"{code.lower()}-bank,1250000.50,2026-03-01,Northwind Supplies,INV-{code},Supplier payment,debit,SYN-{code}\n").encode(), "text/csv")},
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    records = http.get(f"/datasets/{dataset_id}/records", headers=_auth(USER_A)).json()["items"]
+    assert records[0]["currency"] == code
+    assert records[0]["amount_cents"] == 125000050
+    rejected = http.post(
+        f"/datasets/{dataset_id}/files",
+        headers=_auth(USER_A),
+        data={"source_type": "ledger"},
+        files={"file": ("ledger.csv", b"record_id,amount,currency,booked_on,counterparty,reference,description,direction\n"
+                        + f"{code.lower()}-ledger,10.00,JPY,2026-03-01,Northwind Supplies,INV-{code},Supplier payment,credit\n".encode(), "text/csv")},
+    )
+    assert rejected.status_code == 422

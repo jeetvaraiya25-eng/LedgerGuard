@@ -1,4 +1,22 @@
-/** Format integer cents without floating-point division. */
+/** Format integer minor units without floating-point division. */
+
+const DEFAULT_CURRENCY = "USD"
+const SYMBOLS: Record<string, string> = {
+  USD: "$",
+  INR: "₹",
+  EUR: "€",
+  GBP: "£",
+  AED: "د.إ",
+  SGD: "S$",
+  CAD: "CA$",
+  AUD: "A$",
+}
+
+function normalizeCurrency(value: string | null | undefined): string | null {
+  if (!value) return null
+  const code = value.trim().toUpperCase()
+  return code in SYMBOLS ? code : null
+}
 
 const SAFE = 9_007_199_254_740_991
 
@@ -15,15 +33,33 @@ export function centsToDigits(cents: number | string): { negative: boolean; digi
   return { negative, digits: digits.length > 0 ? digits : "0" }
 }
 
-export function formatCents(cents: number | string, currency = "USD"): string {
+function groupWestern(whole: string): string {
+  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+}
+
+function groupIndian(whole: string): string {
+  if (whole.length <= 3) {
+    return whole
+  }
+  const last3 = whole.slice(-3)
+  const rest = whole.slice(0, -3)
+  return `${rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${last3}`
+}
+
+export function formatCents(cents: number | string, currency = DEFAULT_CURRENCY): string {
   const parsed = centsToDigits(cents)
-  if (!parsed || currency !== "USD") {
+  const code = normalizeCurrency(currency)
+  if (!parsed || !code) {
     return "Unavailable"
   }
   const padded = parsed.digits.padStart(3, "0")
-  const whole = padded.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+  const wholeDigits = padded.slice(0, -2)
+  const whole = code === "INR" ? groupIndian(wholeDigits) : groupWestern(wholeDigits)
   const fraction = padded.slice(-2)
-  return `${parsed.negative ? "-" : ""}$${whole}.${fraction}`
+  const symbol = SYMBOLS[code] ?? code
+  const amount = `${symbol}${whole}.${fraction}`
+  const labeled = code === "USD" || code === "INR" || code === "EUR" || code === "GBP" || code === "AED" ? amount : `${amount} ${code}`
+  return `${parsed.negative ? "-" : ""}${labeled}`
 }
 
 export function formatCount(value: number | null | undefined): string {
@@ -70,14 +106,18 @@ export function formatTimestampPrecise(value: string | null | undefined): string
   return `${date.getUTCDate()} ${months[date.getUTCMonth()]} ${date.getUTCFullYear()}, ${time} UTC`
 }
 
-export function formatKnownCents(cents: number | null | undefined, known: boolean | null | undefined): string {
+export function formatKnownCents(
+  cents: number | null | undefined,
+  known: boolean | null | undefined,
+  currency = DEFAULT_CURRENCY,
+): string {
   if (known === false) {
     return "Not confirmed"
   }
   if (typeof cents !== "number") {
     return "Unavailable"
   }
-  return formatCents(cents)
+  return formatCents(cents, currency)
 }
 
 export function formatDurationMs(value: number | null | undefined): string {

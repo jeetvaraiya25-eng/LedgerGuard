@@ -9,9 +9,10 @@ type Props = {
   options: readonly (readonly [string, string])[]
   disabled?: boolean
   onChange: (value: string) => void
+  className?: string
 }
 
-export function DashboardSelect({ id, value, options, disabled, onChange }: Props) {
+export function DashboardSelect({ id, value, options, disabled, onChange, className }: Props) {
   return (
     <Select.Root
       items={options.map(([value, label]) => ({ value, label }))}
@@ -19,7 +20,7 @@ export function DashboardSelect({ id, value, options, disabled, onChange }: Prop
       value={value}
       onValueChange={next => { if (next !== null) onChange(next) }}
     >
-      <Select.Trigger id={id} className="flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl border border-input bg-background/60 px-3 text-left text-sm">
+      <Select.Trigger id={id} className={`flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl border border-input bg-background/60 px-3 text-left text-sm ${className ?? ""}`}>
         <Select.Value />
         <Select.Icon><ChevronDown size={16} /></Select.Icon>
       </Select.Trigger>

@@ -110,4 +110,4 @@ Medians of three runs. Integrity time is the gate after the matcher. Peak bytes 
 - The partial marker is a phrase list, not a reading of remittance advice.
 - Single-agent and multi-agent financial rules match. Only the verifier requirement differs.
 - Live Gemini did not improve the 13-record fixture. A rate limit stopped the run.
-- There is no review API, financial table, or dashboard.
+- The review API, financial tables, and dashboard exist. This file still describes the integrity gate itself.

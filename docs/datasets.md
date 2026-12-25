@@ -241,7 +241,7 @@ New scenarios belong in the builder map and the weight tables. They do not requi
 
 ## Known limitations
 
-- USD only. No fees, tax lines, reversals, or foreign currency.
+- The committed v1 generator output stays USD so benchmark hashes remain stable. Application workspaces may use the eight supported native currencies. No fees, tax lines, reversals, conversion, or mixed-currency datasets.
 - Descriptions are six fixed sentences. They do not vary by vendor.
 - One synthetic bank account per dataset.
 - Cross-case collisions of amount and counterparty are possible. The validator checks integrity inside a case.

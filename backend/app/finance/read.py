@@ -260,6 +260,7 @@ def _review(
         "unresolved_exposure_cents": reported["unresolved_exposure_cents"],
         "unresolved_exposure_known": reported["unresolved_exposure_known"],
         "amount_cents": row.amount_cents,
+        "currency": reported["currency"],
         "verifier_verdict": row.verifier_verdict,
         "integrity_verdict": row.integrity_verdict,
         "evidence": evidence,

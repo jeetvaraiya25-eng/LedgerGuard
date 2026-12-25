@@ -1,6 +1,6 @@
 # Multi-agent investigation
 
-The investigation runtime sits on top of the deterministic matcher. It does not replace a supported match. A model proposal stays a review candidate until the integrity gate in [integrity.md](integrity.md) authorizes it. The coordinator itself never sets `auto_resolved`. If the model path fails, the run keeps the deterministic decisions and does not invent a verifier verdict. See [resilience.md](resilience.md).
+Investigator and verifier payloads include the case currency and treat amounts as integer minor units. The model is instructed not to convert currencies or propose a mixed-currency allocation. The integrity gate still decides authorization. The investigation runtime sits on top of the deterministic matcher. It does not replace a supported match. A model proposal stays a review candidate until the integrity gate in [integrity.md](integrity.md) authorizes it. The coordinator itself never sets `auto_resolved`. If the model path fails, the run keeps the deterministic decisions and does not invent a verifier verdict. See [resilience.md](resilience.md).
 
 The fake-provider table later in this file is not a live model result. The live section records the one successful smoke call and the six-call synthetic comparison. Cost is unavailable.
 

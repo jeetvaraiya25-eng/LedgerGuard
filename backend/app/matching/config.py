@@ -2,12 +2,14 @@
 
 from dataclasses import dataclass
 
+from app.currency import SUPPORTED_CODES
+
 
 @dataclass(frozen=True)
 class MatchConfig:
     """Search and acceptance limits. Financial constraints are not softened by these knobs."""
 
-    currencies: tuple[str, ...] = ("USD",)
+    currencies: tuple[str, ...] = SUPPORTED_CODES
     # Auto small-date matches use 1..date_window_days. Wider gaps are not auto-settled.
     date_window_days: int = 4
     date_exception_max_days: int = 40

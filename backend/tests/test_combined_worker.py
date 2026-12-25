@@ -98,6 +98,7 @@ def isolated():
             _migration("0002_financial_workflow.py").upgrade()
             _migration("0003_usage.py").upgrade()
             _migration("0004_usage_permissions.py").upgrade()
+            _migration("0005_native_currency.py").upgrade()
         conn.execute(text("INSERT INTO auth.users (id) VALUES (:id)"), {"id": USER_A})
         conn.execute(text("INSERT INTO user_profiles (id) VALUES (:id)"), {"id": USER_A})
         conn.execute(

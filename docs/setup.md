@@ -125,4 +125,4 @@ Use synthetic records for development, demos, and evaluation. Do not place real 
 
 ## Later milestones
 
-Authentication screens and token checks are in the repository. Live inbox, OAuth consent completion, and several production authentication flows are still manual. The Gemini client is in the repository. A live call stays off until `GEMINI_API_KEY` is set and, for the worker, `LEDGERGUARD_LIVE_GEMINI=1`. Ingestion accepts USD only. See [authentication.md](authentication.md), [agents.md](agents.md), and [free-deployment.md](free-deployment.md).
+Authentication screens and token checks are in the repository. Live inbox, OAuth consent completion, and several production authentication flows are still manual. The Gemini client is in the repository. A live call stays off until `GEMINI_API_KEY` is set and, for the worker, `LEDGERGUARD_LIVE_GEMINI=1`. Ingestion accepts the eight supported native currencies. Existing workspaces stay USD unless a new workspace is created in another currency. See [authentication.md](authentication.md), [agents.md](agents.md), and [free-deployment.md](free-deployment.md).

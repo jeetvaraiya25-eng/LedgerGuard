@@ -10,7 +10,7 @@ Every other decision opens a `review_requests` row with status `OPEN`. The reaso
 
 ## Reviewer actions
 
-`POST /reviews/{review_id}/decision` accepts `approve`, `reject`, `needs_investigation`, or `unresolved`. The action must be sent explicitly. The screen does not preselect Reject. The caller must be the workspace owner. The reviewer id is the token subject. The comment must contain at least 12 characters after trimming.
+A human approval cannot join records from different currencies. The integrity gate rejects that proposal even if a reviewer or a model requests it. `POST /reviews/{review_id}/decision` accepts `approve`, `reject`, `needs_investigation`, or `unresolved`. The action must be sent explicitly. The screen does not preselect Reject. The caller must be the workspace owner. The reviewer id is the token subject. The comment must contain at least 12 characters after trimming.
 
 `reject`, `needs_investigation`, and `unresolved` record the comment and close the review. They do not create an allocation. The stored comment is returned on the decided review to the workspace owner and is not editable. A second decision is rejected. The comment is not rewritten.
 
@@ -40,4 +40,4 @@ If a dataset already has human-authorized decisions, `GET /datasets/{dataset_id}
 
 The review row and the run row are locked with `SELECT FOR UPDATE` before the decision is written. The dataset row is then locked, and the latest completed run is read again. Completing a run also locks that dataset row. A review cannot be authorized after its run has been superseded. A second decision on a review that is no longer `OPEN` returns 409. Two approvals of the same open review serialize on that lock. One commits and the other receives 409. The allocation trigger still rejects an over-allocation if a concurrent decision races past the application check.
 
-A human approval is not stored as a verifier verdict.
+A human approval is not stored as a verifier verdict. The integrity gate still rejects a proposal whose records do not share one currency. A reviewer cannot override that check.

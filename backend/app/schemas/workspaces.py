@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
+from app.currency import normalize_currency
+
 
 class WorkspaceCreate(BaseModel):
     """Create payload. ``owner_id`` is intentionally absent."""
@@ -12,6 +14,7 @@ class WorkspaceCreate(BaseModel):
 
     name: str = Field(min_length=1, max_length=120)
     description: str | None = Field(default=None, max_length=2000)
+    currency: str | None = Field(default=None, max_length=3)
 
     @field_validator("name", mode="before")
     @classmethod
@@ -27,6 +30,16 @@ class WorkspaceCreate(BaseModel):
             stripped = value.strip()
             return stripped or None
         return value
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def supported_currency(cls, value: object) -> object:
+        if value is None or value == "":
+            return None
+        code = normalize_currency(value)
+        if code is None:
+            raise ValueError("Choose a supported currency.")
+        return code
 
 
 class WorkspaceUpdate(BaseModel):
@@ -55,5 +68,6 @@ class WorkspaceResponse(BaseModel):
     owner_id: UUID
     name: str
     description: str | None
+    currency: str
     created_at: AwareDatetime
     updated_at: AwareDatetime

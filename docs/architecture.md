@@ -85,7 +85,7 @@ The gate recomputes hashes, cent totals, directions, and evidence patterns from 
 
 ### Human review
 
-**Status: API only.** Routes are in `backend/app/routes/finance.py`. The rules are in [review-workflow.md](review-workflow.md). There is no review screen.
+**Status: API and review screen.** Routes are in `backend/app/routes/finance.py`. The screen is `/app/reviews`. The rules are in [review-workflow.md](review-workflow.md).
 
 A reviewer can read the source rows, the proposal, the verifier outcome, and the integrity outcome. Approval reloads the source rows and current allocations and calls the integrity gate again. Hard financial failures stay rejected. The reviewer id is the token subject.
 
@@ -211,6 +211,6 @@ The visual system uses navy, blue, and slate tokens in `frontend/app/globals.css
 - A full live benchmark. Production live runs used `gemini-3.6-flash`. The investigator and verifier returned genuine responses on small synthetic sets. Those runs requested no financial tool and did not improve the deterministic financial result. The key stays out of Git.
 - A production chaos experiment. Chaos stays disabled on the hosted API.
 - Real customer bank statements, ledgers, or invoices.
-- Multi-currency ingestion. Accepted currency is USD only.
+- Automatic currency conversion, cross-currency settlement, and live exchange rates. Native ingestion accepts USD, INR, EUR, GBP, AED, SGD, CAD, and AUD inside one workspace currency.
 
 When a later milestone implements a box in the diagram, update this document in the same change and move that box from "planned" to "implemented," with the module path that actually contains the code.

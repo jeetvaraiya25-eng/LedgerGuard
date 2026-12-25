@@ -13,9 +13,10 @@ export type WorkspaceValue = {
   owner: string | null
   email: string | null
   token: string | null
-  workspaces: { id: string; name: string }[]
+  workspaces: { id: string; name: string; currency?: string }[]
   workspaceId: string | null
   workspaceName: string | null
+  workspaceCurrency: string | null
   error: string | null
   selectWorkspace: (id: string) => void
   refresh: () => void
@@ -33,8 +34,8 @@ export function WorkspaceProvider({
   const [owner, setOwner] = useState("")
   const [email, setEmail] = useState<string | null>(mode === "preview" ? "preview@example.com" : null)
   const [token, setToken] = useState<string | null>(null)
-  const [workspaces, setWorkspaces] = useState<{ id: string; name: string }[]>(
-    mode === "preview" ? [{ id: "preview", name: "Sample workspace" }] : [],
+  const [workspaces, setWorkspaces] = useState<{ id: string; name: string; currency?: string }[]>(
+    mode === "preview" ? [{ id: "preview", name: "Sample workspace", currency: "USD" }] : [],
   )
   const [workspaceId, setWorkspaceId] = useState<string | null>(mode === "preview" ? "preview" : null)
   const [status, setStatus] = useState<WorkspaceValue["status"]>(mode === "preview" ? "ready" : "loading")
@@ -143,6 +144,7 @@ export function WorkspaceProvider({
       workspaces,
       workspaceId,
       workspaceName: selected?.name ?? null,
+      workspaceCurrency: selected?.currency ?? (selected ? "USD" : null),
       error,
       selectWorkspace: (id) => {
         if (!workspaces.some(item => item.id === id)) return

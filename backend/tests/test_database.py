@@ -201,6 +201,21 @@ def test_usage_permissions_migration_revokes_only_service_role_leftovers() -> No
     assert "alter table" not in lowered
 
 
+def test_native_currency_migration_is_additive() -> None:
+    source = (
+        Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0005_native_currency.py"
+    ).read_text()
+    assert 'revision: str = "0005_native_currency"' in source
+    assert 'down_revision: str | None = "0004_usage_permissions"' in source
+    assert "default_currency" in source
+    assert "financial_datasets" in source
+    lowered = source.lower()
+    assert "drop table" not in lowered
+    assert "delete from" not in lowered
+    assert "truncate" not in lowered
+    assert "password" not in lowered
+
+
 FAKE_PASSWORD = "fake-password-value"
 FAKE_URL = f"postgresql://ledger:{FAKE_PASSWORD}@db.internal:5432/ledgerguard"
 

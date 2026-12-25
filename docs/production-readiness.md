@@ -19,7 +19,7 @@
 
 ## What is implemented
 
-This audit is historical. The free hosts are now deployed, and a signed-in production session completed synthetic reconciliation and a supported human approval. Authentication still has live gaps. Use [testing-status.md](testing-status.md) for the current evidence. The older findings below are not the current release state.
+This audit is historical. The free hosts are now deployed, and a signed-in production session completed synthetic reconciliation and a supported human approval. Native currency support is documented in [testing-status.md](testing-status.md). Authentication still has live gaps. Use that file for the current evidence. The older findings below are not the current release state.
 
 | Surface | Implementation and evidence |
 | --- | --- |

@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database.connection import DatabaseUnavailable, get_db_session
+from app.currency import DEFAULT_CURRENCY, normalize_currency
 from app.database.models import UserProfile, Workspace
 from app.exceptions import AppError
 from app.schemas.users import UserProfileWrite
@@ -110,6 +111,7 @@ def save_own_profile(store: AccountStore, user_id: UUID, body: UserProfileWrite)
             id=user_id,
             display_name=body.display_name,
             avatar_url=body.avatar_url,
+            default_currency=body.default_currency or DEFAULT_CURRENCY,
             created_at=now,
             updated_at=now,
         )
@@ -118,6 +120,8 @@ def save_own_profile(store: AccountStore, user_id: UUID, body: UserProfileWrite)
             profile.display_name = body.display_name
         if body.avatar_url is not None:
             profile.avatar_url = body.avatar_url
+        if body.default_currency is not None:
+            profile.default_currency = body.default_currency
         profile.updated_at = now
     try:
         return store.save_profile(profile)
@@ -132,11 +136,16 @@ def save_own_profile(store: AccountStore, user_id: UUID, body: UserProfileWrite)
 def create_own_workspace(store: AccountStore, user_id: UUID, body: WorkspaceCreate) -> Workspace:
     """Create a workspace owned by the token subject."""
     now = datetime.now(timezone.utc)
+    profile = store.get_profile(user_id)
+    currency = body.currency or (profile.default_currency if profile is not None else DEFAULT_CURRENCY)
+    if normalize_currency(currency) is None:
+        raise AppError(code="validation_error", message="Choose a supported currency.", status_code=422)
     workspace = Workspace(
         id=uuid4(),
         owner_id=user_id,
         name=body.name,
         description=body.description,
+        currency=currency,
         created_at=now,
         updated_at=now,
     )

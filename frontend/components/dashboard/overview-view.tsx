@@ -16,11 +16,11 @@ import { useResource } from "@/hooks/use-resource"
 import { getSummary } from "@/lib/api/finance"
 import { formatCents, formatCount } from "@/lib/formatters/money"
 
-function formatBalance(cents: number | null | undefined, available: boolean | undefined): string {
+function formatBalance(cents: number | null | undefined, available: boolean | undefined, currency?: string | null): string {
   if (available === false || typeof cents !== "number") {
     return "Unavailable"
   }
-  return formatCents(cents)
+  return formatCents(cents, currency ?? "USD")
 }
 import { auditDescription, modeLabel } from "@/lib/formatters/labels"
 import { formatTimestamp } from "@/lib/formatters/money"
@@ -86,29 +86,29 @@ function OverviewBody({ summary, hrefBase }: { summary: WorkspaceSummary; hrefBa
       <section aria-label="Financial summary" className="balances">
         <div>
           Authorized settlement
-          <strong>{formatBalance(summary.authorized_allocation_cents, summary.amounts_available)}</strong>
+          <strong>{formatBalance(summary.authorized_allocation_cents, summary.amounts_available, summary.currency)}</strong>
           Invoice amounts counted once on the current run of each dataset
           {summary.aggregate_notes.authorized_allocation_cents ? <details><summary>Calculation</summary>{summary.aggregate_notes.authorized_allocation_cents}</details> : null}
         </div>
         <div>
           Outstanding
-          <strong>{formatBalance(summary.outstanding_cents, summary.amounts_available)}</strong>
+          <strong>{formatBalance(summary.outstanding_cents, summary.amounts_available, summary.currency)}</strong>
           {summary.outstanding_known === false ? "Confirmed outstanding excludes unconfirmed cases." : "Confirmed outstanding"}
           {summary.aggregate_notes.outstanding_cents ? <details><summary>Calculation</summary>{summary.aggregate_notes.outstanding_cents}</details> : null}
         </div>
         <div>
           Discrepancies
-          <strong>{formatBalance(summary.discrepancy_cents, summary.amounts_available)}</strong>
+          <strong>{formatBalance(summary.discrepancy_cents, summary.amounts_available, summary.currency)}</strong>
           {formatCount(summary.discrepancy_count)} {summary.discrepancy_count === 1 ? "decision" : "decisions"}
           {typeof summary.observed_shortfall_cents === "number" && summary.observed_shortfall_cents !== summary.discrepancy_cents
-            ? ` Observed difference ${formatBalance(summary.observed_shortfall_cents, summary.amounts_available)}.`
+            ? ` Observed difference ${formatBalance(summary.observed_shortfall_cents, summary.amounts_available, summary.currency)}.`
             : null}
           {summary.observed_shortfall_unknown ? ` ${formatCount(summary.observed_shortfall_unknown)} observed differences unknown.` : null}
           {summary.aggregate_notes.discrepancy_cents ? <details><summary>Calculation</summary>{summary.aggregate_notes.discrepancy_cents}</details> : null}
         </div>
         <div>
           Unresolved exposure
-          <strong>{formatBalance(summary.unresolved_exposure_cents, summary.amounts_available)}</strong>
+          <strong>{formatBalance(summary.unresolved_exposure_cents, summary.amounts_available, summary.currency)}</strong>
           Not a confirmed loss
           {summary.unresolved_exposure_unknown ? `. ${formatCount(summary.unresolved_exposure_unknown)} cases unknown and excluded.` : "."}
           {summary.historical_open_reviews ? ` ${formatCount(summary.historical_open_reviews)} historical reviews remain open.` : null}

@@ -68,7 +68,9 @@ INVESTIGATOR_INSTRUCTION = (
     "A shortfall can be either a partial payment or an amount discrepancy. "
     "If the records do not distinguish those, ask for human review and do not allocate. "
     "Use a tool action only for the allowlisted tools. "
-    "Finish with next_action human_review unless a unique allocation is supported by the records."
+    "Finish with next_action human_review unless a unique allocation is supported by the records. "
+    "Amounts are integer minor units of the case currency. Do not convert currencies. "
+    "Do not propose an allocation that mixes currencies."
 )
 
 VERIFIER_INSTRUCTION = (
@@ -77,5 +79,6 @@ VERIFIER_INSTRUCTION = (
     "Do not treat the investigator summary as proof. "
     "Check whether the cited records exist and whether the allocation is supported. "
     "If a shortfall is still ambiguous, return INSUFFICIENT_EVIDENCE. "
-    "Do not allocate money. Return only the verdict schema."
+    "Do not allocate money. Return only the verdict schema. "
+    "Amounts are integer minor units of the case currency. Reject mixed-currency evidence."
 )

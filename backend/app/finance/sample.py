@@ -9,17 +9,28 @@ from app.matching.validate import raw_row_hash
 _ROOT = Path(__file__).resolve().parents[3]
 
 
-def demo_records() -> list[dict[str, Any]]:
+def demo_records(currency: str = "USD") -> list[dict[str, Any]]:
     """Six synthetic rows: one exact settlement and one shortfall that needs review."""
     rows = [
-        _row("bank_statement", "demo-bank-100", 5000, "debit", "INV-100", "Supplier payment", "SYN-100"),
-        _row("ledger", "demo-ledger-100", 5000, "credit", "INV-100", "Supplier payment", None),
-        _row("invoice", "demo-invoice-100", 5000, "credit", "INV-100", "Supplier invoice", None),
-        _row("bank_statement", "demo-bank-200", 4000, "debit", "INV-200", "Cash received for the open invoice", "SYN-100"),
-        _row("ledger", "demo-ledger-200", 4000, "credit", "INV-200", "Cash received for the open invoice", None),
-        _row("invoice", "demo-invoice-200", 10000, "credit", "INV-200", "Open supplier invoice", None),
+        _row("bank_statement", "demo-bank-100", 5000, "debit", "INV-100", "Supplier payment", "SYN-100", currency),
+        _row("ledger", "demo-ledger-100", 5000, "credit", "INV-100", "Supplier payment", None, currency),
+        _row("invoice", "demo-invoice-100", 5000, "credit", "INV-100", "Supplier invoice", None, currency),
+        _row("bank_statement", "demo-bank-200", 4000, "debit", "INV-200", "Cash received for the open invoice", "SYN-100", currency),
+        _row("ledger", "demo-ledger-200", 4000, "credit", "INV-200", "Cash received for the open invoice", None, currency),
+        _row("invoice", "demo-invoice-200", 10000, "credit", "INV-200", "Open supplier invoice", None, currency),
     ]
     return rows
+
+
+def labeled_records(records: list[dict[str, Any]], currency: str) -> list[dict[str, Any]]:
+    """Keep integer minor units and relabel sample rows with the workspace currency."""
+    labeled: list[dict[str, Any]] = []
+    for row in records:
+        copied = dict(row)
+        copied["currency"] = currency
+        copied["raw_row_hash"] = raw_row_hash(copied)
+        labeled.append(copied)
+    return labeled
 
 
 def preset_records(preset: str, seed: int) -> tuple[list[dict[str, Any]], int]:
@@ -57,13 +68,14 @@ def _row(
     reference: str,
     description: str,
     account_id: str | None,
+    currency: str = "USD",
 ) -> dict[str, Any]:
     row = {
         "account_id": account_id,
         "amount_cents": amount,
         "booked_on": "2026-03-01",
         "counterparty": "Northwind Supplies",
-        "currency": "USD",
+        "currency": currency,
         "description": description,
         "direction": direction,
         "record_id": record_id,

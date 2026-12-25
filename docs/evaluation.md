@@ -1,6 +1,6 @@
 # Evaluation harness
 
-The harness in `eval/harness/` grades a reconciliation prediction against a Phase 6 dataset. It does not call a model or talk to FastAPI, Supabase, or PostgreSQL. The `deterministic` adapter calls the in-memory matcher. Single-agent and multi-agent systems are meant to be scored with this same contract later.
+The committed v1 dataset stays USD. Currency-specific matcher fixtures live in the backend tests and do not rewrite those benchmark labels. The harness in `eval/harness/` grades a reconciliation prediction against a Phase 6 dataset. It does not call a model or talk to FastAPI, Supabase, or PostgreSQL. The `deterministic` adapter calls the in-memory matcher. Single-agent and multi-agent systems are meant to be scored with this same contract later.
 
 The committed files under `eval/baselines/` are runs of the abstain and exact reference adapters on `eval/datasets/v1`. They were not regenerated for the matcher. Synthetic matcher measurements are in [matching.md](matching.md). They are not a product accuracy claim.
 

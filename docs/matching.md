@@ -156,7 +156,7 @@ The matcher does not call Gemini. The later investigation runtime reads this obj
 
 | Setting | Default | Effect |
 | --- | --- | --- |
-| `currencies` | `USD` | Any other currency is rejected at validation unless the caller adds it. |
+| `currencies` | `USD`, `INR`, `EUR`, `GBP`, `AED`, `SGD`, `CAD`, `AUD` | Any other currency is rejected at validation. Matching never joins two currencies. |
 | `date_window_days` | 4 | Auto small-date matches, and the split search window. |
 | `date_exception_max_days` | 40 | Upper bound for a date-discrepancy exception. |
 | `party_threshold` | 88 | Minimum `token_set_ratio` for a fuzzy counterparty. |

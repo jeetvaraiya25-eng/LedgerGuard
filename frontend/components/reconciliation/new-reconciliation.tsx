@@ -181,6 +181,9 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
               <Button type="button" variant="outline" disabled={busy} onClick={() => void saveDataset(true)}>Use sample data</Button>
             </div>
             <p className="text-sm leading-6 text-muted-foreground">
+              Workspace currency: {workspace.workspaceCurrency ?? "USD"}. Uploaded records must use this currency. Existing records are not converted.
+            </p>
+            <p className="text-sm leading-6 text-muted-foreground">
               Six sample rows, one match and one shortfall.
               Sample files: <a className="underline" href={`${resolveApiBaseUrl()}/samples/bank_statement.csv`}>bank</a>,{" "}
               <a className="underline" href={`${resolveApiBaseUrl()}/samples/ledger.csv`}>ledger</a>,{" "}
@@ -193,6 +196,9 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
         <Card>
           <CardHeader><CardTitle>Upload CSV or JSON</CardTitle></CardHeader>
           <CardContent className="space-y-4">
+            <p className="text-sm leading-6 text-muted-foreground">
+              This dataset uses {workspace.workspaceCurrency ?? "USD"}. Currency may be omitted and will inherit the workspace currency. An explicit code that does not match is rejected.
+            </p>
             {sources.map((source) => (
               <div key={source.id} className="rounded-md border border-dashed border-border p-3">
                 <label className="text-sm font-medium" htmlFor={source.id}>{source.label}</label>
