@@ -99,7 +99,7 @@ No live Gemini request was made in this phase.
 
 ## Cold start
 
-Render Free can take longer than a normal request after sleep. The frontend waits up to 20 seconds per attempt and retries a failed GET up to four times. Workspace loading waits up to 90 seconds and offers retry. A queued or processing run stays labelled queued or processing and is polled until the API reports a terminal state. A timeout is shown as an unanswered request, not as a completed reconciliation. Creating a run keeps the same request id, so a manual retry does not create a second run.
+Render Free can take longer than a normal request after sleep. The frontend waits up to 20 seconds per attempt and keeps retrying a GET that times out or gets a 502, 503 or 504 for up to about a minute. Workspace loading waits up to 90 seconds and offers retry. A queued or processing run stays labelled queued or processing and is polled until the API reports a terminal state. A timeout is shown as an unanswered request, not as a completed reconciliation. Creating a run keeps the same request id, so a manual retry does not create a second run.
 
 The public design is unchanged.
 
