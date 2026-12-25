@@ -272,7 +272,7 @@ export function RunDetailView({ runId, preview = false }: { runId: string; previ
         {tab === "Integrity" && (
           (preview ? true : (integrity.data?.items.length ?? 0) > 0) ? (
             <ResultList items={preview ? [{ verdict: "PASS", record_ids: ["demo-bank-100"] }, { verdict: "REVIEW", record_ids: ["demo-bank-200"] }] : integrity.data?.items ?? []} />
-          ) : <p className="text-sm text-muted-foreground">No integrity verdict was recorded. Authorization checks apply to proposed settlements. Escalated cases stay unauthorized until a person proposes an allocation.</p>
+          ) : <p className="text-sm text-muted-foreground">No integrity verdict was recorded. Escalated cases stay unauthorized until a person proposes an allocation.</p>
         )}
         {tab === "Reviews" ? <p className="text-sm"><Link href={`${hrefBase}/reviews`} className="underline">Open review queue →</Link></p> : null}
         {tab === "Timeline" ? <Timeline items={preview ? [{ id: "1", sequence: 1, event_type: "worker_claimed", payload: {}, created_at: previewRun.started_at }, { id: "2", sequence: 2, event_type: "run_completed", payload: { status: "COMPLETED_WITH_REVIEW" }, created_at: previewRun.completed_at }] : (events.data?.items ?? [])} /> : null}

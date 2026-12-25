@@ -92,7 +92,7 @@ export function eventLabel(eventType: string, payload?: Record<string, unknown> 
   if (eventType === "model_request_failed") {
     return "Provider request failed"
   }
-  return eventType.replaceAll("_", " ")
+  return sentenceLabel(eventType)
 }
 
 export function actorLabel(actor: string | null | undefined): string {
@@ -102,4 +102,36 @@ export function actorLabel(actor: string | null | undefined): string {
     system: "System",
   }
   return actor ? (labels[actor] ?? actor) : "System"
+}
+
+export function sentenceLabel(value: string): string {
+  const text = value.replaceAll("_", " ").trim().toLowerCase()
+  return text ? text[0].toUpperCase() + text.slice(1) : value
+}
+
+export function verdictLabel(verdict: string): string {
+  const labels: Record<string, string> = {
+    SUPPORTED: "Supported",
+    UNSUPPORTED: "Not supported",
+    INSUFFICIENT_EVIDENCE: "Insufficient evidence",
+    CONFLICTING_EVIDENCE: "Conflicting evidence",
+    INVALID_PROPOSAL: "Invalid proposal",
+    PASS: "Passed",
+    FAIL: "Failed",
+    REVIEW: "Needs review",
+  }
+  return labels[verdict] ?? sentenceLabel(verdict)
+}
+
+export function resourceLabel(resource: string | null | undefined): string {
+  const labels: Record<string, string> = {
+    reconciliation_run: "Reconciliation",
+    reconciliation_decision: "Decision",
+    reconciliation_job: "Job",
+    review_request: "Review",
+    dataset: "Dataset",
+    financial_record: "Record",
+    workspace: "Workspace",
+  }
+  return resource ? (labels[resource] ?? sentenceLabel(resource)) : "Reconciliation"
 }

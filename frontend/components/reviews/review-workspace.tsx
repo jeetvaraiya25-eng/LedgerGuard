@@ -12,7 +12,7 @@ import { ApiError } from "@/lib/api/client"
 import { decideReview, listReviews } from "@/lib/api/finance"
 import { useResource } from "@/hooks/use-resource"
 import { formatCents, formatKnownCents, formatTimestampPrecise } from "@/lib/formatters/money"
-import { reviewCommentError, reviewLabel } from "@/lib/formatters/labels"
+import { reviewCommentError, reviewLabel, sentenceLabel, verdictLabel } from "@/lib/formatters/labels"
 import { approvalInvoiceIds } from "@/lib/reviews/allocation"
 import type { ReviewItem } from "@/types/finance"
 
@@ -146,7 +146,7 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
           {selected ? (
             <section className="rounded-md border border-border bg-card p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-semibold">{selected.reason_code.replaceAll("_", " ")}</h2>
+                <h2 className="text-lg font-semibold">{sentenceLabel(selected.reason_code)}</h2>
                 <StatusBadge tone={selected.superseded ? "neutral" : selected.status === "OPEN" ? "warning" : "neutral"}>{selected.superseded ? "Superseded" : reviewLabel(selected.status)}</StatusBadge>
               </div>
               {selected.superseded ? <p className="mt-3 text-sm leading-6">{selected.superseded_reason ?? "This review belongs to an earlier reconciliation run and is read-only."}</p> : null}
@@ -161,8 +161,8 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
                 <div><dt className="text-muted-foreground">Observed shortfall</dt><dd className="num">{selected.observed_shortfall_cents == null ? "Unknown" : formatCents(selected.observed_shortfall_cents, selected.currency ?? "USD")}</dd></div>
                 <div><dt className="text-muted-foreground">Missing evidence</dt><dd className="num">{selected.missing_evidence_cents == null ? "None" : formatCents(selected.missing_evidence_cents, selected.currency ?? "USD")}</dd></div>
                 <div><dt className="text-muted-foreground">Unresolved exposure</dt><dd className="num">{selected.unresolved_exposure_known ? formatCents(selected.unresolved_exposure_cents ?? 0, selected.currency ?? "USD") : "Unknown"}</dd></div>
-                <div><dt className="text-muted-foreground">Verifier</dt><dd>{selected.verifier_verdict ?? "Not required or not recorded"}</dd></div>
-                <div><dt className="text-muted-foreground">Integrity</dt><dd>{selected.integrity_verdict ?? "Not applicable until a settlement is proposed"}</dd></div>
+                <div><dt className="text-muted-foreground">Verifier</dt><dd>{selected.verifier_verdict ? verdictLabel(selected.verifier_verdict) : "Not required or not recorded"}</dd></div>
+                <div><dt className="text-muted-foreground">Integrity</dt><dd>{selected.integrity_verdict ? verdictLabel(selected.integrity_verdict) : "Not applicable until a settlement is proposed"}</dd></div>
                 <div><dt className="text-muted-foreground">Opened</dt><dd>{formatTimestampPrecise(selected.created_at)}</dd></div>
                 {selected.decision_comment ? <div className="sm:col-span-2"><dt className="text-muted-foreground">Review comment</dt><dd>{selected.decision_comment}</dd></div> : null}
                 {selected.decided_at ? <div><dt className="text-muted-foreground">Decided</dt><dd>{formatTimestampPrecise(selected.decided_at)}</dd></div> : null}

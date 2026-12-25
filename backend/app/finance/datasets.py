@@ -409,14 +409,14 @@ def summary(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID) -> di
         "recovery_events": int(usage[4]),
         "recent_activity": [_audit(item) for item in recent],
         "aggregate_notes": {
-            "balance_scope": "Current financial balances use the latest completed run of each dataset. Repeated runs of the same dataset are not added together. Independent datasets are added. Failed, cancelled, and in-progress runs do not replace a completed run. Run count, model usage, and audit history stay workspace-wide.",
-            "authorized_allocation_cents": "Invoice cents authorized on the current completed run of each dataset, counted once. Bank and ledger rows that describe the same settlement are not added again. Repeated runs of the same dataset are not added together.",
-            "outstanding_cents": "Sum of confirmed outstanding_cents on current-run decisions. An unresolved case does not invent an outstanding balance. Confirmed outstanding of zero does not mean every obligation is settled when unresolved cases remain. Bank, ledger, and invoice amounts are not added together.",
-            "discrepancy_cents": "Sum of stored discrepancy_cents on current-run decisions. Historical stored values stay on their original runs. Observed shortfall is reported separately when source rows can be counted. Outstanding and discrepancy are not added together.",
-            "observed_shortfall_cents": "Sum of observed settlement differences derived from current-run source rows. This is not a rewrite of a historical stored discrepancy.",
-            "unresolved_exposure_cents": "Sum of unresolved financial exposure on current-run decisions, counted once per case. Duplicate copies and unchosen ambiguous candidates are not added. This amount is not a confirmed loss and is not added to outstanding or discrepancy. Unknown exposure is excluded from the total.",
-            "unmatched_records": "Source rows with no authorized allocation on the current completed run of their own dataset. The same record id in two datasets is counted twice.",
-            "pending_reviews": "Open reviews on the current completed run of each dataset. Open reviews on earlier runs stay in the review queue and in historical_open_reviews.",
+            "balance_scope": "Balances use the latest completed run of each dataset. Reruns of the same dataset are not added again.",
+            "authorized_allocation_cents": "Invoice amounts authorized on each dataset's latest completed run, counted once.",
+            "outstanding_cents": "Confirmed unpaid invoice balances. Unresolved cases are not counted here.",
+            "discrepancy_cents": "Recorded amount differences on the latest completed runs. Not added to outstanding.",
+            "observed_shortfall_cents": "Payment differences measured from the source records.",
+            "unresolved_exposure_cents": "Money in cases still waiting for a decision, counted once per case.",
+            "unmatched_records": "Source records with no authorized match on their dataset's latest completed run.",
+            "pending_reviews": "Open reviews on the latest completed runs. Older open reviews stay in the review queue.",
         },
     }
 

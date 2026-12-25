@@ -1,7 +1,9 @@
 import type { ApiErrorCode, HealthResponse, ReadinessResponse } from "@/types/api"
 
 const DEFAULT_TIMEOUT_MS = 20_000
-const COLD_START_ATTEMPTS = 4
+// A sleeping free-tier API can take about a minute to wake. GETs keep retrying for that long.
+const COLD_START_BUDGET_MS = 60_000
+const COLD_START_MAX_PAUSE_MS = 8_000
 const DEFAULT_BASE_URL = "http://localhost:8000"
 
 export class ApiError extends Error {
@@ -145,20 +147,21 @@ function pause(ms: number): Promise<void> {
 
 export async function apiRequest(path: string, options: RequestOptions = {}): Promise<unknown> {
   const method = options.method ?? "GET"
-  const attempts = method === "GET" ? COLD_START_ATTEMPTS : 1
-  let last: unknown
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
+  if (method !== "GET") {
+    return apiRequestOnce(path, options)
+  }
+  const started = Date.now()
+  for (let attempt = 0; ; attempt += 1) {
     try {
       return await apiRequestOnce(path, options)
     } catch (error) {
-      last = error
-      if (!coldStartFailure(error) || attempt === attempts - 1 || options.signal?.aborted) {
+      const wait = Math.min(1000 * 2 ** attempt, COLD_START_MAX_PAUSE_MS)
+      if (!coldStartFailure(error) || options.signal?.aborted || Date.now() - started + wait > COLD_START_BUDGET_MS) {
         throw error
       }
-      await pause(1000 * 2 ** attempt)
+      await pause(wait)
     }
   }
-  throw last
 }
 
 async function apiRequestOnce(path: string, options: RequestOptions = {}): Promise<unknown> {
@@ -198,7 +201,9 @@ async function apiRequestOnce(path: string, options: RequestOptions = {}): Promi
                   ? "rate_limited"
                   : response.status === 503
                     ? "database_unavailable"
-                    : "http_error"
+                    : response.status === 502 || response.status === 504
+                      ? "unavailable"
+                      : "http_error"
       const message = typeof record.message === "string" && record.message.length < 240
         ? record.message
         : "The LedgerGuard API did not accept the request."
@@ -208,6 +213,9 @@ async function apiRequestOnce(path: string, options: RequestOptions = {}): Promi
       }
       if (response.status === 503) {
         throw new ApiError("Service temporarily unavailable. Please try again shortly.", 503, code)
+      }
+      if (response.status === 502 || response.status === 504) {
+        throw new ApiError("The LedgerGuard API is starting. Please try again shortly.", response.status, "unavailable")
       }
       throw new ApiError(message, response.status, code)
     }

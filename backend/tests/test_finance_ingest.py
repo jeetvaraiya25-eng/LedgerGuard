@@ -101,3 +101,34 @@ def test_demo_dataset_has_one_automatic_match_and_one_review() -> None:
 def test_malformed_upload_is_rejected_cleanly(body):
     with pytest.raises(IngestError):
         parse_upload("bank.json", body, "bank_statement")
+
+
+@pytest.mark.parametrize("amount", ["١٢.٣٤", "１２.３４", "۱۲.۳۴"])
+def test_non_ascii_digits_are_rejected(amount: str) -> None:
+    with pytest.raises(IngestError) as caught:
+        parse_upload("statement.csv", _csv(amount), "bank_statement")
+    assert caught.value.errors[0]["field"] == "amount"
+
+
+def test_non_ascii_amount_cents_are_rejected() -> None:
+    record = {
+        "record_id": "bank-1",
+        "amount_cents": "١٢٣٤",
+        "currency": "USD",
+        "booked_on": "2026-03-01",
+        "counterparty": "Northwind Supplies",
+        "reference": "INV-100",
+        "description": "Supplier payment",
+        "direction": "debit",
+    }
+    with pytest.raises(IngestError) as caught:
+        parse_upload("statement.json", json.dumps({"records": [record]}).encode(), "bank_statement")
+    assert caught.value.errors[0]["field"] == "amount_cents"
+
+
+def test_amount_above_the_limit_names_the_limit() -> None:
+    with pytest.raises(IngestError) as caught:
+        parse_upload("statement.csv", _csv("10000000000000.01"), "bank_statement")
+    assert "supported maximum" in caught.value.errors[0]["message"]
+    rows = parse_upload("statement.csv", _csv("10000000000000.00"), "bank_statement")
+    assert rows[0]["amount_cents"] == 10**15

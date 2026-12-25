@@ -90,6 +90,39 @@ test("a GET retries a cold-start timeout and then succeeds", async () => {
   assert.equal(calls, 3)
 })
 
+test("a GET retries Render's cold-start 502 and then succeeds", async () => {
+  let calls = 0
+  globalThis.fetch = (async () => {
+    calls += 1
+    if (calls < 3) {
+      return new Response("<html>502</html>", { status: 502, headers: { "content-type": "text/html" } })
+    }
+    return new Response(JSON.stringify({ status: "ok" }), { status: 200, headers: { "content-type": "application/json" } })
+  }) as typeof fetch
+  assert.deepEqual(await apiRequest("/workspaces"), { status: "ok" })
+  assert.equal(calls, 3)
+})
+
+test("a GET is not retried after a 404", async () => {
+  let calls = 0
+  globalThis.fetch = (async () => {
+    calls += 1
+    return new Response(JSON.stringify({ code: "not_found", message: "Not found." }), { status: 404, headers: { "content-type": "application/json" } })
+  }) as typeof fetch
+  await assert.rejects(apiRequest("/runs/missing"), (error: unknown) => error instanceof ApiError && error.status === 404)
+  assert.equal(calls, 1)
+})
+
+test("a POST is not retried after a 502", async () => {
+  let calls = 0
+  globalThis.fetch = (async () => {
+    calls += 1
+    return new Response("<html>502</html>", { status: 502 })
+  }) as typeof fetch
+  await assert.rejects(apiRequest("/workspaces", { method: "POST", body: { name: "x" } }), (error: unknown) => error instanceof ApiError && error.code === "unavailable")
+  assert.equal(calls, 1)
+})
+
 test("a POST is not retried after a cold-start failure", async () => {
   let calls = 0
   globalThis.fetch = (async () => {

@@ -16,7 +16,7 @@ from app.matching.validate import load_records, raw_row_hash
 MAX_BYTES = 1_000_000
 MAX_ROWS = 5_000
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(csv|json)")
-_AMOUNT = re.compile(r"\d+\.\d{2}")
+_AMOUNT = re.compile(r"[0-9]+\.[0-9]{2}")
 _RECORD_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,79}")
 _SOURCES = frozenset({"bank_statement", "ledger", "invoice"})
 _OPTIONAL = frozenset({"account_id", "raw_row_hash", "amount", "amount_cents", "source_type"})
@@ -253,10 +253,10 @@ def _cents(index: int, row: dict[str, Any], errors: list[dict[str, Any]]) -> int
         return 0
     if cents_present:
         value = row.get("amount_cents")
-        if isinstance(value, str) and len(value.strip()) <= 16 and value.strip().isdecimal():
+        if isinstance(value, str) and len(value.strip()) <= 16 and value.strip().isascii() and value.strip().isdecimal():
             value = int(value.strip())
         if type(value) is not int or isinstance(value, bool) or value <= 0 or value > 10**15:
-            errors.append(_issue(index, "amount_cents", "Amount must be a positive integer number of cents."))
+            errors.append(_issue(index, "amount_cents", "Amount must be a positive whole number in minor units, for example 1234 for 12.34."))
             return 0
         return value
     raw = row.get("amount")
@@ -269,8 +269,11 @@ def _cents(index: int, row: dict[str, Any], errors: list[dict[str, Any]]) -> int
     except (InvalidOperation, ValueError):
         errors.append(_issue(index, "amount", "Amount must be a decimal with exactly two digits, such as 12.34."))
         return 0
-    if cents <= 0 or cents > 10**15:
-        errors.append(_issue(index, "amount", "Amount must be a positive value."))
+    if cents <= 0:
+        errors.append(_issue(index, "amount", "Amount must be greater than zero."))
+        return 0
+    if cents > 10**15:
+        errors.append(_issue(index, "amount", "Amount is above the supported maximum of 10,000,000,000,000.00."))
         return 0
     return cents
 

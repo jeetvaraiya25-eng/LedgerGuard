@@ -51,8 +51,16 @@ export const previewSummary: WorkspaceSummary = {
       created_at: "2026-03-01T12:00:01Z",
     },
   ],
+  // Mirrors the wording and length of the backend's summary notes so the preview exercises real layouts.
   aggregate_notes: {
-    outstanding_cents: "INV-200 · $100.00 invoiced − $40.00 received.",
+    balance_scope: "Balances use the latest completed run of each dataset. Reruns of the same dataset are not added again.",
+    authorized_allocation_cents: "Invoice amounts authorized on each dataset's latest completed run, counted once.",
+    outstanding_cents: "Confirmed unpaid invoice balances. Unresolved cases are not counted here.",
+    discrepancy_cents: "Recorded amount differences on the latest completed runs. Not added to outstanding.",
+    observed_shortfall_cents: "Payment differences measured from the source records.",
+    unresolved_exposure_cents: "Money in cases still waiting for a decision, counted once per case.",
+    unmatched_records: "Source records with no authorized match on their dataset's latest completed run.",
+    pending_reviews: "Open reviews on the latest completed runs. Older open reviews stay in the review queue.",
   },
 }
 
@@ -152,7 +160,7 @@ export function previewSummaryFor(currencyValue?: string | null, scale?: string 
     observed_shortfall_cents: totals?.discrepancy ?? previewSummary.observed_shortfall_cents,
     unresolved_exposure_cents: totals?.exposure ?? previewSummary.unresolved_exposure_cents,
     amounts_available: scale !== "unavailable",
-    aggregate_notes: currency === "USD" ? previewSummary.aggregate_notes : {},
+    aggregate_notes: previewSummary.aggregate_notes,
   }
 }
 

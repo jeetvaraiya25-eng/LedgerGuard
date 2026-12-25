@@ -19,6 +19,20 @@ const nextConfig: NextConfig = {
   // Auth links can carry single-use codes in the query string.
   logging: { incomingRequests: false },
   devIndicators: false,
+  // Basic browser hardening. A full Content-Security-Policy is left out until the OAuth and API flows are tested with it.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ]
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

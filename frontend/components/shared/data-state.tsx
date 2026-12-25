@@ -32,7 +32,7 @@ export function DataState({
           title={failed ? "The service did not respond" : "The request was not accepted"}
           description={
             failed
-              ? "The service may still be starting. This is a failed request, not a finished reconciliation and not an empty workspace."
+              ? "The service may still be starting. Try again in a moment."
               : (error?.message ?? "The request was not accepted.")
           }
         />

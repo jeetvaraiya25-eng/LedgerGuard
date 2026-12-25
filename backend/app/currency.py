@@ -47,3 +47,10 @@ def require_currency(value: object, *, field: str = "currency") -> str:
 def currency_check_sql(column: str) -> str:
     allowed = ", ".join(f"'{code}'" for code in SUPPORTED_CODES)
     return f"{column} IN ({allowed})"
+
+
+def format_minor(amount: int, currency: str | None) -> str:
+    """Readable amount for explanations, such as ``60.00 INR``. Every supported currency has two decimals."""
+    sign = "-" if amount < 0 else ""
+    whole, part = divmod(abs(int(amount)), 100)
+    return f"{sign}{whole:,}.{part:02d} {currency or ''}".rstrip()

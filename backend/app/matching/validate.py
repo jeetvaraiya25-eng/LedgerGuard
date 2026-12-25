@@ -85,7 +85,7 @@ def _one(
         errors.append(_error(source, str(record_id), "source_type", "Source type does not match the collection."))
     amount = row.get("amount_cents")
     if type(amount) is not int or amount <= 0:
-        errors.append(_error(source, str(record_id), "amount_cents", "Amount must be a positive integer number of cents."))
+        errors.append(_error(source, str(record_id), "amount_cents", "Amount must be a positive whole number in minor units, for example 1234 for 12.34."))
         amount = 0
     currency = row.get("currency")
     if currency not in config.currencies:

@@ -7,6 +7,7 @@ Supabase project or a personal account.
 import importlib.util
 import json
 import os
+import shutil
 import socket
 import subprocess
 import tempfile
@@ -34,7 +35,19 @@ from app.routes.finance import get_finance_session
 from app.security.dependencies import get_current_user_id
 from pydantic import BaseModel
 
-PG_BIN = Path("/opt/homebrew/opt/postgresql@16/bin")
+def _pg_bin() -> Path:
+    """Find PostgreSQL 16 binaries on macOS (Homebrew), Linux, or via LEDGERGUARD_PG_BIN."""
+    candidates = [os.environ.get("LEDGERGUARD_PG_BIN", ""), "/opt/homebrew/opt/postgresql@16/bin", "/usr/local/opt/postgresql@16/bin", "/usr/lib/postgresql/16/bin"]
+    found = shutil.which("initdb")
+    if found:
+        candidates.append(str(Path(found).parent))
+    for candidate in candidates:
+        if candidate and (Path(candidate) / "initdb").is_file():
+            return Path(candidate)
+    return Path(candidates[1])
+
+
+PG_BIN = _pg_bin()
 USER_A = uuid.UUID("00000000-0000-4000-8000-0000000000a1")
 USER_B = uuid.UUID("00000000-0000-4000-8000-0000000000b2")
 BACKEND = Path(__file__).resolve().parents[1]
@@ -930,8 +943,8 @@ def test_phase1_zero_model_reporting_review_and_isolation(client) -> None:
     missing_review = next(item for item in reviews if item["reason_code"] == "missing_bank")
     assert "needs_review" != missing_review["reason_code"]
     assert "not a confirmed financial loss" in missing_review["explanation"]
-    assert "2200" in missing_review["explanation"]
-    gap_review = next(item for item in reviews if "6000" in item["explanation"])
+    assert "22.00 USD" in missing_review["explanation"]
+    gap_review = next(item for item in reviews if "60.00 USD" in item["explanation"])
     assert gap_review["discrepancy_cents"] == 6000
     events = http.get(f"/runs/{claim.run_id}/events", headers=_auth(USER_A), params={"after": 0, "page_size": 100}).json()["items"]
     kinds = [item["event_type"] for item in events]

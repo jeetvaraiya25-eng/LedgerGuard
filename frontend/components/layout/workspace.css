@@ -333,6 +333,9 @@ body:has(.workspace-drawer) [data-slot=sheet-overlay] {
 }
 .workspace-setup p,.first-run p { margin-top:14px; line-height:1.55 }
 .workspace-setup form { flex-direction:column; margin-top:28px; gap:9px }
+/* Stack the name field and put Create workspace after the currency choice. */
+.workspace-setup form > div { display:contents }
+.workspace-setup form > div > button[type=submit] { order:1 }
 .workspace-setup form :is(input,button) { flex:none; height:46px; width:100% }
 .workspace-setup form button { margin-top:10px }
 .workspace .account-panels { max-width:54rem }

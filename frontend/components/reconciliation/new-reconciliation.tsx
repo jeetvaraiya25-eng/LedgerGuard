@@ -197,7 +197,7 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
           <CardHeader><CardTitle>Upload CSV or JSON</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm leading-6 text-muted-foreground">
-              This dataset uses {workspace.workspaceCurrency ?? "USD"}. Currency may be omitted and will inherit the workspace currency. An explicit code that does not match is rejected.
+              Records must be in {workspace.workspaceCurrency ?? "USD"}. Rows without a currency use {workspace.workspaceCurrency ?? "USD"}.
             </p>
             {sources.map((source) => (
               <div key={source.id} className="rounded-md border border-dashed border-border p-3">

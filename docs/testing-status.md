@@ -1,5 +1,21 @@
 # Testing status
 
+## Pre-submission fixes · 25 December 2026
+
+A signed-in production check with a new test account (workspace `Audit demo INR`, sample data, rules only, no model calls) found these issues. All are fixed here:
+
+- Review explanations printed raw minor units such as "shortfall is 6000 cents" in an INR workspace. Explanations now read "60.00 INR" in the record's own currency. Existing stored explanations keep their original text.
+- Saving the default currency in Settings worked and persisted, but existing workspaces keep their own currency by design, so the Overview did not change. The save message now names the workspace that keeps its currency and says new workspaces use the saved one. Amounts are never relabelled or converted.
+- The onboarding Create workspace button sat outside its card. It now sits under the currency choice.
+- Sign-up signs straight in when Supabase email confirmation is off. Supabase's built-in mailer only delivers to project team addresses, so confirmation links never reached other users. Confirm email was turned off in the Supabase dashboard by the owner.
+- The first data load after the free API has been idle now waits up to about a minute, retrying 502 and 504 responses on GET requests only.
+- Uploads reject non-ASCII digits, and amounts above the limit get a message that names the limit.
+- Raw codes such as `INSUFFICIENT_EVIDENCE`, `run_completed` and `reconciliation_run` are shown as plain words. Calculation notes are shorter and no longer mention internal field names or "cents".
+- Pages have their own browser titles, a link-preview image, and basic security headers.
+- Backend tests find PostgreSQL 16 on macOS or Linux and no longer require the folder to be named `LedgerGuard`.
+
+Checks: 216 backend tests passed and 1 live Gemini test was skipped; the v1 deterministic evaluation still scores 22/25; 78 frontend unit tests; TypeScript, ESLint and the production build passed; 38 dashboard preview checks passed in Chromium, including a new check that opens every calculation note in all eight currencies at 1440, 1024 and 390 px; 51 of 52 production-browser checks passed in Chromium. The remaining check needs a local API on port 8000. WebKit was not available. Production Overview, runs, reviews, agents, Resilience Lab, benchmarks, audit logs and Settings rendered in Chromium at 390 and 1024 px in light and dark themes with no horizontal overflow. Safari was not checked.
+
 ## Default currency save · 25 December 2026
 
 Choosing another default currency and pressing Save could keep Indian Rupee. Settings reloaded the profile when the session token or workspace list changed, and that reload replaced an unsaved choice with the saved currency. Save then sent the old code. The reload now keeps an unsaved choice, Save sends the latest selection, and the currency menu closes and commits on a mouse click. Workspace currencies and financial records are unchanged.

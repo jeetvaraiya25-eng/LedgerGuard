@@ -19,6 +19,7 @@ from app.database.finance import (
     ReconciliationRun,
     ReviewRequest,
 )
+from app.currency import format_minor
 from app.finance.amounts import reporting_amounts
 from app.finance.audit import add_audit, sanitize
 from app.finance.datasets import _record_dict
@@ -253,14 +254,15 @@ def _store_gap(session: Session, run: ReconciliationRun, missing: list[str]) -> 
 def _review(session, run, stored, decision, gated, reason=None, record_ids=None, records=None) -> None:
     code, text = reason or _reason(decision, records or {})
     reported = reporting_amounts(stored if decision is None else decision, records or {})
+    currency = next((row.get("currency") for row in (records or {}).values() if isinstance(row, dict) and row.get("currency")), None)
     if decision is not None and reported["missing_evidence_cents"] is not None:
         text = (
-            f"{text} The missing evidence is {reported['missing_evidence_cents']} cents. "
+            f"{text} The missing evidence is {format_minor(reported['missing_evidence_cents'], currency)}. "
             "That amount is unresolved exposure, not a confirmed discrepancy."
         )
     elif decision is not None and reported["observed_shortfall_cents"]:
         text = (
-            f"{text} The observed settlement shortfall is {reported['observed_shortfall_cents']} cents. "
+            f"{text} The observed settlement shortfall is {format_minor(reported['observed_shortfall_cents'], currency)}. "
             "Outstanding is not confirmed because no settlement was authorized."
         )
     verdict = None

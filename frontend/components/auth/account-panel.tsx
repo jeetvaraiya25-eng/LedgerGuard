@@ -231,7 +231,12 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
       workspaceCurrencyRef.current = code
       setWorkspaceCurrency(code)
     }
-    setCurrencyMessage("Currency preference saved.")
+    const current = workspace.workspaceCurrency
+    setCurrencyMessage(
+      current && workspace.workspaceName && current !== code
+        ? `Saved. New workspaces will use ${code}. ${workspace.workspaceName} stays in ${current} because its amounts are recorded in ${current}. Create a ${code} workspace below to work in ${code}.`
+        : `Saved. New workspaces will use ${code}.`,
+    )
   }
 
   async function addWorkspace() {
@@ -336,7 +341,7 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
           />
           <Button type="submit" disabled={busy || created}>{created ? "Workspace created" : busy ? "Working…" : "Create workspace"}</Button>
           </div>
-          <label className="block text-sm font-medium" htmlFor="workspace-currency">Workspace currency</label>
+          <label className="block text-sm font-medium" htmlFor="workspace-currency">Currency for the new workspace</label>
           <DashboardSelect id="workspace-currency" className="w-full max-w-md" currency value={workspaceCurrency} options={currencyOptions()} disabled={busy || created} onChange={chooseWorkspaceCurrency} />
           <p className="text-sm leading-6 text-muted-foreground">This currency stays with the workspace. Financial records are not converted.</p>
         </form>

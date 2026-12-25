@@ -2,7 +2,7 @@
 
 import { ProviderMark } from "./provider-mark"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
 import { useFormReady } from "@/components/auth/use-form-ready"
@@ -23,7 +23,6 @@ import { createBrowserSupabase } from "@/lib/supabase/browser"
 export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
   const interactive = useFormReady()
   const params = useSearchParams()
-  const router = useRouter()
   const linkMessage = linkFailureMessage(params.get("error"))
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -84,9 +83,10 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
           )
           return
         }
-        if (!signUpError && signup?.session && signup.user?.email_confirmed_at) {
-          document.cookie = "lg-welcome=created; Path=/app; Max-Age=60; SameSite=Lax"
-          router.replace("/app")
+        // When email confirmation is off in Supabase, sign-up returns a session: sign straight in.
+        if (!signUpError && signup?.session?.access_token && signup.session.refresh_token) {
+          startSession(signup.session.access_token, signup.session.refresh_token, "/app")
+          navigating = true
           return
         }
         setOfferResend(true)
@@ -114,22 +114,7 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
         setOfferResend(false)
         return
       }
-      const form = document.createElement("form")
-      form.method = "post"
-      form.action = "/auth/session"
-      for (const [name, value] of [
-        ["access_token", accessToken],
-        ["refresh_token", refreshToken],
-        ["next", nextPath],
-      ] as const) {
-        const input = document.createElement("input")
-        input.type = "hidden"
-        input.name = name
-        input.value = value
-        form.append(input)
-      }
-      document.body.append(form)
-      form.submit()
+      startSession(accessToken, refreshToken, nextPath)
       navigating = true
     } catch {
       setError("The request could not be completed. Try again.")
@@ -298,4 +283,24 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
       </p>
     </AuthShell>
   )
+}
+
+// Hands the tokens to the server route that sets the session cookies, then opens the workspace.
+function startSession(accessToken: string, refreshToken: string, next: string) {
+  const form = document.createElement("form")
+  form.method = "post"
+  form.action = "/auth/session"
+  for (const [name, value] of [
+    ["access_token", accessToken],
+    ["refresh_token", refreshToken],
+    ["next", next],
+  ] as const) {
+    const input = document.createElement("input")
+    input.type = "hidden"
+    input.name = name
+    input.value = value
+    form.append(input)
+  }
+  document.body.append(form)
+  form.submit()
 }

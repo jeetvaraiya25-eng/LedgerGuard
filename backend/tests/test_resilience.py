@@ -382,4 +382,4 @@ def _split(rows: list[dict]) -> tuple[list[dict], list[dict], list[dict]]:
     return [rows[0]], [rows[1]], [rows[2]]
 
 
-assert ROOT.name == "LedgerGuard"
+assert (ROOT / "backend").is_dir()

@@ -117,6 +117,8 @@ From `backend/` with the virtual environment activated:
 pytest
 ```
 
+The PostgreSQL tests start a throwaway PostgreSQL 16 server. They find `initdb` on Homebrew, on Debian or Ubuntu (`/usr/lib/postgresql/16/bin`), on `PATH`, or at `LEDGERGUARD_PG_BIN`. On Linux, run them as a non-root user with a UTF-8 locale. They are skipped when PostgreSQL 16 is not installed.
+
 The suite does not need network access, Supabase, or real credentials. Credential tests use fake passwords and fake keys. Live Supabase checks are separate and must not print secrets.
 
 ## Data handling

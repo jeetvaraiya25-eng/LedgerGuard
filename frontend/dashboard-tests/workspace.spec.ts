@@ -307,9 +307,9 @@ test("settings preview lists the eight currencies and formats INR with Indian gr
   await expect(page.getByRole("option")).toHaveCount(8)
   await page.getByRole("option", { name: /Indian Rupee/ }).click()
   await expect(page.getByText("₹12,50,000.50")).toBeVisible()
-  await page.getByRole("combobox", { name: "Workspace currency" }).click()
+  await page.getByRole("combobox", { name: "Currency for the new workspace" }).click()
   await page.getByRole("option", { name: /Euro/ }).click()
-  await expect(page.getByRole("combobox", { name: "Workspace currency" })).toContainText("Euro")
+  await expect(page.getByRole("combobox", { name: "Currency for the new workspace" })).toContainText("Euro")
 })
 
 test("new reconciliation preview shows the workspace currency", async ({ page }) => {
@@ -366,7 +366,7 @@ const currencyCases = [
   { code: "AUD", amount: "A$1,250,000.50 AUD", record: "A$50.00 AUD", review: "A$60.00 AUD" },
 ] as const
 
-async function assertOverviewLayout(page: import("@playwright/test").Page) {
+async function assertOverviewLayout(page: import("@playwright/test").Page, { expanded = false }: { expanded?: boolean } = {}) {
   const card = page.locator(".balances")
   await expect(card).toBeVisible()
   const report = await card.evaluate((node) => {
@@ -415,7 +415,8 @@ async function assertOverviewLayout(page: import("@playwright/test").Page) {
     }
   })
   expect(report.cardWidth).toBeGreaterThan(280)
-  expect(report.cardHeight).toBeLessThan(560)
+  // Opened calculation notes make the card taller by design; the height cap applies to the collapsed card.
+  if (!expanded) expect(report.cardHeight).toBeLessThan(560)
   expect(report.pageOverflow).toBeLessThanOrEqual(1)
   expect(report.overlaps).toBe(false)
   expect(report.overflowWrap).not.toBe("anywhere")
@@ -498,6 +499,31 @@ for (const width of [1024, 390]) {
       await expect(page.locator(".balances strong").first()).toHaveText(item.amount)
       await assertOverviewLayout(page)
       if (item.code === "AED") await assertAmountOrder(page, ".balances strong")
+    }
+  })
+}
+
+// The overview once collapsed into letter-by-letter columns after opening a calculation note in INR.
+for (const width of [1440, 1024, 390]) {
+  test(`opened calculation notes keep amounts horizontal in every currency at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 980 })
+    for (const item of currencyCases) {
+      for (const scale of ["", "&scale=large"]) {
+        await page.goto(`${base}?currency=${item.code}${scale}`)
+        const summaries = page.locator(".balances details summary")
+        await expect(summaries).toHaveCount(4)
+        for (let index = 0; index < 4; index += 1) await summaries.nth(index).click()
+        await expect(page.locator(".balances details[open]")).toHaveCount(4)
+        await assertOverviewLayout(page, { expanded: true })
+        const narrow = await page.locator(".balances").evaluate((node) =>
+          [...node.querySelectorAll("p, span, strong, summary")].filter((element) => {
+            const box = element.getBoundingClientRect()
+            return element.textContent?.trim() && box.width > 0 && box.width < 40 && box.height > 60
+          }).length,
+        )
+        expect(narrow, `${item.code}${scale}`).toBe(0)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+      }
     }
   })
 }

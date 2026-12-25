@@ -22,7 +22,7 @@ export function CurrencyPreview() {
         <p className="num text-sm">Preview amount {formatCents(125000050, defaultCurrency)}</p>
       </section>
       <section className="space-y-3">
-        <label className="block text-sm font-medium" htmlFor="workspace-currency">Workspace currency</label>
+        <label className="block text-sm font-medium" htmlFor="workspace-currency">Currency for the new workspace</label>
         <DashboardSelect id="workspace-currency" className="w-full max-w-md" currency value={workspaceCurrency} options={currencyOptions()} onChange={setWorkspaceCurrency} />
         <p className="text-sm leading-6 text-muted-foreground">This currency stays with the workspace. Financial records are not converted.</p>
       </section>

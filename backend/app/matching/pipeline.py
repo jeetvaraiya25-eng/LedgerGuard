@@ -26,6 +26,8 @@ from typing import Any
 
 from rapidfuzz.fuzz import token_set_ratio
 
+from app.currency import format_minor
+
 from app.matching.books import Books, cash_directions
 from app.matching.config import MatchConfig
 from app.matching.evidence import pack_evidence
@@ -183,7 +185,7 @@ def _duplicate_with_counterparts(run: _Run, copies: list[Record]) -> Decision | 
         explanation=(
             f"Rule {exception}. Two {sample.source_type} rows share one raw-row hash. "
             "Neither copy is allocated. The other sources are allocated once for "
-            f"{sample.amount_cents} cents."
+            f"{format_minor(sample.amount_cents, sample.currency)}."
         ),
     )
 
@@ -513,7 +515,7 @@ def _conflicting(run: _Run) -> list[Decision]:
                 candidate_record_ids=[record.record_id for record in group],
                 discrepancy_cents=gap,
                 rule_id="conflicting_evidence",
-                explanation=f"Rule conflicting_evidence. The bank amount matches one invoice and the bank reference matches the other. The gap is {gap} cents. No settlement is allocated.",
+                explanation=f"Rule conflicting_evidence. The bank amount matches one invoice and the bank reference matches the other. The gap is {format_minor(gap, bank.currency)}. No settlement is allocated.",
                 investigation=_investigation("conflicting_evidence", group, ["amount and reference point at different invoices"], []),
             )
         )
@@ -607,7 +609,7 @@ def _partial_or_gap(run: _Run) -> list[Decision]:
         used.update(record.record_id for record in group)
         gap = invoice.amount_cents - banks[0].amount_cents
         reason = (
-            f"Cash rows are {banks[0].amount_cents} cents and the invoice is {invoice.amount_cents} cents. "
+            f"Cash rows are {format_minor(banks[0].amount_cents, invoice.currency)} and the invoice is {format_minor(invoice.amount_cents, invoice.currency)}. "
             "That can be a partial settlement with an outstanding balance or an amount discrepancy. "
             "The engine does not choose."
         )
@@ -636,7 +638,7 @@ def _partial_or_gap(run: _Run) -> list[Decision]:
                 explanation=(
                     "Rule partial_or_amount_discrepancy. "
                     + reason
-                    + f" The observed settlement shortfall is {gap} cents. No settlement is authorized."
+                    + f" The observed settlement shortfall is {format_minor(gap, invoice.currency)}. No settlement is authorized."
                 ),
                 investigation=investigation,
             )
@@ -681,8 +683,8 @@ def _overpayment(run: _Run) -> list[Decision]:
         used.update(record.record_id for record in group)
         gap = banks[0].amount_cents - invoice.amount_cents
         reason = (
-            f"Cash rows are {banks[0].amount_cents} cents and the invoice is {invoice.amount_cents} cents. "
-            f"The observed overpayment is {gap} cents. No settlement is authorized."
+            f"Cash rows are {format_minor(banks[0].amount_cents, invoice.currency)} and the invoice is {format_minor(invoice.amount_cents, invoice.currency)}. "
+            f"The observed overpayment is {format_minor(gap, invoice.currency)}. No settlement is authorized."
         )
         investigation = _investigation(
             "amount_overpayment",

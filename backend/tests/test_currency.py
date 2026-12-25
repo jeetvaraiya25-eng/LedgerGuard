@@ -348,3 +348,12 @@ def test_cross_currency_model_proposal_is_not_authorized() -> None:
     )
     assert refused.authorized == 0
     assert "currency" in refused.verdicts[0].failed_checks
+
+
+def test_format_minor_reads_like_money() -> None:
+    from app.currency import format_minor
+
+    assert format_minor(6000, "INR") == "60.00 INR"
+    assert format_minor(5, "EUR") == "0.05 EUR"
+    assert format_minor(123456789, "AED") == "1,234,567.89 AED"
+    assert format_minor(-150, "USD") == "-1.50 USD"

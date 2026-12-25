@@ -15,14 +15,19 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 })
 
+const description =
+  "LedgerGuard reconciles bank statements, ledgers, and invoices with deterministic matching, a separate verifier, an integrity gate, and human review."
+
 export const metadata: Metadata = {
-  title: "LedgerGuard",
+  metadataBase: new URL("https://ledgerguard-snowy.vercel.app"),
+  title: { default: "LedgerGuard", template: "%s · LedgerGuard" },
+  openGraph: { type: "website", siteName: "LedgerGuard", title: "LedgerGuard", description },
+  twitter: { card: "summary_large_image", title: "LedgerGuard", description },
   icons: {
     apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
     icon: [{ url: "/ledgerguard-mono-v2.png", type: "image/png", sizes: "32x32" }],
   },
-  description:
-    "LedgerGuard reconciles bank statements, ledgers, and invoices with deterministic matching, a separate verifier, an integrity gate, and human review.",
+  description,
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
