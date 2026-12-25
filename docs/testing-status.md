@@ -2,7 +2,7 @@
 
 ## Usage-limit permission correction
 
-`0004_usage_permissions` is prepared locally and has not been applied to the hosted Supabase database. Isolated PostgreSQL checks cover the revoke, downgrade restore, and continued backend counter writes. The hosted revision remains `0003_usage` until that migration is approved.
+`0004_usage_permissions` is applied to the hosted Supabase database. Isolated PostgreSQL checks covered the revoke, downgrade restore, and continued backend counter writes. After the hosted upgrade, `service_role` has no remaining table privileges on `usage_limits`, and existing application counts stayed unchanged.
 
 ## Safari session and routing follow-up
 

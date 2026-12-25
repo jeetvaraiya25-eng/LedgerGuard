@@ -61,7 +61,7 @@ python -m alembic check
 
 Migration 0003_usage creates usage_limits with RLS and revokes client access. It removes direct authenticated workspace inserts so clients must use the API. Confirm the backend pool role retains the necessary permissions. Roll back code only to a compatible revision. Downgrading this migration discards counters and restores direct inserts, so review that separately before any downgrade.
 
-Migration 0004_usage_permissions revokes leftover `service_role` `REFERENCES`, `TRIGGER`, and `TRUNCATE` privileges on `usage_limits`. It does not change counters, columns, or Row Level Security. The hosted database remains at `0003_usage` until that later migration is approved. Downgrade restores only those three `service_role` grants.
+Migration 0004_usage_permissions revokes leftover `service_role` `REFERENCES`, `TRIGGER`, and `TRUNCATE` privileges on `usage_limits`. It does not change counters, columns, or Row Level Security. The hosted database is at `0004_usage_permissions`. Downgrade restores only those three `service_role` grants.
 
 4. Start the API with `cd backend && python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --no-access-log`. Use /health for liveness and check /health/ready for database connectivity. Start the separate paid worker with `cd backend && python -m app.workers --poll-seconds 2`. It has no HTTP port. Check queue age and job completion explicitly.
 5. Vercel uses frontend as root, Next.js preset, Node 24.x, `npm ci`, `npm run build` and default server output. Set NEXT_PUBLIC_API_BASE_URL, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY before the build. Keep backend secrets out of browser variables.
