@@ -1,245 +1,356 @@
+<div align="center">
+
+<img src="frontend/public/ledgerguard-mono-v2.png" alt="LedgerGuard logo" width="72" />
+
 # LedgerGuard
 
-LedgerGuard is a solo project by Jeet Varaiya for the [Zyrelyx Global AI Hackathon 2026](https://zyrelyx-global-ai-hackathon.devpost.com/). It is the foundation of an autonomous multi-agent platform for reconciling bank statements, accounting ledgers, and invoices.
+**Evidence-first reconciliation of bank statements, accounting ledgers and invoices.**
+Rules match what they can prove. AI investigates only what is left. A deterministic integrity gate decides what can be authorized.
 
-The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens and a workspace dashboard, profile and workspace storage, financial tables, a worker, a synthetic dataset generator, an evaluation harness, a deterministic matcher, an investigator and verifier, an integrity gate, and a human-review API. The dashboard calls the financial API. Production is deployed at `https://ledgerguard-snowy.vercel.app` and `https://ledgerguard-api-6sp4.onrender.com`. A signed-in production session completed synthetic upload, deterministic reconciliation, live Gemini investigation, and a financially supported human approval. The same session later completed native INR and EUR synthetic reconciliations. Live inbox delivery, OAuth consent, password recovery, and two-user production isolation are still open. Live Gemini checks have been run on small synthetic sets. Those runs did not show an accuracy improvement.
+[Live application](https://ledgerguard-snowy.vercel.app) · [API docs](https://ledgerguard-api-6sp4.onrender.com/docs) · [Documentation](#documentation) · [Benchmark](#benchmark)
+
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-336791?logo=postgresql&logoColor=white) ![Gemini](https://img.shields.io/badge/Google-Gemini-4285F4?logo=google&logoColor=white)
+
+<img src="docs/images/landing.webp" alt="LedgerGuard landing page" width="900" />
+
+</div>
+
+LedgerGuard is a solo project by Jeet Varaiya for the [Zyrelyx Global AI Hackathon 2026](https://zyrelyx-global-ai-hackathon.devpost.com/). It records internal reconciliation decisions. It does not move money or send payments.
+
+## Contents
+
+- [The problem](#the-problem)
+- [How LedgerGuard works](#how-ledgerguard-works)
+- [Architecture](#architecture)
+- [Financial integrity](#financial-integrity)
+- [Native multi-currency support](#native-multi-currency-support)
+- [Human review](#human-review)
+- [Resilience](#resilience)
+- [Application](#application)
+- [Benchmark](#benchmark)
+- [Production evidence](#production-evidence)
+- [Getting started](#getting-started)
+- [Testing and evaluation](#testing-and-evaluation)
+- [Deployment](#deployment)
+- [Security and privacy](#security-and-privacy)
+- [Repository structure](#repository-structure)
+- [Limitations](#limitations)
+- [Future work](#future-work)
+- [Documentation](#documentation)
+- [Author, disclosure and credits](#author-disclosure-and-credits)
 
 ## The problem
 
-Financial close still depends on people lining up three sets of records that were never produced together.
+Closing the books means proving that three sets of records agree. A **bank statement** shows what cash moved. The **ledger** shows what the books recorded. **Invoices** show what was billed. They were never produced together, so they use different references, dates and levels of detail.
 
-A bank statement says what cash moved. An accounting ledger says what the books recorded. Invoices say what a customer or supplier was billed. Those records use different identifiers, dates, currencies, and levels of detail. A single supplier payment can settle several invoices. A deposit can arrive net of fees. A ledger entry can post in a different period from the bank. Duplicates, reversals, and partial payments make one-to-one spreadsheet matching unreliable.
+One payment can settle several invoices. Several payments can settle one invoice. A payment can arrive short, or twice. A reference can be misspelled. The obvious matches are easy; the expensive part is every exception: deciding whether a difference is a timing gap, a missing document, a short payment or a real break in the books.
 
-When the records disagree, the expensive work is not the obvious match. It is the exception: proving whether the difference is a timing gap, a missing document, a data-entry error, or a real break in the books. That investigation is slow, easy to document poorly, and hard to repeat. A second person often has to re-check the first person's conclusion before the close can move on. Teams also need a way to know whether an automated process still behaves when a file is incomplete, a model call fails, or two checks disagree.
+Handing that judgement to a language model alone is risky. Two records with the same amount are not proof that they belong together, and a confident explanation is not evidence. LedgerGuard is built around that boundary.
 
-## Proposed solution
+## How LedgerGuard works
 
-LedgerGuard is designed to run that workflow as an explicit, reviewable pipeline.
+> AI when necessary. Algorithms when sufficient. Financial integrity always.
 
-1. Accept bank statements, ledger extracts, and invoices.
-2. Normalize them into a common transaction representation.
-3. Apply deterministic matching rules before any model is involved.
-4. Send only the remaining discrepancies to an AI investigator that must cite source records.
-5. Have a separate verifier check the proposal against the source records and the accounting constraints.
-6. Run financial integrity checks that a narrative explanation cannot override.
-7. Send unresolved or disputed items to a human reviewer.
-8. Keep an audit trail of each state change, and test failure and recovery on purpose.
-9. Score the system against labelled evaluation sets when those sets exist.
+1. **Ingest and validate.** CSV or JSON bank, ledger and invoice files are parsed into integer minor units, checked for currency, direction, dates and precision, and rejected before anything is stored if they are invalid.
+2. **Match deterministically.** Rules handle exact references, small date gaps, fuzzy counterparty names (RapidFuzz with a score margin), splits, multi-ledger batches, explicit partial payments and duplicate rows. These stages make no model calls.
+3. **Investigate selectively.** Only cases the rules cannot settle go to the **Investigator** (Google Gemini). It works inside a budget and can call case-scoped tools: read a record, list candidates, search references, compare names and dates, sum amounts, check remaining balances, validate an allocation.
+4. **Verify separately.** A **Verifier** reviews the proposal against the source records. It does not treat the Investigator's explanation as evidence.
+5. **Authorize only through the integrity gate.** The deterministic **Financial Integrity Engine** recomputes every check from the source rows. Neither agent can write an authorized allocation.
+6. **Escalate the rest.** Anything unsupported, ambiguous or failed goes to the **review queue** for a person.
+7. **Record everything.** Runs, decisions, reviews and audit events are stored, and each run has a timeline of execution events.
 
-The pipeline now persists datasets, runs, decisions, reviews, and audit events. The generator, harness, and matcher still run without the API. A live model call runs only when a Gemini key is configured and, for the worker, when `LEDGERGUARD_LIVE_GEMINI=1`. Production live runs used `gemini-3.6-flash`. The code default remains `gemini-3.5-flash`. Ingestion accepts USD, INR, EUR, GBP, AED, SGD, CAD, and AUD. Each workspace has one native currency. Amounts are not converted. The key stays out of Git.
+Straightforward cases go from step 2 straight to step 5 without touching either agent.
 
-## Specialized multi-agent architecture
+## Architecture
 
-The planned runtime is a set of narrow components coordinated by a custom Python state machine. The model is one component, not the system of record.
+```mermaid
+flowchart LR
+  U[Browser<br/>Next.js on Vercel] -->|Supabase access token| API[FastAPI on Render]
+  U -->|sign in| AUTH[Supabase Auth]
+  API -->|verify token| AUTH
+  API --> DB[(PostgreSQL<br/>Supabase)]
+  API -->|queue job| Q[Run queue in PostgreSQL]
+  Q --> W[Reconciliation worker]
 
-| Component | Planned responsibility | Location |
-| --- | --- | --- |
-| Intake | Accept CSV and JSON source files and store canonical records | `backend/app/finance/`, `backend/app/database/` |
-| Deterministic matcher | Link records with explicit rules: amount, date window, reference, counterparty, currency. The worker persists its decisions. | `backend/app/matching/` |
-| Discrepancy investigator | Ask Gemini to explain unmatched items and propose a link or an exception, with citations | `backend/app/agents/`, `backend/app/llm_client/` |
-| Independent verifier | Re-check a proposal without treating the investigator's prose as evidence | `backend/app/agents/` |
-| Integrity checker | Enforce accounting invariants and reject results that break them | `backend/app/integrity/` |
-| Human review gate | Hold items that need a person. The API and the review screen exist. | `backend/app/routes/finance.py`, `frontend/components/reviews/` |
-| Orchestrator | Move each reconciliation through named states, including failure and recovery | `backend/app/orchestrator/` |
-| Workers | Claim PostgreSQL jobs and run matching, investigation, and persistence outside the request | `backend/app/workers/` |
-| Tools | Give agents bounded access to records, search, and calculations | `backend/app/tools/` |
-| Security | Verify Supabase access tokens and scope profile and workspace routes to the token subject. Live inbox and OAuth consent checks are still manual. | `backend/app/security/`, [docs/authentication.md](docs/authentication.md) |
+  subgraph Worker pipeline
+    W --> N[Normalize and validate]
+    N --> M[Deterministic matcher]
+    M -->|resolved by rules| G
+    M -->|unresolved cases| I[Investigator agent]
+    I -->|case-scoped tools| T[Financial tools]
+    I --> V[Verifier agent]
+    V -->|proposal only| G{Financial Integrity Engine}
+    G -->|all checks pass| A[Authorized allocation]
+    G -->|unsupported or failed| H[Human review queue]
+  end
 
-The design notes in [docs/architecture.md](docs/architecture.md) describe how these pieces interact. The matcher algorithm is in [docs/matching.md](docs/matching.md). Financial reporting amounts are in [docs/financial-metrics.md](docs/financial-metrics.md). Authentication behavior is in [docs/authentication.md](docs/authentication.md). The financial API contract is in [docs/api-contract.md](docs/api-contract.md).
-
-## Independent financial verification
-
-The investigator and the verifier are planned as separate roles.
-
-The investigator may propose why two records belong together, or why they do not. The verifier's job is to accept or reject that proposal by checking the underlying rows: amounts, signs, currencies, dates, document identifiers, and whether the link has already been used. The verifier is not supposed to inherit the investigator's explanation as proof.
-
-A failed integrity check stops the item even if both agents agree. Disagreement between investigator and verifier, or any proposal that changes the books beyond a deterministic rule, is planned to wait for human review. No automatic posting path exists, and none is implemented.
-
-## Chaos engineering and failure recovery
-
-Reconciliation software fails in ordinary ways: a truncated export, a duplicate upload, a Gemini timeout, a verifier that contradicts the investigator, or a worker that stops halfway through a batch. LedgerGuard's plan is to treat those as first-class cases.
-
-The worker persists checkpoints and resumes from the last valid version. Restored allocations are sent through the integrity gate again. Chaos tests inject faults with a fake provider. A development experiment route stays disabled unless `CHAOS_EXPERIMENTS_ENABLED` is true. The Resilience Lab page calls that route and shows a disabled state when the API returns 404. A fake-provider result is not live independent-provider failover.
-
-## Ground-truth evaluation and benchmarking
-
-The generator in `eval/generator/` writes fictional bank, ledger, and invoice records under `eval/datasets/`, with expected settlements kept in a separate labels file. The schema and commands are in [docs/datasets.md](docs/datasets.md). One small sample is committed at `eval/datasets/v1`.
-
-The harness in `eval/harness/` grades a prediction file against that sample. Metric definitions and commands are in [docs/evaluation.md](docs/evaluation.md). `eval/baselines/` holds reference runs of an abstaining adapter and a conservative exact-match adapter on the v1 sample. The production matcher is a separate `deterministic` adapter. Synthetic measurements are in [docs/matching.md](docs/matching.md). They are not a product accuracy claim. Hackathon rules prohibit fabricated benchmarks.
-
-## Technology stack
-
-| Layer | Choice | Status |
-| --- | --- | --- |
-| Backend | Python 3.12, FastAPI | Health API running locally |
-| Frontend | Next.js, TypeScript, Tailwind CSS | Public site and authentication screens |
-| Database | PostgreSQL through Supabase | Profile, workspace, and financial tables migrated |
-| Identity | Supabase Auth | Local screens and token checks; live provider tests open |
-| Primary model | Google Gemini through the Gen AI SDK, default `gemini-3.5-flash` | One live smoke call succeeded. Cost is unavailable. Phase 12 made no live call |
-| Orchestration | Custom Python state machine and a PostgreSQL worker | Runs, checkpoints, and review decisions persist |
-| Tests | Pytest | Backend suite and generator suite in place |
-| Evaluation data | Synthetic generator, a local grader, and an in-memory matcher | Small v1 sample, reference baselines, and synthetic matcher measurements. No model |
-| Version control | Git and GitHub | In use |
-
-Backend dependencies are installed inside `backend/.venv`. That directory is not committed. SQLAlchemy, psycopg, and Alembic are used by the database. RapidFuzz is used by the deterministic matcher. `google-genai` is the Gemini client. pandas, HTTPX, and python-multipart are used by ingestion and the HTTP client.
-
-## Directory structure
-
-```text
-LedgerGuard/
-├── backend/
-│   ├── app/
-│   │   ├── routes/
-│   │   ├── schemas/
-│   │   ├── database/
-│   │   ├── agents/
-│   │   ├── orchestrator/
-│   │   ├── matching/
-│   │   ├── integrity/
-│   │   ├── llm_client/
-│   │   ├── tools/
-│   │   ├── finance/
-│   │   ├── resilience/
-│   │   ├── security/
-│   │   └── workers/
-│   ├── samples/
-│   ├── alembic/
-│   ├── tests/
-│   ├── .env.example
-│   ├── alembic.ini
-│   ├── pytest.ini
-│   └── requirements.txt
-├── frontend/
-├── eval/
-│   ├── datasets/
-│   │   └── v1/
-│   ├── generator/
-│   ├── harness/
-│   ├── chaos/
-│   └── baselines/
-├── docs/
-│   ├── architecture.md
-│   ├── authentication.md
-│   ├── roadmap.md
-│   ├── api-contract.md
-│   └── setup.md
-├── AGENTS.md
-├── .gitignore
-└── README.md
+  I -.-> LLM[Google Gemini]
+  V -.-> LLM
+  H -->|decision re-checked by the gate| G
+  A --> DB
+  H --> DB
+  W --> E[Audit events and execution timeline]
+  E --> DB
 ```
 
-Python packages contain `__init__.py`. `eval/baselines/` holds the reference-adapter reports for the v1 sample. `backend/.venv` is local and gitignored.
+Only the integrity engine can produce an authorized allocation. Agent output, and a reviewer's approval, are proposals that must pass the same checks.
 
-## Current development status
+| Component | Location |
+| --- | --- |
+| Ingestion and financial persistence | `backend/app/finance/` |
+| Deterministic matcher | `backend/app/matching/` |
+| Investigator, Verifier, coordinator | `backend/app/agents/` |
+| Case-scoped financial tools | `backend/app/tools/finance.py` |
+| Gemini client and budgets | `backend/app/llm_client/` |
+| Financial Integrity Engine | `backend/app/integrity/` |
+| Run state machine and checkpoints | `backend/app/orchestrator/` |
+| Retries, circuit breaker, fallback | `backend/app/resilience/` |
+| Worker and job queue | `backend/app/workers/` |
+| Token verification and ownership | `backend/app/security/` |
 
-Implemented:
+## Financial integrity
 
-- Git repository on `main`, published to GitHub.
-- Directory layout for the backend, frontend, evaluation sets, and docs.
-- Project rules in `AGENTS.md`, including the permanent Supabase Auth requirements.
-- FastAPI application `LedgerGuard API` 0.1.0.
-- `GET /health`, Swagger UI at `/docs`, and OpenAPI at `/openapi.json`.
-- Environment configuration, structured logging, and JSON error responses.
-- Pytest suite. Ordinary tests do not call external services. The hosted migration was applied separately.
-- macOS setup steps in [docs/setup.md](docs/setup.md).
-- `user_profiles` and `workspaces` tables, Alembic revision `0001_profiles_workspaces`, and Row Level Security policies.
-- `GET /health/ready`, which checks `SELECT 1` and does not report authentication or Gemini. With the saved local database URL, the live endpoint returned HTTP 200.
-- Credential redaction for logs, settings errors, and database failures. Automated tests use fake secrets.
-- Next.js public site, design system, light and dark themes for the application, authentication screens, and a typed client for the health routes. The landing page has a redesigned hero with one fixed light appearance.
-- Supabase email, Google, and GitHub sign-in screens, cookie sessions, password recovery pages, and backend access-token checks for `/me` and `/workspaces`.
-- Synthetic dataset generator and the small `eval/datasets/v1` sample. See [docs/datasets.md](docs/datasets.md).
-- Evaluation harness, prediction schema, and reference-adapter reports. See [docs/evaluation.md](docs/evaluation.md).
-- In-memory deterministic matcher and the `deterministic` harness adapter. See [docs/matching.md](docs/matching.md).
-- Investigator, verifier, coordinator, and `single_agent` / `multi_agent` adapters. See [docs/agents.md](docs/agents.md).
-- Integrity gate. See [docs/integrity.md](docs/integrity.md).
-- Retries, circuit breaker, deterministic fallback, and chaos experiments. See [docs/resilience.md](docs/resilience.md) and [docs/chaos-lab.md](docs/chaos-lab.md).
-- Financial tables, CSV and JSON ingestion, a PostgreSQL worker, human review, audit events, and execution-event streaming. See [docs/database.md](docs/database.md) and [docs/api-contract.md](docs/api-contract.md).
+The gate recomputes these checks from the supplied source rows ([docs/integrity.md](docs/integrity.md)):
 
-Still open:
+| Check | What it enforces |
+| --- | --- |
+| Source records | Every cited record exists in the dataset. A stored raw-row hash must still match. |
+| Exact arithmetic | Allocations are summed in integer minor units. Bank, ledger and invoice totals must be equal. No floating point. |
+| Currency | One currency per allocation. Cross-currency settlement is rejected. |
+| Direction | Cash-in and cash-out directions must fit the pattern, by an explicit rule rather than the matcher's word. |
+| Allocation limits | No record used twice, and no amount above what is left on the source row. Duplicate source rows are never authorized. |
+| Evidence pattern | Reference, counterparty and date evidence must fit a full settlement, split, batch or explicit partial, with no equally good free competitor. |
 
-- Recorded live inbox confirmation, Google consent completion, GitHub consent completion, password reset, password change, and logout-then-deny on production.
-- A full live benchmark. Small synthetic live runs completed. They did not demonstrate financial tool use or an accuracy improvement.
-- A production chaos experiment. The production Resilience Lab reported that chaos experiments are not enabled.
-- Demo video and Devpost submission.
-The production site is deployed. See [docs/free-deployment.md](docs/free-deployment.md) and [docs/testing-status.md](docs/testing-status.md). The milestone sequence is in [docs/roadmap.md](docs/roadmap.md).
+A proposal is authorized automatically only when every check passes and one evidence pattern matches. Every source record in a run is accounted for as authorized, in review or unmatched.
 
-## Frontend quick start
+The Overview keeps these amounts separate ([docs/financial-metrics.md](docs/financial-metrics.md)):
 
-Use Node.js 24 LTS. The machine default may be a newer Current release; this app was built with Node.js 24.23.0 and npm 11.21.3. From the repository root:
+- **Authorized settlement:** invoice amounts authorized on each dataset's latest completed run, counted once.
+- **Outstanding:** confirmed unpaid balances after an authorized partial settlement.
+- **Discrepancies:** recorded amount differences.
+- **Unresolved exposure:** money in cases still waiting for a decision. It is not a confirmed loss and is not added to outstanding.
+
+## Native multi-currency support
+
+Eight currencies are supported, all with two decimal places:
+
+| Code | Currency | Shown as |
+| --- | --- | --- |
+| USD | US Dollar | `$1,250.50` |
+| INR | Indian Rupee | `₹12,50,000.50` (Indian grouping) |
+| EUR | Euro | `€1,250.50` |
+| GBP | British Pound | `£1,250.50` |
+| AED | UAE Dirham | `د.إ1,250.50` |
+| SGD | Singapore Dollar | `S$1,250.50 SGD` |
+| CAD | Canadian Dollar | `CA$1,250.50 CAD` |
+| AUD | Australian Dollar | `A$1,250.50 AUD` |
+
+The three non-US dollar currencies carry their code so they cannot be confused with USD.
+
+- **Each workspace has one authoritative currency**, set when it is created. Uploaded rows must match it; a row without a currency takes the workspace currency. Mixed or unsupported currencies, and amounts with more than two decimals, are rejected at ingestion.
+- **The default currency in Settings applies to new workspaces only.** Changing it does not relabel or convert existing records, runs, reviews or balances. To work in another currency, create a workspace in that currency.
+- **No exchange rates.** LedgerGuard never converts amounts and never adds totals across currencies.
+- **Backward compatible.** Migration `0005_native_currency` gave existing records and workspaces a USD default, so older runs keep their original meaning.
+
+## Human review
+
+The review queue holds every case the gate did not authorize. Each case shows the cited records, candidates, discrepancy, observed shortfall, unresolved exposure, and the Verifier and integrity results. A reviewer can:
+
+- **Approve**, optionally with a partial allocation. The approval is re-checked by the integrity gate, so a person cannot authorize an over-allocation, a duplicate allocation or a cross-currency settlement.
+- **Reject**, **request investigation**, or **leave unresolved**, with a comment.
+
+Approval records a decision; it does not send money. Only reviews on a dataset's latest completed run can be decided. When a fresh run completes, earlier reviews keep their status and become read-only under the Superseded filter; they are never silently approved or rejected. See [docs/review-workflow.md](docs/review-workflow.md).
+
+<img src="docs/images/review-queue.webp" alt="Review queue with an unsupported partial payment in INR" width="900" />
+
+## Resilience
+
+Model services fail in ordinary ways: timeouts, rate limits, outages, malformed output. The worker handles them without risking the books ([docs/resilience.md](docs/resilience.md)):
+
+- **Bounded retries** with exponential backoff and jitter.
+- **Circuit breaker** that stops calling a failing provider.
+- **Configurable fallback** to a secondary model or provider, then **deterministic-only** processing.
+- **Checkpoints**: an interrupted run resumes from the last valid state, and restored allocations go through the integrity gate again.
+- **Idempotency**: retrying a run request with the same id does not create a second run.
+- **Budgets**: per-run model call, tool call and time limits, plus per-user and global caps.
+
+The fault scenarios in the Resilience Lab and `eval/chaos` use a **simulated** provider ([docs/chaos-lab.md](docs/chaos-lab.md)). Chaos experiments are disabled in production. Recorded production evidence includes a real Gemini timeout that was retried and later cases that stopped at the investigation-time budget; live failover to a second provider has not been demonstrated.
+
+## Application
+
+| Page | Purpose |
+| --- | --- |
+| Overview | Settled, outstanding, discrepancy and exposure amounts with calculation notes; record and review counts; decision breakdown |
+| New reconciliation | Upload bank, ledger and invoice files or use sample data; set the model call limit (0 for rules only) |
+| Reconciliations | Run history and detail: source records, decisions, investigations, integrity results, reviews, timeline; start a fresh run |
+| Review queue | Open and decided reviews, evidence and decisions |
+| AI agents | Recorded Investigator and Verifier activity, calls and token counts |
+| Resilience Lab | Simulated fault scenarios and recovery traces (disabled on the free host) |
+| Benchmarks | The committed synthetic benchmark |
+| Audit logs | Append-only record of runs, decisions and reviews |
+| Settings | Profile, default currency, workspaces, sign out |
+
+Also included: email and password sign-up and sign-in, Google and GitHub sign-in, password recovery, workspace creation and switching, and light and dark themes in the application. The public landing page uses one light appearance.
+
+<img src="docs/images/overview.webp" alt="Overview of a synthetic INR workspace" width="900" />
+
+<img src="docs/images/runs.webp" alt="Reconciliation detail of a rules-only run" width="900" />
+
+## Benchmark
+
+Committed synthetic development set `eval/datasets/v1`: **100 records, 25 scenarios**, with expected outcomes kept in a separate labels file. Measured with the evaluation harness, no model calls ([docs/matching.md](docs/matching.md)):
+
+| Metric | Exact-match reference | LedgerGuard deterministic engine |
+| --- | --- | --- |
+| Scenario correctness | 4/25 (16%) | **22/25 (88%)** |
+| Allocation precision | 21/21 | **76/76 (100%)** |
+| Allocation recall | 21/79 | **76/79 (96.2%)** |
+| Wrongful automatic resolutions | 0/25 | **0/25** |
+| Integrity violations | 0 | **0** |
+| Unaccounted records | 0/100 | **0/100** |
+
+The **72-point gain** in scenario correctness comes from the deterministic engine, not from the AI agents. Small recorded live Gemini comparisons did not show an accuracy improvement over the deterministic baseline. These are synthetic development measurements, not real-world or customer results.
+
+## Production evidence
+
+All production data is synthetic. Recorded in [docs/testing-status.md](docs/testing-status.md):
+
+| Workspace | Recorded outcome |
+| --- | --- |
+| USD (Phase 1) | 28 records; four automatic settlements totalling `$275.00`; `$60.00` discrepancy; `$185.00` unresolved exposure; four reviews open |
+| USD live AI run | Gemini Investigator and Verifier ran on the ambiguous case; one call timed out and was retried; the Verifier returned insufficient evidence and the case stayed in review |
+| INR | Exact, split and batched settlements authorized; a supported partial approval left `₹6,000.00` confirmed outstanding; USD, JPY and three-decimal uploads rejected |
+| EUR | Exact settlement of `€1,250.50`; nothing outstanding, no discrepancy, no open review |
+
+GBP, AED, SGD, CAD and AUD are covered by automated tests and local checks, not by recorded production runs. A signed-in Chromium check of every application page on 25 December 2026 found no layout or rendering faults; Safari still needs a check.
+
+## Getting started
+
+Prerequisites: Python 3.12, Node.js 24, PostgreSQL 16 (for the database tests), and a Supabase project for authentication.
 
 ```bash
-cd frontend
-export PATH="/opt/homebrew/opt/node@24/bin:$PATH"
-npm install
-cp .env.example .env.local
-npm run dev
+git clone https://github.com/jeetvaraiya25-eng/LedgerGuard.git
+cd LedgerGuard
 ```
 
-Open http://localhost:3000. Use `localhost`, not `127.0.0.1`, so the browser origin matches the API CORS allowlist. `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` are the checks. Do not commit `.env.local`.
-
-## Backend quick start
-
-The full macOS steps are in [docs/setup.md](docs/setup.md). From a clean checkout:
+**Backend**
 
 ```bash
 cd backend
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+cp .env.example .env    # set DATABASE_URL and SUPABASE_URL; GEMINI_API_KEY is optional
+alembic upgrade head
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Health: http://127.0.0.1:8000/health  
-Readiness: http://127.0.0.1:8000/health/ready  
-Swagger: http://127.0.0.1:8000/docs  
-Tests: `pytest` from `backend/` with the virtual environment activated.  
-Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
+Run the worker in a second terminal with `python -m app.workers` (or `--once`). Without `GEMINI_API_KEY` and `LEDGERGUARD_LIVE_GEMINI=1`, runs stay deterministic. Full steps: [docs/setup.md](docs/setup.md).
+
+**Frontend**
+
+```bash
+cd frontend
+npm ci
+cp .env.example .env.local    # set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+npm run dev
+```
+
+Open http://localhost:3000 (use `localhost` so the origin matches the API CORS list). Never commit `.env` or `.env.local`.
+
+## Testing and evaluation
+
+| What | Command |
+| --- | --- |
+| Backend tests, including integrity, currency and PostgreSQL tests | `cd backend && pytest` |
+| Frontend unit tests | `cd frontend && npm test` |
+| Type check, lint, build | `npm run typecheck && npm run lint && npm run build` |
+| Browser tests | `npm run test:e2e` and `npm run test:dashboard` |
+| Deterministic benchmark | `backend/.venv/bin/python -m eval.harness run --dataset eval/datasets/v1 --adapter deterministic --output /tmp/lg-det` |
+| Simulated fault scenarios | `backend/.venv/bin/python -m eval.chaos list` |
+
+The test suites make no live model calls; one live Gemini smoke test is skipped unless a key is set. Latest results are in [docs/testing-status.md](docs/testing-status.md).
+
+## Deployment
+
+| Part | Host |
+| --- | --- |
+| Frontend | Vercel, deployed from `main` |
+| API and worker | Render Free; the worker runs as a thread in the API process |
+| Database and authentication | Supabase (PostgreSQL and Supabase Auth) |
+
+Free-tier limits ([docs/free-deployment.md](docs/free-deployment.md)): the API sleeps after 15 minutes idle and can take about a minute to wake (the app keeps retrying while it does); 1,000 records per dataset; one active run per user; five queued runs; at most 8 model calls per run and application caps of 20 per user and 40 overall; chaos experiments off.
+
+## Security and privacy
+
+- Supabase Auth issues sessions. The API verifies the access token and checks workspace ownership from the token's user on every financial route. The worker takes the workspace from the stored job, never from a client.
+- Row-level security is forced on the financial tables: signed-in clients can only read their own workspace rows and cannot write financial rows directly.
+- Uploads are validated before storage. Errors are returned without stack traces or credentials, and logs redact secrets.
+- Financial authorization is enforced in the backend; the frontend cannot bypass the integrity gate.
+- Usage limits cap records, queued runs and model calls.
+- `.env.example` files hold no values. The browser receives only the Supabase publishable key.
+
+LedgerGuard has no security certification or regulatory compliance claim.
+
+## Repository structure
+
+```text
+LedgerGuard/
+├── backend/
+│   ├── app/            # FastAPI app: finance, matching, agents, tools, integrity,
+│   │                   # orchestrator, resilience, workers, security, routes
+│   ├── alembic/        # Database migrations 0001–0005
+│   ├── samples/        # Small sample bank, ledger and invoice files
+│   └── tests/          # Pytest suite
+├── frontend/
+│   ├── app/            # Next.js routes: landing, auth, /app workspace
+│   ├── components/     # Landing, dashboard, review, audit and auth components
+│   ├── lib/            # API client, formatters, currency, fixtures
+│   ├── e2e/            # Playwright site tests
+│   ├── dashboard-tests/# Playwright workspace tests
+│   └── scripts/        # Offline sculpture render script for the landing page
+├── eval/
+│   ├── datasets/       # Synthetic v1 benchmark and Phase 1 dataset
+│   ├── generator/      # Synthetic dataset generator
+│   ├── harness/        # Grader and adapters
+│   ├── baselines/      # Exact-match and abstain reference runs
+│   ├── fixtures/       # AI evaluation fixtures
+│   └── chaos/          # Simulated fault scenarios
+├── docs/               # Design, API, testing and deployment notes
+└── AGENTS.md           # Project rules
+```
+
+## Limitations
+
+- No payment execution and no foreign exchange conversion.
+- Eight currencies, two decimal places each.
+- 1,000 records per dataset on the free deployment; larger sets were not measured.
+- Live AI evaluation covers small synthetic runs only, with no measured accuracy gain and no demonstrated live tool use or secondary-provider failover.
+- Free hosting: cold starts, one small instance, chaos lab off.
+- Not yet recorded on production: inbox-delivered confirmation and recovery emails, Google and GitHub consent completion, and two-user isolation through the browser. Safari rendering of the signed-in app needs a check.
+
+## Future work
+
+- A larger, independently labelled benchmark and a live AI comparison at that size.
+- Measured token use with caching, selective verification and model routing.
+- Optional exchange-rate support that keeps original amounts.
+- Dedicated worker hosting and larger datasets.
+- Accounting-system and bank-feed connectors.
 
 ## Documentation
 
-- [Architecture](docs/architecture.md) — running API and the remaining design.
-- [Authentication](docs/authentication.md) — Supabase Auth design. Screens and token checks exist. Live inbox, OAuth consent, and several production auth flows are still open.
-- [Database](docs/database.md) — financial tables, constraints, and migration status.
-- [Financial ingestion](docs/financial-ingestion.md) — CSV and JSON upload format for the eight supported currencies.
-- [Workers](docs/workers.md) — job queue, checkpoints, and measured local timings.
-- [Free deployment](docs/free-deployment.md) — ₹0 Render and Vercel deployment and its limits.
-- [Financial metrics](docs/financial-metrics.md) — outstanding, discrepancy, authorized settlement, and unknown amounts.
-- [Review workflow](docs/review-workflow.md) — human decisions and integrity limits.
-- [Audit logs](docs/audit-logs.md) — append-only audit events and the execution stream.
-- [Datasets](docs/datasets.md) — synthetic generator, schema, and scenarios.
-- [Evaluation](docs/evaluation.md) — prediction schema, metrics, and the harness CLI.
-- [Matching](docs/matching.md) — deterministic matcher, evidence, and synthetic measurements.
-- [Agents](docs/agents.md) — investigator, verifier, budgets, and fake-provider results.
-- [Integrity](docs/integrity.md) — authorization gate, adversarial checks, and measured overhead.
-- [Resilience](docs/resilience.md) — retries, failover, checkpoints, and fallback.
-- [Chaos lab](docs/chaos-lab.md) — fake-provider fault scenarios and measured recovery.
-- [Roadmap](docs/roadmap.md) — milestone sequence and status.
-- [Frontend](docs/frontend.md) — routes, design system, API client, and the development preview.
-- [API contract](docs/api-contract.md) — health, account, and financial routes used by the workspace.
-- [Setup](docs/setup.md) — backend virtual environment, startup, and tests.
-- [AGENTS.md](AGENTS.md) — ownership, Git, security, authentication, and hackathon rules.
+[Architecture](docs/architecture.md) · [API contract](docs/api-contract.md) · [Matching](docs/matching.md) · [Agents](docs/agents.md) · [Integrity](docs/integrity.md) · [Financial metrics](docs/financial-metrics.md) · [Financial ingestion](docs/financial-ingestion.md) · [Review workflow](docs/review-workflow.md) · [Audit logs](docs/audit-logs.md) · [Resilience](docs/resilience.md) · [Chaos lab](docs/chaos-lab.md) · [Evaluation](docs/evaluation.md) · [Datasets](docs/datasets.md) · [Database](docs/database.md) · [Workers](docs/workers.md) · [Authentication](docs/authentication.md) · [Frontend](docs/frontend.md) · [Free deployment](docs/free-deployment.md) · [Setup](docs/setup.md) · [Testing status](docs/testing-status.md) · [Roadmap](docs/roadmap.md)
 
-## Hackathon disclosure
+## Author, disclosure and credits
 
-- Owner and sole participant: Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)).
-- Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
-- Submission window: through December 31, 2026.
-- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, the investigation runtime, the integrity gate, the resilience layer, the persistent financial workflow, the workspace dashboard, the free deployment, and the later production verification passes. No AI tool is a Git author or co-author.
-- Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, Motion 15.0.2 (MIT), `@supabase/supabase-js`, `@supabase/ssr`, and Playwright 1.65.2. The app was initialized with `create-next-app` and the shadcn CLI.
-- Fonts: Geist for the application and Inter Tight for the landing page, both loaded through `next/font/google` under the SIL Open Font License 1.1.
-- Landing sculptures: rendered offline with Blender 5.3.1 (the `bpy` Python module, GPL) from `frontend/scripts/sculptures/render_sculptures.py`. The geometry, materials, and lighting are procedural and original. No third-party models, textures, or HDRIs are used, and Blender is not part of the shipped site.
-- Design inspiration: the layout and motion of the landing hero were inspired by the "Synex AI Fintech Website" concept shot on Dribbble (dribbble.com/shots/27265126). No code, images, or branding from that concept are used, and it is not credited on the public site.
-- OpenAI Codex assisted with the [landing page audit](docs/landing-audit.md), accessibility, animation, image loading and browser regression tests.
-- AI coding assistance in Claude Code was used for the landing hero redesign and the sculpture render script.
-- Backend libraries, pinned in `backend/requirements.txt`: FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, PyJWT 2.10.1, google-genai 3.8.0, and Pytest 9.2.0.
-- No pre-existing application code or starter template was imported.
-- Synthetic matcher measurements are recorded in [docs/matching.md](docs/matching.md) with their commands. They are not real-world financial accuracy. Test results belong in the development report for the commit that ran them, not as product metrics.
-- Jeet Varaiya retains ownership of the project. A license file has not been added yet.
-
-## Security note
-
-`backend/.env.example` keeps credential values empty. Safe defaults are set for `APP_NAME`, `APP_VERSION`, `APP_ENV`, `LOG_LEVEL`, `CORS_ORIGINS`, and `FRONTEND_URL`. `SUPABASE_PUBLISHABLE_KEY` is the future client-safe key. `SUPABASE_KEY` is a legacy placeholder and must not hold a privileged secret. Do not commit filled-in environment files, API keys, or real financial documents.
-
-### Sign-in design credits
-
-The sign-in layout draws on [Mobbin](https://mobbin.com/explore/web/screens/login) and [shadcn login blocks](https://ui.shadcn.com/blocks/login). Provider buttons identify [Google](https://developers.google.com/identity/branding-guidelines) and [GitHub](https://brand.github.com/foundations/logo) using their respective marks.
+- **Author and sole participant:** Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)). Jeet Varaiya retains ownership. A license file has not been added yet.
+- **Event:** Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
+- **AI assistance:** AI coding assistance in Cursor was used for the foundation, backend, frontend, authentication, tests, dataset generator, evaluation harness, matcher, investigation runtime, integrity gate, resilience layer, financial workflow, dashboard, deployment and production verification. OpenAI Codex assisted with the [landing page audit](docs/landing-audit.md), accessibility, animation, image loading and browser tests. Claude Code was used for the landing page redesign, the sculpture render script, a pre-submission audit and its fixes, and this README. No AI tool is a Git author or co-author.
+- **No pre-existing application code** or starter template was imported. The frontend was initialized with `create-next-app` and the shadcn CLI.
+- **Frontend libraries** (pinned in `frontend/package-lock.json`): Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, Motion 15.0.2 (MIT), `@supabase/supabase-js`, `@supabase/ssr`, Playwright 1.65.2.
+- **Backend libraries** (pinned in `backend/requirements.txt`): FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, PyJWT 2.10.1, google-genai 3.8.0, Pytest 9.2.0.
+- **Fonts:** Geist (application) and Inter Tight (landing), SIL Open Font License 1.1, via `next/font/google`.
+- **Landing sculptures:** rendered offline with Blender 5.3.1 (`bpy`, GPL) from `frontend/scripts/sculptures/render_sculptures.py`; procedural and original, with no third-party models, textures or HDRIs. Blender is not shipped with the site.
+- **Design inspiration:** the landing layout and motion were inspired by the "Synex AI Fintech Website" concept on Dribbble (dribbble.com/shots/27265126). No code, images or branding from it are used.
+- **Sign-in design:** draws on [Mobbin](https://mobbin.com/explore/web/screens/login) and [shadcn login blocks](https://ui.shadcn.com/blocks/login). Provider buttons use the [Google](https://developers.google.com/identity/branding-guidelines) and [GitHub](https://brand.github.com/foundations/logo) marks.
+- **Data:** all datasets and production demo data are synthetic. Benchmark figures are synthetic development measurements, not product accuracy claims.

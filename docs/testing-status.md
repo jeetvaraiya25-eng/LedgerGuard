@@ -1,5 +1,9 @@
 # Testing status
 
+## Final README · 25 December 2026
+
+The README was rewritten for submission and checked against the code and these docs. Product screenshots in `docs/images/` were captured from production on 25 December 2026 in a synthetic test workspace. Reruns at commit `d57b839` plus this documentation change: 216 backend tests passed and 1 live Gemini test was skipped, 44 generator/evaluation/chaos tests, the v1 deterministic grade (22/25 scenarios, allocation precision 76/76, recall 76/79, 0/100 unaccounted), 78 frontend unit tests, ESLint, TypeScript and the production build. No live Gemini call was made.
+
 ## Pre-submission fixes · 25 December 2026
 
 A signed-in production check with a new test account (workspace `Audit demo INR`, sample data, rules only, no model calls) found these issues. All are fixed here:
