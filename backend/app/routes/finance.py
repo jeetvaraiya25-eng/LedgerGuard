@@ -35,7 +35,7 @@ from app.finance.read import (
     list_workspace_reviews,
 )
 from app.finance.review_flow import decide_review
-from app.finance.runs import cancel_run, create_run, list_runs, run_payload
+from app.finance.runs import cancel_run, create_run, dataset_run_notice, list_runs, run_payload
 from app.finance.stream import iter_events
 from app.schemas.finance import ChaosExperimentBody, DatasetCreate, JsonRecords, ReviewActionBody, RunCreate, SampleCreate
 from app.security.dependencies import get_current_user_id
@@ -164,6 +164,15 @@ def get_records(
     return list_records(session, user_id, dataset_id, page, page_size)
 
 
+@router.get("/datasets/{dataset_id}/run-notice")
+def get_run_notice(
+    dataset_id: UUID,
+    user_id: UUID = Depends(get_current_user_id),
+    session: Session = Depends(get_finance_session),
+) -> dict:
+    return dataset_run_notice(session, user_id, dataset_id)
+
+
 @router.post("/datasets/{dataset_id}/runs")
 def post_run(
     dataset_id: UUID,
@@ -171,7 +180,14 @@ def post_run(
     user_id: UUID = Depends(get_current_user_id),
     session: Session = Depends(get_finance_session),
 ) -> dict:
-    return create_run(session, user_id, dataset_id, body.model_call_limit, body.request_id)
+    return create_run(
+        session,
+        user_id,
+        dataset_id,
+        body.model_call_limit,
+        body.request_id,
+        body.confirm_fresh_reconciliation,
+    )
 
 
 @router.get("/workspaces/{workspace_id}/runs")
@@ -294,10 +310,11 @@ def get_workspace_reviews(
     page_size: int = Query(default=50, ge=1, le=100),
     status: str | None = None,
     sort: str = Query(default="created_at"),
+    scope: str = Query(default="current"),
     user_id: UUID = Depends(get_current_user_id),
     session: Session = Depends(get_finance_session),
 ) -> dict:
-    return list_workspace_reviews(session, user_id, workspace_id, page, page_size, status, sort)
+    return list_workspace_reviews(session, user_id, workspace_id, page, page_size, status, sort, scope)
 
 
 @router.get("/reviews/{review_id}")

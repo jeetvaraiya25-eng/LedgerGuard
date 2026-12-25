@@ -33,6 +33,7 @@ class RunCreate(BaseModel):
 
     request_id: UUID | None = None
     model_call_limit: int = Field(default=8, ge=0, le=40)
+    confirm_fresh_reconciliation: bool = False
 
 
 class ReviewActionBody(BaseModel):

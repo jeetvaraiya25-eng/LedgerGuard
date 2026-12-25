@@ -98,9 +98,16 @@ function decision(value: unknown): Decision {
     human_authorized: row.human_authorized === true,
     authorization_source: text(row.authorization_source),
     outstanding_cents: num(row.outstanding_cents) ?? 0,
+    outstanding_known: row.outstanding_known === true,
     discrepancy_cents: num(row.discrepancy_cents) ?? 0,
+    observed_shortfall_cents: num(row.observed_shortfall_cents),
+    missing_evidence_cents: num(row.missing_evidence_cents),
+    unresolved_exposure_cents: num(row.unresolved_exposure_cents),
+    unresolved_exposure_known: row.unresolved_exposure_known === true,
+    authorized_allocation_cents: num(row.authorized_allocation_cents) ?? 0,
     duplicate_record_ids: Array.isArray(row.duplicate_record_ids) ? row.duplicate_record_ids.map(String) : [],
     explanation: text(row.explanation),
+    created_at: text(row.created_at),
   }
 }
 
@@ -115,11 +122,19 @@ function review(value: unknown): ReviewItem {
     record_ids: Array.isArray(row.record_ids) ? row.record_ids.map(String) : [],
     candidate_record_ids: Array.isArray(row.candidate_record_ids) ? row.candidate_record_ids.map(String) : [],
     outstanding_cents: num(row.outstanding_cents) ?? 0,
+    outstanding_known: row.outstanding_known === true,
     discrepancy_cents: num(row.discrepancy_cents) ?? 0,
+    observed_shortfall_cents: num(row.observed_shortfall_cents),
+    missing_evidence_cents: num(row.missing_evidence_cents),
+    unresolved_exposure_cents: num(row.unresolved_exposure_cents),
+    unresolved_exposure_known: row.unresolved_exposure_known === true,
     verifier_verdict: text(row.verifier_verdict),
     integrity_verdict: text(row.integrity_verdict),
     evidence: row.evidence ?? null,
     created_at: String(row.created_at ?? ""),
+    actionable: row.actionable === true,
+    superseded: row.superseded === true,
+    superseded_reason: text(row.superseded_reason),
   }
 }
 
@@ -195,12 +210,23 @@ export async function getSummary(token: string, workspaceId: string): Promise<Wo
     dataset_count: num(row.dataset_count) ?? 0,
     run_count: num(row.run_count) ?? 0,
     record_count: num(row.record_count) ?? 0,
+    current_run_count: num(row.current_run_count) ?? 0,
     authorized_automatic: num(row.authorized_automatic) ?? 0,
     human_authorized: num(row.human_authorized) ?? 0,
+    authorized_allocation_cents: num(row.authorized_allocation_cents),
     pending_reviews: num(row.pending_reviews) ?? 0,
-    outstanding_cents: num(row.outstanding_cents) ?? 0,
-    discrepancy_cents: num(row.discrepancy_cents) ?? 0,
+    historical_open_reviews: num(row.historical_open_reviews) ?? 0,
+    outstanding_cents: num(row.outstanding_cents),
+    outstanding_known: row.outstanding_known === true,
+    outstanding_unknown_decisions: num(row.outstanding_unknown_decisions) ?? 0,
+    discrepancy_cents: num(row.discrepancy_cents),
     discrepancy_count: num(row.discrepancy_count) ?? 0,
+    observed_shortfall_cents: num(row.observed_shortfall_cents),
+    observed_shortfall_unknown: num(row.observed_shortfall_unknown) ?? 0,
+    unresolved_exposure_cents: num(row.unresolved_exposure_cents),
+    unresolved_exposure_unknown: num(row.unresolved_exposure_unknown) ?? 0,
+    amounts_available: row.amounts_available !== false,
+    currency: text(row.currency),
     duplicate_exceptions: num(row.duplicate_exceptions) ?? 0,
     unmatched_records: num(row.unmatched_records) ?? 0,
     processing_mode: text(row.processing_mode),
@@ -245,11 +271,30 @@ export function getRun(token: string, runId: string) {
   return apiRequest(`/runs/${runId}`, { accessToken: token }).then(run)
 }
 
-export function createRun(token: string, datasetId: string, modelCallLimit: number, requestId?: string) {
+export type RunNotice = {
+  dataset_id: string
+  requires_fresh_reconciliation_confirmation: boolean
+  human_authorized_decisions: number
+  latest_completed_run_id: string | null
+  notices: string[]
+}
+
+export async function getRunNotice(token: string, datasetId: string): Promise<RunNotice> {
+  const row = asRecord(await apiRequest(`/datasets/${datasetId}/run-notice`, { accessToken: token }), "run notice")
+  return {
+    dataset_id: String(row.dataset_id ?? datasetId),
+    requires_fresh_reconciliation_confirmation: row.requires_fresh_reconciliation_confirmation === true,
+    human_authorized_decisions: num(row.human_authorized_decisions) ?? 0,
+    latest_completed_run_id: text(row.latest_completed_run_id),
+    notices: Array.isArray(row.notices) ? row.notices.map(String) : [],
+  }
+}
+
+export function createRun(token: string, datasetId: string, modelCallLimit: number, requestId?: string, confirmFreshReconciliation = false) {
   return apiRequest(`/datasets/${datasetId}/runs`, {
     method: "POST",
     accessToken: token,
-    body: { model_call_limit: modelCallLimit, request_id: requestId },
+    body: { model_call_limit: modelCallLimit, request_id: requestId, confirm_fresh_reconciliation: confirmFreshReconciliation },
   }).then(run)
 }
 
@@ -261,8 +306,8 @@ export function listDecisions(token: string, runId: string, pageNumber = 1) {
   return apiRequest(`/runs/${runId}/decisions?page=${pageNumber}&page_size=50`, { accessToken: token }).then((value) => page(value, decision))
 }
 
-export function listReviews(token: string, workspaceId: string, status?: string) {
-  const query = status ? `&status=${encodeURIComponent(status)}` : ""
+export function listReviews(token: string, workspaceId: string, status?: string, scope = "current") {
+  const query = `${status ? `&status=${encodeURIComponent(status)}` : ""}&scope=${encodeURIComponent(scope)}`
   return apiRequest(`/workspaces/${workspaceId}/reviews?page=1&page_size=50${query}`, { accessToken: token }).then((value) => page(value, review))
 }
 

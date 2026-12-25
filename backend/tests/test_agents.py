@@ -264,7 +264,13 @@ def test_budgets_stop_without_dropping_records():
     assert limited.outcomes["budget_exhausted"] == 1
     missing = run_investigation(*_split(rows), provider=None, budget=InvestigationBudget(), mode="multi_agent")
     assert missing.model_calls == 0
+    assert missing.events[2].event_type == "provider_not_configured"
     assert missing.events[2].error_category == "missing_configuration"
+    skipped = run_investigation(*_split(rows), provider=None, budget=InvestigationBudget(max_model_calls=0), mode="multi_agent")
+    assert skipped.model_calls == 0
+    assert skipped.events[2].event_type == "model_skipped"
+    assert skipped.events[2].error_category == "intentional_skip"
+    assert all(event.event_type != "model_request_failed" for event in skipped.events)
 
 
 def test_tool_validation_does_not_commit_and_stays_inside_the_case():

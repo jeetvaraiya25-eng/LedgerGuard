@@ -1,0 +1,11 @@
+record_id,amount,currency,booked_on,counterparty,reference,description,direction
+p1-ex-invoice,50.00,USD,2026-03-10,Cedar Harbor LLC,INV-P1-EXACT,SYNTHETIC Phase1 exact match,credit
+p1-fz-invoice,75.00,USD,2026-03-11,Harbor Mills,INV-P1-FUZZY,SYNTHETIC Phase1 fuzzy counterparty,credit
+p1-sp-invoice,90.00,USD,2026-03-12,Northline Freight,INV-P1-SPLIT,SYNTHETIC Phase1 split payment invoice,credit
+p1-bt-invoice-a,25.00,USD,2026-03-13,Oak and Pine Goods,INV-P1-BATA,SYNTHETIC Phase1 batched invoice A,credit
+p1-bt-invoice-b,35.00,USD,2026-03-13,Oak and Pine Goods,INV-P1-BATB,SYNTHETIC Phase1 batched invoice B,credit
+p1-du-invoice,33.00,USD,2026-03-14,Duplicate Mill,INV-P1-DUP,SYNTHETIC Phase1 duplicate counterpart,credit
+p1-mb-invoice,22.00,USD,2026-03-15,Missing Bank Co,INV-P1-MISSB,SYNTHETIC Phase1 missing bank,credit
+p1-gp-invoice,100.00,USD,2026-03-16,Gap Vendor,INV-P1-GAP,SYNTHETIC Phase1 amount discrepancy invoice,credit
+p1-am-invoice-a,30.00,USD,2026-03-17,Ambiguous Parts,INV-P1-AMBA,SYNTHETIC Phase1 ambiguous invoice A,credit
+p1-am-invoice-b,30.00,USD,2026-03-17,Ambiguous Parts,INV-P1-AMBB,SYNTHETIC Phase1 ambiguous invoice B,credit

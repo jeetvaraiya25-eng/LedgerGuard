@@ -8,17 +8,50 @@ from app.config import get_settings
 from app.limits import charge, denied
 from sqlalchemy.orm import Session
 
-from app.database.finance import ReconciliationJob, ReconciliationRun
+from app.database.finance import ReconciliationDecision, ReconciliationJob, ReconciliationRun
 from app.exceptions import AppError
 from app.finance.audit import add_audit
-from app.finance.datasets import dataset_for, workspace_for
+from app.finance.datasets import dataset_for, latest_completed_run_for_dataset, workspace_for
 from app.finance.errors import flush
 from app.integrity.schema import POLICY_VERSION
 
 MAX_ATTEMPTS = 3
+FRESH_RUN_NOTICES = (
+    "The new run is a fresh reconciliation.",
+    "Previous human decisions remain preserved in historical records.",
+    "Previous authorizations are not automatically carried forward.",
+    "Unresolved cases may require human review again.",
+    "The latest completed run becomes the current financial snapshot.",
+)
 
 
-def create_run(session: Session, user_id: uuid.UUID, dataset_id: uuid.UUID, model_call_limit: int, request_id: uuid.UUID | None = None) -> dict[str, Any]:
+def dataset_run_notice(session: Session, user_id: uuid.UUID, dataset_id: uuid.UUID) -> dict[str, Any]:
+    dataset = dataset_for(session, user_id, dataset_id)
+    latest = latest_completed_run_for_dataset(session, dataset.id)
+    human_authorized = session.scalar(
+        select(func.count())
+        .select_from(ReconciliationDecision)
+        .join(ReconciliationRun, ReconciliationRun.id == ReconciliationDecision.run_id)
+        .where(ReconciliationRun.dataset_id == dataset.id, ReconciliationDecision.human_authorized.is_(True))
+    ) or 0
+    requires = int(human_authorized) > 0
+    return {
+        "dataset_id": str(dataset.id),
+        "requires_fresh_reconciliation_confirmation": requires,
+        "human_authorized_decisions": int(human_authorized),
+        "latest_completed_run_id": str(latest.id) if latest is not None else None,
+        "notices": list(FRESH_RUN_NOTICES) if requires else [],
+    }
+
+
+def create_run(
+    session: Session,
+    user_id: uuid.UUID,
+    dataset_id: uuid.UUID,
+    model_call_limit: int,
+    request_id: uuid.UUID | None = None,
+    confirm_fresh_reconciliation: bool = False,
+) -> dict[str, Any]:
     dataset = dataset_for(session, user_id, dataset_id)
     session.refresh(dataset, with_for_update=True)
     settings = get_settings()
@@ -39,6 +72,13 @@ def create_run(session: Session, user_id: uuid.UUID, dataset_id: uuid.UUID, mode
         ReconciliationRun.dataset_id == dataset_id, active))
     if previous:
         return {**_run(previous), "reused": True}
+    notice = dataset_run_notice(session, user_id, dataset_id)
+    if notice["requires_fresh_reconciliation_confirmation"] and not confirm_fresh_reconciliation:
+        raise AppError(
+            code="conflict",
+            message="This dataset has human-authorized decisions. Confirm that the new run is a fresh reconciliation before it is queued.",
+            status_code=409,
+        )
     if session.scalar(select(func.count()).select_from(ReconciliationRun).where(
             active, ReconciliationRun.initiated_by == user_id)) >= settings.active_per_user:
         raise denied("You already have active reconciliations. Wait for one to finish.", 30)

@@ -1,0 +1,10 @@
+record_id,amount,currency,booked_on,counterparty,reference,description,direction,account_id
+p1-ex-bank,50.00,USD,2026-03-10,Cedar Harbor LLC,INV-P1-EXACT,SYNTHETIC Phase1 exact match,debit,SYN-P1-TEST
+p1-fz-bank,75.00,USD,2026-03-11,Harbor Mill,INV-P1-FUZZY,SYNTHETIC Phase1 fuzzy counterparty,debit,SYN-P1-TEST
+p1-sp-bank-a,40.00,USD,2026-03-12,Northline Freight,INV-P1-SPLIT,SYNTHETIC Phase1 split payment part A,debit,SYN-P1-TEST
+p1-sp-bank-b,50.00,USD,2026-03-12,Northline Freight,INV-P1-SPLIT,SYNTHETIC Phase1 split payment part B,debit,SYN-P1-TEST
+p1-bt-bank,60.00,USD,2026-03-13,Oak and Pine Goods,INV-P1-BATCH,SYNTHETIC Phase1 batched payment,debit,SYN-P1-TEST
+p1-du-bank-a,33.00,USD,2026-03-14,Duplicate Mill,INV-P1-DUP,SYNTHETIC Phase1 duplicate bank row,debit,SYN-P1-TEST
+p1-du-bank-b,33.00,USD,2026-03-14,Duplicate Mill,INV-P1-DUP,SYNTHETIC Phase1 duplicate bank row,debit,SYN-P1-TEST
+p1-gp-bank,40.00,USD,2026-03-16,Gap Vendor,INV-P1-GAP,SYNTHETIC Phase1 amount discrepancy cash,debit,SYN-P1-TEST
+p1-am-bank,30.00,USD,2026-03-17,Ambiguous Parts,INV-P1-AMB,SYNTHETIC Phase1 ambiguous cash,debit,SYN-P1-TEST

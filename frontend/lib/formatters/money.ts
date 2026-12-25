@@ -57,6 +57,29 @@ export function formatTimestamp(value: string | null | undefined): string {
   return `${date.getUTCDate()} ${months[date.getUTCMonth()]} ${date.getUTCFullYear()}, ${time} UTC`
 }
 
+export function formatTimestampPrecise(value: string | null | undefined): string {
+  if (!value) {
+    return "Not recorded"
+  }
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    return "Not recorded"
+  }
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+  const time = date.toISOString().split("T")[1].slice(0, 8)
+  return `${date.getUTCDate()} ${months[date.getUTCMonth()]} ${date.getUTCFullYear()}, ${time} UTC`
+}
+
+export function formatKnownCents(cents: number | null | undefined, known: boolean | null | undefined): string {
+  if (known === false) {
+    return "Not confirmed"
+  }
+  if (typeof cents !== "number") {
+    return "Unavailable"
+  }
+  return formatCents(cents)
+}
+
 export function formatDurationMs(value: number | null | undefined): string {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
     return "Unavailable"

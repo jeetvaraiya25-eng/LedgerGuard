@@ -1,0 +1,115 @@
+{
+  "dataset": "SYNTHETIC Phase 1 deterministic regression",
+  "currency": "USD",
+  "record_count": 28,
+  "notes": [
+    "These outcomes were defined from the source rows before the matcher was run.",
+    "Automatic settlements are counted once from invoice allocations, not by adding bank, ledger, and invoice amounts.",
+    "An unresolved shortfall reports the observed difference and does not authorize a settlement.",
+    "Missing bank evidence is not a confirmed financial loss.",
+    "Duplicate copies and ambiguous invoice candidates are not added together."
+  ],
+  "authorized_automatic_cents": 27500,
+  "confirmed_outstanding_cents": 0,
+  "observed_discrepancy_cents": 6000,
+  "unresolved_exposure_cents": 18500,
+  "cases": [
+    {
+      "name": "exact",
+      "record_ids": ["p1-ex-bank", "p1-ex-invoice", "p1-ex-ledger"],
+      "rule_id": "exact_trio",
+      "auto_resolved": true,
+      "authorized_allocation_cents": 5000,
+      "outstanding_cents": 0,
+      "outstanding_known": true,
+      "discrepancy_cents": 0,
+      "observed_shortfall_cents": 0,
+      "unresolved_exposure_cents": 0
+    },
+    {
+      "name": "fuzzy_counterparty",
+      "record_ids": ["p1-fz-bank", "p1-fz-invoice", "p1-fz-ledger"],
+      "rule_id": "fuzzy_counterparty",
+      "auto_resolved": true,
+      "authorized_allocation_cents": 7500,
+      "outstanding_cents": 0,
+      "outstanding_known": true,
+      "discrepancy_cents": 0,
+      "observed_shortfall_cents": 0,
+      "unresolved_exposure_cents": 0
+    },
+    {
+      "name": "split_payment",
+      "record_ids": ["p1-sp-bank-a", "p1-sp-bank-b", "p1-sp-invoice", "p1-sp-ledger-a", "p1-sp-ledger-b"],
+      "rule_id": "split_payment",
+      "auto_resolved": true,
+      "authorized_allocation_cents": 9000,
+      "outstanding_cents": 0,
+      "outstanding_known": true,
+      "discrepancy_cents": 0,
+      "observed_shortfall_cents": 0,
+      "unresolved_exposure_cents": 0
+    },
+    {
+      "name": "batched_payment",
+      "record_ids": ["p1-bt-bank", "p1-bt-invoice-a", "p1-bt-invoice-b", "p1-bt-ledger"],
+      "rule_id": "batched_payment",
+      "auto_resolved": true,
+      "authorized_allocation_cents": 6000,
+      "outstanding_cents": 0,
+      "outstanding_known": true,
+      "discrepancy_cents": 0,
+      "observed_shortfall_cents": 0,
+      "unresolved_exposure_cents": 0
+    },
+    {
+      "name": "duplicate_bank",
+      "record_ids": ["p1-du-bank-a", "p1-du-bank-b", "p1-du-invoice", "p1-du-ledger"],
+      "rule_id": "duplicate_bank",
+      "auto_resolved": false,
+      "authorized_allocation_cents": 0,
+      "outstanding_cents": 0,
+      "outstanding_known": false,
+      "discrepancy_cents": 0,
+      "observed_shortfall_cents": 0,
+      "counted_once_cents": 3300,
+      "unresolved_exposure_cents": 3300
+    },
+    {
+      "name": "missing_bank",
+      "record_ids": ["p1-mb-invoice", "p1-mb-ledger"],
+      "rule_id": "missing_bank",
+      "auto_resolved": false,
+      "authorized_allocation_cents": 0,
+      "outstanding_cents": 0,
+      "outstanding_known": false,
+      "discrepancy_cents": 0,
+      "missing_evidence_cents": 2200,
+      "unresolved_exposure_cents": 2200,
+      "reason_code": "missing_bank"
+    },
+    {
+      "name": "amount_gap",
+      "record_ids": ["p1-gp-bank", "p1-gp-invoice", "p1-gp-ledger"],
+      "rule_id": "partial_or_amount_discrepancy",
+      "auto_resolved": false,
+      "authorized_allocation_cents": 0,
+      "outstanding_cents": 0,
+      "outstanding_known": false,
+      "discrepancy_cents": 6000,
+      "observed_shortfall_cents": 6000,
+      "unresolved_exposure_cents": 10000
+    },
+    {
+      "name": "ambiguous",
+      "record_ids": ["p1-am-bank", "p1-am-invoice-a", "p1-am-invoice-b", "p1-am-ledger"],
+      "rule_id": "ambiguous",
+      "auto_resolved": false,
+      "authorized_allocation_cents": 0,
+      "outstanding_cents": 0,
+      "outstanding_known": false,
+      "discrepancy_cents": 0,
+      "unresolved_exposure_cents": 3000
+    }
+  ]
+}

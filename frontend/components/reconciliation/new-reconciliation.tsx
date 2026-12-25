@@ -8,7 +8,7 @@ import { useWorkspace } from "@/components/layout/workspace-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ApiError, resolveApiBaseUrl } from "@/lib/api/client"
-import { createDataset, createRun, createSample, listRecords, uploadSource } from "@/lib/api/finance"
+import { createDataset, createRun, createSample, getRunNotice, listRecords, uploadSource } from "@/lib/api/finance"
 import { formatCents } from "@/lib/formatters/money"
 import { sourceLabel } from "@/lib/formatters/labels"
 import type { FinancialRecord, RowError } from "@/types/finance"
@@ -34,6 +34,8 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
   const [limit, setLimit] = useState(0)
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [freshNotices, setFreshNotices] = useState<string[]>([])
+  const [confirmFresh, setConfirmFresh] = useState(false)
 
   function addFiles(list: FileList | null, source: string) {
     if (!list) return
@@ -116,11 +118,31 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
     if (preview || !workspace.token || !datasetId) return
     setBusy(true)
     try {
-      const run = await createRun(workspace.token, datasetId, limit, requestId)
+      const notice = await getRunNotice(workspace.token, datasetId)
+      if (notice.requires_fresh_reconciliation_confirmation && !confirmFresh) {
+        setFreshNotices(notice.notices)
+        setMessage("Confirm that this is a fresh reconciliation before queueing the run.")
+        return
+      }
+      const run = await createRun(workspace.token, datasetId, limit, requestId, notice.requires_fresh_reconciliation_confirmation)
       setQueuedId(run.id)
       setMessage(run.reused ? "This reconciliation already exists. Open the existing run." : "Reconciliation queued.")
       setStep(4)
     } catch (error) {
+      if (error instanceof ApiError && error.status === 409 && workspace.token && datasetId) {
+        try {
+          const latest = await getRunNotice(workspace.token, datasetId)
+          if (latest.requires_fresh_reconciliation_confirmation) {
+            setFreshNotices(latest.notices)
+            setConfirmFresh(false)
+            setMessage("Confirm that this is a fresh reconciliation before queueing the run.")
+            return
+          }
+        } catch {
+          setMessage(error.message)
+          return
+        }
+      }
       const cold = error instanceof ApiError && (error.code === "timeout" || error.code === "unavailable" || error.code === "database_unavailable")
       setMessage(
         cold
@@ -234,7 +256,16 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
             <label className="block text-sm font-medium" htmlFor="model-limit">Model call limit</label>
             <input id="model-limit" className="h-10 w-28 rounded-md border border-input px-3" type="number" min={0} max={8} value={limit} onChange={(event) => setLimit(Math.min(8, Math.max(0, Math.floor(Number(event.target.value)))))} />
             <p className="text-sm leading-6 text-muted-foreground">Set 0 for rules only. Integrity checks always run.</p>
-            <Button type="button" disabled={busy} onClick={() => void startRun()}>Queue reconciliation</Button>
+            {freshNotices.length > 0 ? (
+              <div className="space-y-2 rounded-md border border-border p-3 text-sm leading-6">
+                {freshNotices.map((item) => <p key={item}>{item}</p>)}
+                <label className="flex items-start gap-2">
+                  <input type="checkbox" checked={confirmFresh} onChange={(event) => setConfirmFresh(event.target.checked)} />
+                  <span>I understand this is a fresh reconciliation and previous authorizations will not be carried forward.</span>
+                </label>
+              </div>
+            ) : null}
+            <Button type="button" disabled={busy || (freshNotices.length > 0 && !confirmFresh)} onClick={() => void startRun()}>Queue reconciliation</Button>
           </CardContent>
         </Card>
       ) : null}

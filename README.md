@@ -45,7 +45,7 @@ The planned runtime is a set of narrow components coordinated by a custom Python
 | Tools | Give agents bounded access to records, search, and calculations | `backend/app/tools/` |
 | Security | Verify Supabase access tokens and scope profile and workspace routes to the token subject. Live inbox and OAuth consent checks are still manual. | `backend/app/security/`, [docs/authentication.md](docs/authentication.md) |
 
-The design notes in [docs/architecture.md](docs/architecture.md) describe how these pieces interact. The matcher algorithm is in [docs/matching.md](docs/matching.md). Authentication behavior is in [docs/authentication.md](docs/authentication.md). The financial API contract is in [docs/api-contract.md](docs/api-contract.md).
+The design notes in [docs/architecture.md](docs/architecture.md) describe how these pieces interact. The matcher algorithm is in [docs/matching.md](docs/matching.md). Financial reporting amounts are in [docs/financial-metrics.md](docs/financial-metrics.md). Authentication behavior is in [docs/authentication.md](docs/authentication.md). The financial API contract is in [docs/api-contract.md](docs/api-contract.md).
 
 ## Independent financial verification
 

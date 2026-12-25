@@ -45,9 +45,9 @@ The success text is darker than the mark so small labels stay readable on the li
 
 The logo is an inline shield with three ledger lines in `frontend/components/brand/logo.tsx`. Cards use a medium radius. Statuses pair a word with an icon.
 
-The overview separates source counts from decisions. Outstanding and discrepancy amounts come directly from the summary. The interactive ring compares automatic approvals, reviewer approvals and pending reviews. It does not combine unmatched source rows with decisions. Audit and review shortcuts lead to their respective workspace pages.
+The overview separates source counts from decisions. Outstanding, stored discrepancy, observed difference, and unresolved exposure come from the current completed run of each dataset. Confirmed outstanding of zero is labeled when unresolved cases remain. Unresolved exposure is labeled as not a confirmed loss. The interactive ring compares automatic approvals, reviewer approvals and pending reviews on those current runs. It does not combine unmatched source rows with decisions. Audit and review shortcuts lead to their respective workspace pages.
 
-The run explorer exposes source evidence and expandable investigation and integrity results. The review form clears its draft on case or filter changes. The benchmark chart uses recorded scenario scores, with source paths and limitations in expandable details. Settings refreshes the workspace list after creation.
+The run explorer exposes source evidence and expandable investigation and integrity results. Starting another run for a dataset that already has human-authorized decisions shows the fresh-reconciliation notice and requires an explicit confirmation. The review queue defaults to current actionable reviews and has a Superseded filter for earlier read-only reviews. The review form clears its draft on case or filter changes. The benchmark chart uses recorded scenario scores, with source paths and limitations in expandable details. Settings refreshes the workspace list after creation.
 
 ## Landing motion and surfaces
 

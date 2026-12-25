@@ -78,6 +78,23 @@ export function reviewCommentError(comment: string): string | null {
   return null
 }
 
+export function eventLabel(eventType: string, payload?: Record<string, unknown> | null): string {
+  const category = typeof payload?.error_category === "string" ? payload.error_category : ""
+  if (eventType === "model_skipped" || category === "intentional_skip") {
+    return "Model intentionally skipped"
+  }
+  if (eventType === "provider_not_configured" || (eventType === "model_request_failed" && category === "missing_configuration")) {
+    return "Provider not configured"
+  }
+  if (eventType === "budget_exhausted") {
+    return "Model budget exhausted"
+  }
+  if (eventType === "model_request_failed") {
+    return "Provider request failed"
+  }
+  return eventType.replaceAll("_", " ")
+}
+
 export function actorLabel(actor: string | null | undefined): string {
   const labels: Record<string, string> = {
     user: "Person",

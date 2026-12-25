@@ -260,6 +260,9 @@ def test_partial_and_amount_gap_stay_unresolved():
     assert decision.groups == []
     assert decision.investigation["investigation_type"] == "partial_or_amount_discrepancy"
     assert {item["rule_id"] for item in decision.investigation["hypotheses"]} == {"partial_payment", "amount_discrepancy"}
+    assert decision.discrepancy_cents == 60000
+    assert decision.outstanding_cents == 0
+    assert decision.investigation["detected_discrepancy_cents"] == 60000
     assert all(group["allocations"] == [] for decision in outcome.decisions for group in decision.groups)
 
 

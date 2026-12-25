@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { reviewCommentError } from "./labels.ts"
-import { formatTimestamp, formatCents, formatCount, formatPercentRatio } from "./money.ts"
+import { formatTimestamp, formatTimestampPrecise, formatCents, formatCount, formatKnownCents, formatPercentRatio } from "./money.ts"
 
 test("formatCents keeps exact cents without floating division", () => {
   assert.equal(formatCents(0), "$0.00")
@@ -11,6 +11,11 @@ test("formatCents keeps exact cents without floating division", () => {
   assert.equal(formatCents(10000), "$100.00")
   assert.equal(formatCents(-4000), "-$40.00")
   assert.equal(formatCents("123456789012"), "$1,234,567,890.12")
+})
+
+test("unknown outstanding is not formatted as confirmed zero", () => {
+  assert.equal(formatKnownCents(0, false), "Not confirmed")
+  assert.equal(formatKnownCents(0, true), "$0.00")
 })
 
 test("formatCents rejects unsafe numbers and non-USD currency", () => {
@@ -34,4 +39,5 @@ test("ratios and counts stay honest when the denominator is zero", () => {
 test("timestamps use consistent UTC text across midnight", () => {
   assert.equal(formatTimestamp("2026-03-01T00:03:00+05:30"), "28 Feb 2026, 18:33 UTC")
   assert.equal(formatTimestamp("invalid"), "Not recorded")
+  assert.equal(formatTimestampPrecise("2026-03-01T00:03:07+05:30"), "28 Feb 2026, 18:33:07 UTC")
 })

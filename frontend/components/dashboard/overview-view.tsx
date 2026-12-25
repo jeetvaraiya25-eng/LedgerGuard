@@ -15,6 +15,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useResource } from "@/hooks/use-resource"
 import { getSummary } from "@/lib/api/finance"
 import { formatCents, formatCount } from "@/lib/formatters/money"
+
+function formatBalance(cents: number | null | undefined, available: boolean | undefined): string {
+  if (available === false || typeof cents !== "number") {
+    return "Unavailable"
+  }
+  return formatCents(cents)
+}
 import { auditDescription, modeLabel } from "@/lib/formatters/labels"
 import { formatTimestamp } from "@/lib/formatters/money"
 import type { WorkspaceSummary } from "@/types/finance"
@@ -79,13 +86,27 @@ function OverviewBody({ summary, hrefBase }: { summary: WorkspaceSummary; hrefBa
       <section aria-label="Financial summary" className="balances">
         <div>
           Outstanding
-          <strong>{formatCents(summary.outstanding_cents)}</strong>
+          <strong>{formatBalance(summary.outstanding_cents, summary.amounts_available)}</strong>
+          {summary.outstanding_known === false ? "Confirmed outstanding excludes unconfirmed cases." : "Confirmed outstanding"}
           {summary.aggregate_notes.outstanding_cents ? <details><summary>Calculation</summary>{summary.aggregate_notes.outstanding_cents}</details> : null}
         </div>
         <div>
           Discrepancies
-          <strong>{formatCents(summary.discrepancy_cents)}</strong>
+          <strong>{formatBalance(summary.discrepancy_cents, summary.amounts_available)}</strong>
           {formatCount(summary.discrepancy_count)} {summary.discrepancy_count === 1 ? "decision" : "decisions"}
+          {typeof summary.observed_shortfall_cents === "number" && summary.observed_shortfall_cents !== summary.discrepancy_cents
+            ? ` Observed difference ${formatBalance(summary.observed_shortfall_cents, summary.amounts_available)}.`
+            : null}
+          {summary.observed_shortfall_unknown ? ` ${formatCount(summary.observed_shortfall_unknown)} observed differences unknown.` : null}
+          {summary.aggregate_notes.discrepancy_cents ? <details><summary>Calculation</summary>{summary.aggregate_notes.discrepancy_cents}</details> : null}
+        </div>
+        <div>
+          Unresolved exposure
+          <strong>{formatBalance(summary.unresolved_exposure_cents, summary.amounts_available)}</strong>
+          Not a confirmed loss
+          {summary.unresolved_exposure_unknown ? `. ${formatCount(summary.unresolved_exposure_unknown)} cases unknown and excluded.` : "."}
+          {summary.historical_open_reviews ? ` ${formatCount(summary.historical_open_reviews)} historical reviews remain open.` : null}
+          {summary.aggregate_notes.unresolved_exposure_cents ? <details><summary>Calculation</summary>{summary.aggregate_notes.unresolved_exposure_cents}</details> : null}
         </div>
         <Link href={`${hrefBase}/reviews`}>Review queue <ArrowUpRight size={16} /></Link>
       </section>

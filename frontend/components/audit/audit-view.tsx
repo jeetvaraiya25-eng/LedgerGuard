@@ -9,7 +9,7 @@ import { DataState } from "@/components/shared/data-state"
 import { EmptyState } from "@/components/shared/empty-state"
 import { useResource } from "@/hooks/use-resource"
 import { listAudit } from "@/lib/api/finance"
-import { formatTimestamp } from "@/lib/formatters/money"
+import { formatTimestampPrecise } from "@/lib/formatters/money"
 import { actorLabel, auditDescription } from "@/lib/formatters/labels"
 import type { AuditItem } from "@/types/finance"
 
@@ -55,7 +55,7 @@ export function AuditView({ previewItems }: { previewItems?: AuditItem[] }) {
               <tbody>
                 {items.map((item) => (
                   <tr key={item.id} className="cursor-pointer border-b border-border" data-selected={current?.id === item.id} onClick={() => setSelected(item.id)}>
-                    <td data-label="When" className="px-3 py-2"><button type="button" aria-pressed={current?.id === item.id} className="font-medium underline-offset-4 hover:underline">{formatTimestamp(item.created_at)}</button></td>
+                    <td data-label="When" className="px-3 py-2"><button type="button" aria-pressed={current?.id === item.id} className="font-medium underline-offset-4 hover:underline">{formatTimestampPrecise(item.created_at)}</button></td>
                     <td data-label="Event" className="px-3 py-2">{auditDescription(item.event_type)} </td>
                     <td data-label="Actor" className="px-3 py-2">{actorLabel(item.actor_type)}</td>
                     <td data-label="Resource" className="px-3 py-2">{item.resource_type ?? "Run"}</td>
@@ -71,6 +71,9 @@ export function AuditView({ previewItems }: { previewItems?: AuditItem[] }) {
                 <p className="mt-2">{auditDescription(current.event_type)}</p>
                 <p className="text-xs text-muted-foreground">{current.event_type}</p>
                 <p className="mt-2">Actor {actorLabel(current.actor_type)}</p>
+                <p className="mt-2">When {formatTimestampPrecise(current.created_at)}</p>
+                <p className="mt-2">Resource {current.resource_type ?? "Run"} {current.resource_id ? <CopyValue value={current.resource_id} /> : "ID not recorded"}</p>
+                {current.run_id ? <p className="mt-2">Run <CopyValue value={current.run_id} /></p> : null}
                 <details className="mt-3"><summary>Metadata</summary><pre className="mt-3 overflow-x-auto text-xs">{JSON.stringify(current.metadata ?? {}, null, 2)}</pre></details>
               </>
             ) : <p className="mt-2 text-muted-foreground">Select an event.</p>}
@@ -81,4 +84,13 @@ export function AuditView({ previewItems }: { previewItems?: AuditItem[] }) {
   )
   if (previewItems) return body
   return <DataState status={workspace.status === "loading" ? "loading" : resource.status} error={resource.error} onRetry={resource.reload}>{body}</DataState>
+}
+
+function CopyValue({ value }: { value: string }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <code className="text-xs">{value}</code>
+      <button type="button" className="text-xs underline" onClick={() => void navigator.clipboard.writeText(value)}>Copy</button>
+    </span>
+  )
 }

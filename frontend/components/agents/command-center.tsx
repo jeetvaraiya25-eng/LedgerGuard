@@ -7,7 +7,7 @@ import { DataState } from "@/components/shared/data-state"
 import { useResource } from "@/hooks/use-resource"
 import { listEvents, listRuns } from "@/lib/api/finance"
 import { formatCount, formatTimestamp } from "@/lib/formatters/money"
-import { modeLabel } from "@/lib/formatters/labels"
+import { eventLabel, modeLabel } from "@/lib/formatters/labels"
 
 const stages = [
   { icon: ListChecks, name: "Deterministic matching", detail: "Rules run before any model call." },
@@ -49,7 +49,7 @@ export function CommandCenter({ preview = false }: { preview?: boolean }) {
         <ol className="mt-3 space-y-2">
           {(preview ? [] : (events.data?.items ?? [])).map((item) => (
             <li key={item.id} className="text-sm">
-              <span className="font-medium">{item.event_type.replaceAll("_", " ")}</span>
+              <span className="font-medium">{eventLabel(item.event_type, item.payload)}</span>
               <span className="text-muted-foreground"> · {formatTimestamp(item.created_at)}</span>
             </li>
           ))}

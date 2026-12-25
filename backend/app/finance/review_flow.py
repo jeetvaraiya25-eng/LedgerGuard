@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.database.finance import FinancialAllocation, ReconciliationDecision, ReconciliationRun, ReviewDecision, ReviewRequest
 from app.exceptions import AppError
 from app.finance.audit import add_audit
-from app.finance.datasets import workspace_for
+from app.finance.datasets import latest_completed_run_for_dataset, lock_dataset_row, workspace_for
 from app.finance.errors import flush
 from app.finance.persist import _event, load_sources
 from app.integrity.engine import review_proposal
@@ -65,8 +65,8 @@ def decide_review(
     workspace_for(session, user_id, review.workspace_id)
     if review.status != "OPEN":
         raise AppError(code="conflict", message="This review has already been decided.", status_code=409)
-    if action not in _ACTIONS:
-        raise AppError(code="validation_error", message="Review action is not supported.", status_code=422)
+    if not isinstance(action, str) or action not in _ACTIONS:
+        raise AppError(code="validation_error", message="A review action must be selected explicitly.", status_code=422)
     text = comment.strip()
     if len(text) < 12:
         raise AppError(code="validation_error", message="A review comment must explain the decision.", status_code=422)
@@ -74,6 +74,14 @@ def decide_review(
     decision = session.get(ReconciliationDecision, review.decision_id)
     if run is None or decision is None or decision.workspace_id != review.workspace_id:
         raise AppError(code="conflict", message="The review is no longer consistent.", status_code=409)
+    lock_dataset_row(session, run.dataset_id)
+    latest = latest_completed_run_for_dataset(session, run.dataset_id)
+    if latest is None or latest.id != run.id or run.status not in {"COMPLETED", "COMPLETED_WITH_REVIEW"}:
+        raise AppError(
+            code="conflict",
+            message="This review belongs to a superseded reconciliation run and is read-only.",
+            status_code=409,
+        )
     if action == "approve":
         _approve(session, review, run, decision, proposal or {}, text)
     review.status = _ACTIONS[action]

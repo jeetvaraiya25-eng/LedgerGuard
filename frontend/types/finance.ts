@@ -60,9 +60,16 @@ export type Decision = {
   human_authorized: boolean
   authorization_source: string | null
   outstanding_cents: number
+  outstanding_known?: boolean
   discrepancy_cents: number
+  observed_shortfall_cents?: number | null
+  missing_evidence_cents?: number | null
+  unresolved_exposure_cents?: number | null
+  unresolved_exposure_known?: boolean
+  authorized_allocation_cents?: number
   duplicate_record_ids: string[]
   explanation: string | null
+  created_at?: string | null
 }
 
 export type ReviewItem = {
@@ -74,11 +81,19 @@ export type ReviewItem = {
   record_ids: string[]
   candidate_record_ids: string[]
   outstanding_cents: number
+  outstanding_known?: boolean
   discrepancy_cents: number
+  observed_shortfall_cents?: number | null
+  missing_evidence_cents?: number | null
+  unresolved_exposure_cents?: number | null
+  unresolved_exposure_known?: boolean
   verifier_verdict: string | null
   integrity_verdict: string | null
   evidence: unknown
   created_at: string
+  actionable?: boolean
+  superseded?: boolean
+  superseded_reason?: string | null
 }
 
 export type AuditItem = {
@@ -106,12 +121,23 @@ export type WorkspaceSummary = {
   dataset_count: number
   run_count: number
   record_count: number
+  current_run_count?: number
   authorized_automatic: number
   human_authorized: number
+  authorized_allocation_cents?: number | null
   pending_reviews: number
-  outstanding_cents: number
-  discrepancy_cents: number
+  historical_open_reviews?: number
+  outstanding_cents: number | null
+  outstanding_known?: boolean
+  outstanding_unknown_decisions?: number
+  discrepancy_cents: number | null
   discrepancy_count: number
+  observed_shortfall_cents?: number | null
+  observed_shortfall_unknown?: number
+  unresolved_exposure_cents?: number | null
+  unresolved_exposure_unknown?: number
+  amounts_available?: boolean
+  currency?: string | null
   duplicate_exceptions: number
   unmatched_records: number
   processing_mode: string | null

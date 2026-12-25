@@ -27,6 +27,7 @@ from app.exceptions import AppError
 from app.finance.attempts import ReservingProvider
 from app.finance.execute import execute_claimed, session_factory_for
 from app.finance.jobs import claim_next
+from app.finance.persist import mark_failed
 from app.llm_client.types import ModelRequest
 from app.main import create_app
 from app.routes.finance import get_finance_session
@@ -692,7 +693,7 @@ def test_racing_submission_and_ownership(client, monkeypatch):
     assert sum(bool(r.get("reused")) for r in results) == 3
     run = results[0]["id"]
     assert results[0]["model_calls_limit"] == 8
-    for url in [f"/datasets/{dataset}/records", f"/runs/{run}/events", f"/runs/{run}/reviews",
+    for url in [f"/datasets/{dataset}/records", f"/datasets/{dataset}/run-notice", f"/runs/{run}/events", f"/runs/{run}/reviews",
                 f"/runs/{run}/decisions", f"/workspaces/{_workspace(USER_B)}/audit"]:
         assert http.get(url, headers=_auth(USER_A)).status_code == 404
     assert http.post(f"/runs/{run}/cancel", headers=_auth(USER_A)).status_code == 404
@@ -835,3 +836,491 @@ def test_user_budget_blocks_verifier_and_large_prompt(client, monkeypatch):
         with pytest.raises(ProviderError) as caught:
             provider.complete(ModelRequest("fake", "system", payload, _Tiny, 1, 16, "verifier"))
         assert caught.value.category == "budget_exhausted"
+
+
+def test_phase1_zero_model_reporting_review_and_isolation(client) -> None:
+    http, factory = client
+    fixture = Path(__file__).resolve().parents[2] / "eval" / "datasets" / "phase1"
+    created = http.post(f"/workspaces/{_workspace(USER_A)}/datasets", headers=_auth(USER_A), json={"name": "SYNTHETIC Phase1 regression"})
+    assert created.status_code == 200, created.text
+    dataset_id = created.json()["id"]
+    for source, filename in (
+        ("bank_statement", "phase1_bank_statement.csv"),
+        ("ledger", "phase1_ledger.csv"),
+        ("invoice", "phase1_invoice.csv"),
+    ):
+        uploaded = http.post(
+            f"/datasets/{dataset_id}/files",
+            headers=_auth(USER_A),
+            data={"source_type": source},
+            files={"file": (filename, (fixture / filename).read_bytes(), "text/csv")},
+        )
+        assert uploaded.status_code == 200, uploaded.text
+    started = http.post(f"/datasets/{dataset_id}/runs", headers=_auth(USER_A), json={"model_call_limit": 0})
+    assert started.status_code == 200, started.text
+    session = factory()
+    try:
+        claim = claim_next(session, "phase1-worker", run_id=uuid.UUID(started.json()["id"]))
+    finally:
+        session.close()
+    assert claim is not None
+
+    class Forbidden:
+        def complete(self, request):
+            raise AssertionError("deterministic-only run called the provider")
+
+    assert execute_claimed(factory, claim, Forbidden()) == "COMPLETED_WITH_REVIEW"
+    run = http.get(f"/runs/{claim.run_id}", headers=_auth(USER_A)).json()
+    assert run["processing_mode"] == "DETERMINISTIC_ONLY"
+    assert run["model_calls_reserved"] == 0
+    assert run["model_calls_completed"] == 0
+    assert run["dataset_id"] == dataset_id
+    assert run["workspace_id"] == _workspace(USER_A)
+    decisions = http.get(f"/runs/{claim.run_id}/decisions", headers=_auth(USER_A), params={"page_size": 50}).json()["items"]
+    automatic = [item for item in decisions if item["authorization_source"] == "automatic"]
+    assert sum(item["authorized_allocation_cents"] for item in automatic) == 27500
+    gap = next(item for item in decisions if item["rule_id"] == "partial_or_amount_discrepancy")
+    assert gap["discrepancy_cents"] == 6000
+    assert gap["observed_shortfall_cents"] == 6000
+    assert gap["outstanding_cents"] == 0
+    assert gap["outstanding_known"] is False
+    assert gap["unresolved_exposure_cents"] == 10000
+    missing = next(item for item in decisions if item["rule_id"] == "missing_bank")
+    assert missing["discrepancy_cents"] == 0
+    assert missing["missing_evidence_cents"] == 2200
+    assert missing["unresolved_exposure_cents"] == 2200
+    reviews = http.get(f"/runs/{claim.run_id}/reviews", headers=_auth(USER_A)).json()["items"]
+    missing_review = next(item for item in reviews if item["reason_code"] == "missing_bank")
+    assert "needs_review" != missing_review["reason_code"]
+    assert "not a confirmed financial loss" in missing_review["explanation"]
+    assert "2200" in missing_review["explanation"]
+    gap_review = next(item for item in reviews if "6000" in item["explanation"])
+    assert gap_review["discrepancy_cents"] == 6000
+    events = http.get(f"/runs/{claim.run_id}/events", headers=_auth(USER_A), params={"after": 0, "page_size": 100}).json()["items"]
+    kinds = [item["event_type"] for item in events]
+    assert "model_skipped" in kinds
+    assert "model_request_failed" not in kinds
+    assert "provider_not_configured" not in kinds
+    summary = http.get(f"/workspaces/{_workspace(USER_A)}/summary", headers=_auth(USER_A)).json()
+    assert summary["discrepancy_cents"] >= 6000
+    assert summary["unresolved_exposure_cents"] >= 18500
+    assert summary["amounts_available"] is True
+    assert summary["outstanding_known"] is False
+    assert all(item["outstanding_cents"] == 0 for item in decisions)
+    hidden = http.get(f"/runs/{claim.run_id}/decisions", headers=_auth(USER_B))
+    assert hidden.status_code == 404
+    review_id = gap_review["id"]
+    omitted = http.post(
+        f"/reviews/{review_id}/decision",
+        headers=_auth(USER_A),
+        json={"comment": "A reviewer must choose an action first."},
+    )
+    assert omitted.status_code == 422
+    rejected_approval = http.post(
+        f"/reviews/{review_id}/decision",
+        headers=_auth(USER_A),
+        json={
+            "action": "approve",
+            "comment": "Trying to approve without a valid allocation.",
+            "allocation_record_ids": gap["record_ids"],
+            "allocation_invoice_ids": [gap["record_ids"][-1]] * len(gap["record_ids"]),
+            "allocation_amounts": [10000] * len(gap["record_ids"]),
+        },
+    )
+    assert rejected_approval.status_code == 422
+    assert rejected_approval.json()["code"] == "integrity_rejected"
+    still_open = http.get(f"/reviews/{review_id}", headers=_auth(USER_A)).json()
+    assert still_open["status"] == "OPEN"
+
+
+def _upload_phase1(http, name: str) -> str:
+    fixture = Path(__file__).resolve().parents[2] / "eval" / "datasets" / "phase1"
+    created = http.post(f"/workspaces/{_workspace(USER_A)}/datasets", headers=_auth(USER_A), json={"name": name})
+    assert created.status_code == 200, created.text
+    dataset_id = created.json()["id"]
+    for source, filename in (
+        ("bank_statement", "phase1_bank_statement.csv"),
+        ("ledger", "phase1_ledger.csv"),
+        ("invoice", "phase1_invoice.csv"),
+    ):
+        uploaded = http.post(
+            f"/datasets/{dataset_id}/files",
+            headers=_auth(USER_A),
+            data={"source_type": source},
+            files={"file": (filename, (fixture / filename).read_bytes(), "text/csv")},
+        )
+        assert uploaded.status_code == 200, uploaded.text
+    return dataset_id
+
+
+def _finish_run(http, factory, dataset_id: str, worker: str) -> uuid.UUID:
+    started = http.post(f"/datasets/{dataset_id}/runs", headers=_auth(USER_A), json={"model_call_limit": 0})
+    assert started.status_code == 200, started.text
+    session = factory()
+    try:
+        claim = claim_next(session, worker, run_id=uuid.UUID(started.json()["id"]))
+    finally:
+        session.close()
+    assert claim is not None
+
+    class Forbidden:
+        def complete(self, request):
+            raise AssertionError("deterministic-only run called the provider")
+
+    assert execute_claimed(factory, claim, Forbidden()) in {"COMPLETED", "COMPLETED_WITH_REVIEW"}
+    return claim.run_id
+
+
+def _summary(http) -> dict:
+    payload = http.get(f"/workspaces/{_workspace(USER_A)}/summary", headers=_auth(USER_A))
+    assert payload.status_code == 200, payload.text
+    return payload.json()
+
+
+def test_repeated_runs_do_not_double_count_current_balances(client) -> None:
+    http, factory = client
+    dataset_id = _upload_phase1(http, "SYNTHETIC Phase1 rerun")
+    first = _finish_run(http, factory, dataset_id, "phase1-rerun-a")
+    first_notice = http.get(f"/datasets/{dataset_id}/run-notice", headers=_auth(USER_A))
+    assert first_notice.status_code == 200
+    assert first_notice.json()["requires_fresh_reconciliation_confirmation"] is False
+    after_first = _summary(http)
+    first_decisions = http.get(f"/runs/{first}/decisions", headers=_auth(USER_A), params={"page_size": 50}).json()["items"]
+    first_gap = next(item for item in first_decisions if item["rule_id"] == "partial_or_amount_discrepancy")
+    assert first_gap["discrepancy_cents"] == 6000
+    queued = http.post(f"/datasets/{dataset_id}/runs", headers=_auth(USER_A), json={"model_call_limit": 0})
+    assert queued.status_code == 200, queued.text
+    during = _summary(http)
+    assert during["discrepancy_cents"] == after_first["discrepancy_cents"]
+    assert during["unresolved_exposure_cents"] == after_first["unresolved_exposure_cents"]
+    assert during["authorized_automatic"] == after_first["authorized_automatic"]
+    assert during["pending_reviews"] == after_first["pending_reviews"]
+    cancelled = http.post(f"/runs/{queued.json()['id']}/cancel", headers=_auth(USER_A))
+    assert cancelled.status_code == 200, cancelled.text
+    after_cancel = _summary(http)
+    assert after_cancel["discrepancy_cents"] == after_first["discrepancy_cents"]
+    assert after_cancel["run_count"] == after_first["run_count"] + 1
+    second = _finish_run(http, factory, dataset_id, "phase1-rerun-b")
+    after_second = _summary(http)
+    assert after_second["discrepancy_cents"] == after_first["discrepancy_cents"]
+    assert after_second["observed_shortfall_cents"] == after_first["observed_shortfall_cents"]
+    assert after_second["unresolved_exposure_cents"] == after_first["unresolved_exposure_cents"]
+    assert after_second["authorized_automatic"] == after_first["authorized_automatic"]
+    assert after_second["authorized_allocation_cents"] == after_first["authorized_allocation_cents"]
+    assert after_second["pending_reviews"] == after_first["pending_reviews"]
+    assert after_second["unmatched_records"] == after_first["unmatched_records"]
+    first_open = http.get(f"/runs/{first}/reviews", headers=_auth(USER_A), params={"status": "OPEN"}).json()["items"]
+    assert len(first_open) == 4
+    assert after_second["historical_open_reviews"] >= after_cancel["historical_open_reviews"] + 4
+    assert after_second["run_count"] == after_cancel["run_count"] + 1
+    historical = http.get(f"/runs/{first}/decisions", headers=_auth(USER_A), params={"page_size": 50}).json()["items"]
+    historical_gap = next(item for item in historical if item["rule_id"] == "partial_or_amount_discrepancy")
+    assert historical_gap["discrepancy_cents"] == 6000
+    current = http.get(f"/runs/{second}/decisions", headers=_auth(USER_A), params={"page_size": 50}).json()["items"]
+    assert sum(item["authorized_allocation_cents"] for item in current if item["authorization_source"] == "automatic") == 27500
+    failed = http.post(f"/datasets/{dataset_id}/runs", headers=_auth(USER_A), json={"model_call_limit": 0})
+    assert failed.status_code == 200, failed.text
+    session = factory()
+    try:
+        claim = claim_next(session, "phase1-rerun-fail", run_id=uuid.UUID(failed.json()["id"]))
+    finally:
+        session.close()
+    assert claim is not None
+    session = factory()
+    try:
+        assert mark_failed(session, claim, "worker_error") is True
+    finally:
+        session.close()
+    after_fail = _summary(http)
+    assert after_fail["discrepancy_cents"] == after_second["discrepancy_cents"]
+    assert after_fail["unresolved_exposure_cents"] == after_second["unresolved_exposure_cents"]
+    assert after_fail["pending_reviews"] == after_second["pending_reviews"]
+    assert after_fail["run_count"] == after_second["run_count"] + 1
+
+
+def test_independent_and_overlapping_datasets_are_not_collapsed(client) -> None:
+    http, factory = client
+    before = _summary(http)
+    first = _upload_phase1(http, "SYNTHETIC overlap A")
+    _finish_run(http, factory, first, "phase1-overlap-a")
+    after_first = _summary(http)
+    first_discrepancy = after_first["discrepancy_cents"] - before["discrepancy_cents"]
+    first_exposure = after_first["unresolved_exposure_cents"] - before["unresolved_exposure_cents"]
+    first_unmatched = after_first["unmatched_records"] - before["unmatched_records"]
+    first_allocation = after_first["authorized_allocation_cents"] - (before["authorized_allocation_cents"] or 0)
+    assert first_discrepancy == 6000
+    assert first_exposure == 18500
+    assert first_allocation == 27500
+    assert first_unmatched > 0
+    second = _upload_phase1(http, "SYNTHETIC overlap B")
+    after_upload = _summary(http)
+    assert after_upload["unmatched_records"] - after_first["unmatched_records"] == 28
+    _finish_run(http, factory, second, "phase1-overlap-b")
+    after_second = _summary(http)
+    assert after_second["discrepancy_cents"] - after_first["discrepancy_cents"] == 6000
+    assert after_second["unresolved_exposure_cents"] - after_first["unresolved_exposure_cents"] == 18500
+    assert after_second["authorized_allocation_cents"] - after_first["authorized_allocation_cents"] == 27500
+    assert after_second["unmatched_records"] - after_first["unmatched_records"] == first_unmatched
+    left = _upload_exact(http, "SYNTHETIC independent left", "left")
+    right = _upload_exact(http, "SYNTHETIC independent right", "right")
+    _finish_run(http, factory, left, "phase1-independent-left")
+    mid = _summary(http)
+    _finish_run(http, factory, right, "phase1-independent-right")
+    after_independent = _summary(http)
+    assert after_independent["authorized_allocation_cents"] - mid["authorized_allocation_cents"] == 4100
+    assert after_independent["authorized_automatic"] - mid["authorized_automatic"] == 1
+
+
+def test_review_lifecycle_supersession_and_isolation(client) -> None:
+    http, factory = client
+    created = http.post(f"/workspaces/{_workspace(USER_A)}/datasets/sample", headers=_auth(USER_A), json={"name": "Lifecycle A"})
+    assert created.status_code == 200, created.text
+    dataset_a = created.json()["id"]
+    first = _finish_sample(http, factory, dataset_a, "lifecycle-a1")
+    review = http.get(f"/runs/{first}/reviews", headers=_auth(USER_A)).json()["items"][0]
+    assert review["actionable"] is True
+    assert review["superseded"] is False
+    current_queue = http.get(f"/workspaces/{_workspace(USER_A)}/reviews", headers=_auth(USER_A), params={"status": "OPEN", "scope": "current"}).json()
+    summary = http.get(f"/workspaces/{_workspace(USER_A)}/summary", headers=_auth(USER_A)).json()
+    assert current_queue["total"] == summary["pending_reviews"]
+    queued = http.post(f"/datasets/{dataset_a}/runs", headers=_auth(USER_A), json={"model_call_limit": 0})
+    assert queued.status_code == 200, queued.text
+    still_open = http.get(f"/reviews/{review['id']}", headers=_auth(USER_A)).json()
+    assert still_open["actionable"] is True
+    cancelled = http.post(f"/runs/{queued.json()['id']}/cancel", headers=_auth(USER_A))
+    assert cancelled.status_code == 200
+    assert http.get(f"/reviews/{review['id']}", headers=_auth(USER_A)).json()["actionable"] is True
+    failed = http.post(f"/datasets/{dataset_a}/runs", headers=_auth(USER_A), json={"model_call_limit": 0})
+    session = factory()
+    try:
+        claim = claim_next(session, "lifecycle-fail", run_id=uuid.UUID(failed.json()["id"]))
+    finally:
+        session.close()
+    assert claim is not None
+    session = factory()
+    try:
+        assert mark_failed(session, claim, "worker_error") is True
+    finally:
+        session.close()
+    assert http.get(f"/reviews/{review['id']}", headers=_auth(USER_A)).json()["actionable"] is True
+    other = http.post(f"/workspaces/{_workspace(USER_A)}/datasets/sample", headers=_auth(USER_A), json={"name": "Lifecycle B"})
+    dataset_b = other.json()["id"]
+    run_b = _finish_sample(http, factory, dataset_b, "lifecycle-b1")
+    review_b = http.get(f"/runs/{run_b}/reviews", headers=_auth(USER_A)).json()["items"][0]
+    second = _finish_sample(http, factory, dataset_a, "lifecycle-a2")
+    superseded = http.get(f"/reviews/{review['id']}", headers=_auth(USER_A)).json()
+    assert superseded["status"] == "OPEN"
+    assert superseded["superseded"] is True
+    assert superseded["actionable"] is False
+    assert "read-only" in (superseded["superseded_reason"] or "") or "earlier reconciliation run" in (superseded["superseded_reason"] or "")
+    historical = http.get(f"/workspaces/{_workspace(USER_A)}/reviews", headers=_auth(USER_A), params={"scope": "superseded"}).json()
+    assert any(item["id"] == review["id"] for item in historical["items"])
+    current = http.get(f"/workspaces/{_workspace(USER_A)}/reviews", headers=_auth(USER_A), params={"status": "OPEN", "scope": "current"}).json()
+    assert all(item["id"] != review["id"] for item in current["items"])
+    assert any(item["run_id"] == str(second) for item in current["items"])
+    blocked = http.post(
+        f"/reviews/{review['id']}/decision",
+        headers=_auth(USER_A),
+        json={"action": "reject", "comment": "A superseded review must stay read-only."},
+    )
+    assert blocked.status_code == 409
+    assert blocked.json()["code"] == "conflict"
+    assert "superseded" in blocked.json()["message"]
+    still_historical = http.get(f"/reviews/{review['id']}", headers=_auth(USER_A)).json()
+    assert still_historical["status"] == "OPEN"
+    hidden = http.post(
+        f"/reviews/{review['id']}/decision",
+        headers=_auth(USER_B),
+        json={"action": "reject", "comment": "Cross-account decision must be blocked."},
+    )
+    assert hidden.status_code == 404
+    assert http.get(f"/reviews/{review_b['id']}", headers=_auth(USER_A)).json()["actionable"] is True
+    invalid = http.post(
+        f"/reviews/{review_b['id']}/decision",
+        headers=_auth(USER_A),
+        json={
+            "action": "approve",
+            "comment": "This amount is intentionally too large.",
+            "allocation_record_ids": ["demo-bank-200", "demo-ledger-200", "demo-invoice-200"],
+            "allocation_invoice_ids": ["demo-invoice-200", "demo-invoice-200", "demo-invoice-200"],
+            "allocation_amounts": [999999, 999999, 999999],
+        },
+    )
+    assert invalid.status_code == 422
+    assert invalid.json()["code"] == "integrity_rejected"
+    current_review = next(item for item in current["items"] if item["run_id"] == str(second))
+    approved = http.post(
+        f"/reviews/{current_review['id']}/decision",
+        headers=_auth(USER_A),
+        json={
+            "action": "approve",
+            "comment": "Supplier confirmed this partial payment.",
+            "allocation_record_ids": ["demo-bank-200", "demo-ledger-200", "demo-invoice-200"],
+            "allocation_invoice_ids": ["demo-invoice-200", "demo-invoice-200", "demo-invoice-200"],
+            "allocation_amounts": [4000, 4000, 4000],
+        },
+    )
+    assert approved.status_code == 200, approved.text
+    old_decision = http.get(f"/runs/{first}/decisions", headers=_auth(USER_A), params={"page_size": 50}).json()["items"]
+    gap = next(item for item in old_decision if "demo-invoice-200" in item["record_ids"])
+    assert gap["human_authorized"] is False
+    assert http.get(f"/reviews/{review['id']}", headers=_auth(USER_A)).json()["status"] == "OPEN"
+
+
+def test_human_authorization_is_not_copied_onto_a_later_run(client) -> None:
+    http, factory = client
+    created = http.post(f"/workspaces/{_workspace(USER_A)}/datasets/sample", headers=_auth(USER_A), json={"name": "Human rerun"})
+    dataset_id = created.json()["id"]
+    first = _finish_sample(http, factory, dataset_id, "human-rerun-a")
+    review = http.get(f"/runs/{first}/reviews", headers=_auth(USER_A)).json()["items"][0]
+    approved = http.post(
+        f"/reviews/{review['id']}/decision",
+        headers=_auth(USER_A),
+        json={
+            "action": "approve",
+            "comment": "Supplier confirmed this partial payment.",
+            "allocation_record_ids": ["demo-bank-200", "demo-ledger-200", "demo-invoice-200"],
+            "allocation_invoice_ids": ["demo-invoice-200", "demo-invoice-200", "demo-invoice-200"],
+            "allocation_amounts": [4000, 4000, 4000],
+        },
+    )
+    assert approved.status_code == 200, approved.text
+    first_gap = next(item for item in http.get(f"/runs/{first}/decisions", headers=_auth(USER_A), params={"page_size": 50}).json()["items"] if item["human_authorized"])
+    blocked = http.post(f"/datasets/{dataset_id}/runs", headers=_auth(USER_A), json={"model_call_limit": 0})
+    assert blocked.status_code == 409
+    assert blocked.json()["code"] == "conflict"
+    notice = http.get(f"/datasets/{dataset_id}/run-notice", headers=_auth(USER_A))
+    assert notice.status_code == 200
+    assert notice.json()["requires_fresh_reconciliation_confirmation"] is True
+    assert notice.json()["human_authorized_decisions"] >= 1
+    assert "Previous authorizations are not automatically carried forward." in notice.json()["notices"]
+    assert http.get(f"/datasets/{dataset_id}/run-notice", headers=_auth(USER_B)).status_code == 404
+    started = http.post(
+        f"/datasets/{dataset_id}/runs",
+        headers=_auth(USER_A),
+        json={"model_call_limit": 0, "confirm_fresh_reconciliation": True},
+    )
+    assert started.status_code == 200, started.text
+    session = factory()
+    try:
+        claim = claim_next(session, "human-rerun-b", run_id=uuid.UUID(started.json()["id"]))
+    finally:
+        session.close()
+    assert claim is not None
+
+    class Forbidden:
+        def complete(self, request):
+            raise AssertionError("deterministic-only run called the provider")
+
+    assert execute_claimed(factory, claim, Forbidden()) in {"COMPLETED", "COMPLETED_WITH_REVIEW"}
+    second = claim.run_id
+    historical = next(item for item in http.get(f"/runs/{first}/decisions", headers=_auth(USER_A), params={"page_size": 50}).json()["items"] if item["id"] == first_gap["id"])
+    assert historical["human_authorized"] is True
+    assert historical["authorization_source"] == "human"
+    later = http.get(f"/runs/{second}/decisions", headers=_auth(USER_A), params={"page_size": 50}).json()["items"]
+    later_gap = next(item for item in later if "demo-invoice-200" in item["record_ids"])
+    assert later_gap["human_authorized"] is False
+    assert later_gap["authorization_source"] != "human"
+    later_reviews = http.get(f"/runs/{second}/reviews", headers=_auth(USER_A), params={"status": "OPEN"}).json()["items"]
+    assert later_reviews
+    assert http.get(f"/reviews/{review['id']}", headers=_auth(USER_A)).json()["status"] == "APPROVED"
+
+
+def test_concurrent_review_and_run_completion(client) -> None:
+    http, factory = client
+    created = http.post(f"/workspaces/{_workspace(USER_A)}/datasets/sample", headers=_auth(USER_A), json={"name": "Lifecycle race"})
+    dataset_id = created.json()["id"]
+    first = _finish_sample(http, factory, dataset_id, "lifecycle-race-a")
+    review = http.get(f"/runs/{first}/reviews", headers=_auth(USER_A)).json()["items"][0]
+    started = http.post(f"/datasets/{dataset_id}/runs", headers=_auth(USER_A), json={"model_call_limit": 0})
+    session = factory()
+    try:
+        claim = claim_next(session, "lifecycle-race-b", run_id=uuid.UUID(started.json()["id"]))
+    finally:
+        session.close()
+    assert claim is not None
+    barrier = threading.Barrier(2)
+    results: list[tuple[str, int | str]] = []
+
+    def submit() -> None:
+        from app.finance.review_flow import decide_review
+
+        local = factory()
+        try:
+            barrier.wait()
+            decide_review(local, USER_A, uuid.UUID(review["id"]), "reject", "Reviewing the current run before a later completion.", None)
+            local.commit()
+            results.append(("review", 200))
+        except AppError as exc:
+            local.rollback()
+            results.append(("review", exc.status_code))
+        finally:
+            local.close()
+
+    def complete() -> None:
+        barrier.wait()
+        results.append(("run", execute_claimed(factory, claim)))
+
+    threads = [threading.Thread(target=submit), threading.Thread(target=complete)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    review_result = next(item[1] for item in results if item[0] == "review")
+    run_result = next(item[1] for item in results if item[0] == "run")
+    assert run_result in {"COMPLETED", "COMPLETED_WITH_REVIEW"}
+    saved = http.get(f"/reviews/{review['id']}", headers=_auth(USER_A)).json()
+    if review_result == 200:
+        assert saved["status"] == "REJECTED"
+    else:
+        assert review_result == 409
+        assert saved["status"] == "OPEN"
+        assert saved["superseded"] is True
+    blocked = http.post(
+        f"/reviews/{review['id']}/decision",
+        headers=_auth(USER_A),
+        json={"action": "unresolved", "comment": "A finished race must not authorize a superseded review."},
+    )
+    if saved["status"] == "OPEN":
+        assert blocked.status_code == 409
+    else:
+        assert blocked.status_code == 409
+
+
+def _finish_sample(http, factory, dataset_id: str, worker: str) -> uuid.UUID:
+    started = http.post(f"/datasets/{dataset_id}/runs", headers=_auth(USER_A), json={"model_call_limit": 0})
+    assert started.status_code == 200, started.text
+    session = factory()
+    try:
+        claim = claim_next(session, worker, run_id=uuid.UUID(started.json()["id"]))
+    finally:
+        session.close()
+    assert claim is not None
+
+    class Forbidden:
+        def complete(self, request):
+            raise AssertionError("deterministic-only run called the provider")
+
+    assert execute_claimed(factory, claim, Forbidden()) in {"COMPLETED", "COMPLETED_WITH_REVIEW"}
+    return claim.run_id
+
+
+def _upload_exact(http, name: str, suffix: str) -> str:
+    created = http.post(f"/workspaces/{_workspace(USER_A)}/datasets", headers=_auth(USER_A), json={"name": name})
+    assert created.status_code == 200, created.text
+    dataset_id = created.json()["id"]
+    header = "record_id,amount,currency,booked_on,counterparty,reference,description,direction,account_id\n"
+    rows = {
+        "bank_statement": f"{suffix}-bank,41.00,USD,2026-03-18,Independent {suffix},INV-{suffix},SYNTHETIC independent exact,debit,SYN-IND\n",
+        "ledger": f"{suffix}-ledger,41.00,USD,2026-03-18,Independent {suffix},INV-{suffix},SYNTHETIC independent exact,credit,\n",
+        "invoice": f"{suffix}-invoice,41.00,USD,2026-03-18,Independent {suffix},INV-{suffix},SYNTHETIC independent exact,credit,\n",
+    }
+    for source, body in rows.items():
+        uploaded = http.post(
+            f"/datasets/{dataset_id}/files",
+            headers=_auth(USER_A),
+            data={"source_type": source},
+            files={"file": (f"{suffix}-{source}.csv", (header + body).encode(), "text/csv")},
+        )
+        assert uploaded.status_code == 200, uploaded.text
+    return dataset_id

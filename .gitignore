@@ -134,6 +134,9 @@ inbox/
 !backend/samples/bank_statement.csv
 !backend/samples/ledger.csv
 !backend/samples/invoice.csv
+!eval/datasets/phase1/phase1_bank_statement.csv
+!eval/datasets/phase1/phase1_ledger.csv
+!eval/datasets/phase1/phase1_invoice.csv
 
 # Editor and OS leftovers that should stay local
 .idea/

@@ -84,8 +84,13 @@ def run_investigation(
         _event(identity, "run", "orchestrator", "investigation_started", "received"),
         _event(identity, "run", "orchestrator", "state_transition", "deterministic_complete"),
     ]
-    if provider is None:
-        events.append(_event(identity, "run", "orchestrator", "model_request_failed", "deterministic_complete", error_category="missing_configuration"))
+    call_limit = active_budget.max_model_calls
+    if session is not None and session.max_model_calls is not None:
+        call_limit = session.max_model_calls
+    if provider is None and call_limit == 0:
+        events.append(_event(identity, "run", "orchestrator", "model_skipped", "deterministic_complete", error_category="intentional_skip"))
+    elif provider is None:
+        events.append(_event(identity, "run", "orchestrator", "provider_not_configured", "deterministic_complete", error_category="missing_configuration"))
     events.extend(_integrity_events(identity, "run", gated.events))
     consumed = set(gated.committed_ids)
     for decision in gated.decisions:
@@ -116,7 +121,7 @@ def run_investigation(
     fallback = provider is None
     open_cases = 0
     interrupted = False
-    budget_hit = provider is None
+    budget_hit = False
     integrity_denied = gated.denied
     integrity_duration = gated.duration_ms
     for decision in gated.decisions:

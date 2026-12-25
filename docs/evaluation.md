@@ -79,7 +79,7 @@ Each prediction has:
 | `review_required` | A person must decide |
 | `groups` | Settlement groups. Each has `record_ids` and `allocations` of `record_id`, `invoice_id`, and `amount_cents` |
 | `outstanding_cents` | Unpaid remainder. A partial payment keeps this above zero |
-| `discrepancy_cents` | Claimed absolute amount gap |
+| `discrepancy_cents` | Claimed absolute amount gap. An unresolved shortfall records the observed difference here without authorizing a settlement. See [financial-metrics.md](financial-metrics.md). |
 | `exception_type` | A Phase 6 scenario name, `failed`, or null |
 | `duplicate_record_ids` | Copies that must not both be counted |
 | `candidate_record_ids` | Plausible records when no group is chosen |

@@ -50,8 +50,9 @@ Execution order:
 6. Commit unique fuzzy-counterparty trios that already share a normalized reference.
 7. Search unique split payments, multiple ledger lines, and batched invoices.
 8. Classify supported exceptions: date gaps, ambiguous invoices, conflicting references, and a missing source.
-9. Escalate a cash-versus-invoice shortfall without choosing partial payment or amount discrepancy.
-10. Escalate every remaining record.
+9. Escalate a cash-versus-invoice shortfall without choosing partial payment or amount discrepancy. The observed shortfall is stored in `discrepancy_cents`. Outstanding stays unconfirmed.
+10. Escalate a unique cash overpayment with the observed overage. Nothing is allocated.
+11. Escalate every remaining record.
 
 A later stage cannot commit a record an earlier stage already consumed. If two proposals in the same stage share a record, neither is committed. Those records are held out of later automatic stages and escalated. Failed allocation checks do not change the committed balances: `Books.commit` returns false and leaves the previous snapshot in place.
 
@@ -94,7 +95,8 @@ These shapes are reported and left for review.
 | `date_discrepancy` | The trio is otherwise exact and the bank date is 5 to 40 days away. No amount is allocated. A wider gap is escalated without this label. |
 | `ambiguous` | A bank and ledger share a reference that matches none of two or more equal invoices. |
 | `conflicting_evidence` | The bank amount matches one invoice and the bank reference matches another. The discrepancy is the absolute gap between those invoice amounts. |
-| `partial_or_amount_discrepancy` | Cash is less than the invoice, with the same reference, counterparty, date, and compatible directions. That shape is both a partial payment and an amount gap. The engine keeps both hypotheses and allocates nothing. |
+| `partial_or_amount_discrepancy` | Cash is less than the invoice, with the same reference, counterparty, date, and compatible directions. That shape is both a partial payment and an amount gap. The engine keeps both hypotheses and allocates nothing. `discrepancy_cents` is the observed shortfall. `outstanding_cents` stays 0 because outstanding is not confirmed. |
+| `amount_overpayment` | Cash is greater than the invoice on an otherwise unique trio. The observed overage is stored in `discrepancy_cents`. Nothing is allocated. |
 | `unresolved` | No supported settlement or confirmed exception. The record is not labeled unmatched. Absence of a candidate is not proof that the row is unrelated. |
 
 A repeated payment with the same amount and a different reference or date is not a duplicate. It can match its own invoice.
@@ -111,7 +113,7 @@ One `Books` object tracks the whole run. A commit is refused when any of these i
 - Directions do not follow cash-v1.
 - The same source row would be allocated twice.
 
-Duplicate copies are consumed with a zero allocation so they cannot be paid again. Outstanding balances are not invented for the partial-or-gap escalation. That case has no allocation, so its outstanding cents stay 0 in the prediction.
+Duplicate copies are consumed with a zero allocation so they cannot be paid again. Outstanding balances are not invented for the partial-or-gap escalation. That case has no allocation, so its outstanding cents stay 0 in the prediction. The observed cash-versus-invoice difference is still recorded as `discrepancy_cents`. Reporting definitions are in [financial-metrics.md](financial-metrics.md).
 
 ## Evidence and investigations
 
@@ -130,7 +132,7 @@ The following block is an illustration of the shape, not a measured dataset row:
 }
 ```
 
-The matcher does not call Gemini. The later investigation runtime reads this object. See [agents.md](agents.md). The illustration below is the partial-or-gap shape:
+The matcher does not call Gemini. The later investigation runtime reads this object. See [agents.md](agents.md). A later reconciliation of the same dataset is a fresh run. Human authorizations stay on the historical run and are not copied forward. If those authorizations exist, a new run requires an explicit confirmation. The illustration below is the partial-or-gap shape:
 
 ```json
 {

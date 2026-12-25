@@ -1,5 +1,33 @@
 # Testing status
 
+## Phase 1A approval and fresh-reconciliation confirmation
+
+Every new completed reconciliation is a fresh run. Previous human authorizations stay on their historical runs and are not copied forward. Legitimate reruns remain allowed. If a dataset already has human-authorized decisions, `GET /datasets/{dataset_id}/run-notice` requires confirmation and `POST /datasets/{dataset_id}/runs` returns 409 unless `confirm_fresh_reconciliation` is true. The backend re-checks this under the dataset lock. The run detail screen fetches that notice and asks for an explicit confirmation before queueing another run.
+
+Local checks: 171 backend tests passed and 1 live Gemini test was skipped, generator/evaluation/chaos passed 44 tests, 68 frontend unit tests, TypeScript, ESLint, the production build, 42 Chromium and WebKit dashboard preview checks, and 104 Chromium and WebKit production browser checks. No schema migration was added. This pass did not call Gemini, sign in to production, rewrite historical production rows, or change hosting.
+
+## Review lifecycle safety
+
+Only reviews on the latest completed run of a dataset can be decided. Earlier reviews stay stored and readable. The review queue defaults to current open reviews, matching the overview pending count, and a Superseded filter lists earlier read-only reviews. A direct decision on a superseded review returns 409. Queued, failed, and cancelled later runs do not disable the current reviews. Completing a later run supersedes earlier actionable reviews without rewriting their status. Dataset locking serializes review decisions with run completion.
+
+A later run still re-reads the immutable source rows and does not copy a previous human authorization onto the new run. The earlier human decision remains on the historical run. A dataset with human-authorized decisions requires an explicit fresh-reconciliation confirmation before another run is queued.
+
+Local checks: 171 backend tests passed and 1 live Gemini test was skipped, generator/evaluation/chaos passed 44 tests, 68 frontend unit tests, TypeScript, ESLint, the production build, 42 Chromium and WebKit dashboard preview checks, and 104 Chromium and WebKit production browser checks. These corrections are not committed, pushed, migrated on the hosted database, or deployed. This pass did not call Gemini, sign in to production, rewrite historical production rows, or change hosting.
+
+## Phase 1A final financial reporting audit
+
+Current workspace balances now use the latest completed run of each dataset. Repeating a dataset no longer doubles discrepancy, unresolved exposure, authorized allocation, unmatched records, automatic authorizations, or current pending reviews. Independent datasets are added. The same record id in two datasets is counted as two source rows. Failed, cancelled, and in-progress runs do not replace a completed run. Historical stored discrepancy stays distinct from the derived observed difference. Confirmed outstanding of zero is labeled when unresolved cases remain. Unresolved exposure is labeled as not a confirmed loss.
+
+Local checks: 168 backend tests passed and 1 live Gemini test was skipped, generator/evaluation/chaos passed 44 tests, 68 frontend unit tests, TypeScript, ESLint, the production build, and 42 Chromium and WebKit dashboard preview checks. The Phase 1 isolated PostgreSQL run still authorized 27500 cents, stored the 6000-cent observed shortfall, reported 2200 cents of missing bank evidence, 18500 cents of unresolved exposure, four escalated reviews, and zero model calls. The v1 deterministic grade stayed 22/25 scenario accuracy, 0 wrongful automatic resolutions, and 1/2 discrepancy detection. These corrections are not committed, pushed, migrated on the hosted database, or deployed. This pass did not call Gemini, sign in to production, rewrite historical production rows, or change hosting.
+
+## Phase 1A financial correctness and review safety
+
+Local corrections for the Phase 1 reporting and review-safety defects are in the working tree. They are not committed, pushed, migrated on the hosted database, or deployed.
+
+The Phase 1 synthetic dataset is in `eval/datasets/phase1`. Expected financial outcomes were written before the matcher was run. A local isolated PostgreSQL run of that dataset with `model_call_limit = 0` authorized the four automatic settlements totaling 27500 cents, stored the 6000-cent observed shortfall, reported the missing 2200-cent bank evidence as unresolved exposure, opened a `missing_bank` review, recorded `model_skipped`, and made zero provider calls. An omitted review action returned 422. An approval that failed the integrity gate stayed open.
+
+Local checks: 164 backend tests passed and 1 live Gemini test was skipped, generator/evaluation/chaos passed 44 tests, 67 frontend unit tests, TypeScript, ESLint, the production build, and 42 Chromium and WebKit dashboard preview checks. The v1 deterministic grade stayed 22/25 scenario accuracy, 0 wrongful automatic resolutions, and 1/2 discrepancy detection because that metric still requires full scenario correctness. This pass did not call Gemini, sign in to production, rewrite historical production rows, or change hosting.
+
 ## Outstanding card and dashboard navigation
 
 The light Outstanding / Discrepancies card now uses a metallic silver gradient with graphite figures and a silver Review queue control. Dark mode keeps the charcoal and teal-green card. Sidebar navigation marks the destination on click, keeps the workspace shell mounted, and skips the entrance animation after the first paint. Workspace reads are cached in memory by resource key and revalidated on each visit. Jeet Varaiya approved the dashboard appearance and navigation changes.

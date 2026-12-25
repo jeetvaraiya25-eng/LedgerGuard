@@ -11,8 +11,14 @@ export const previewSummary: WorkspaceSummary = {
   human_authorized: 0,
   pending_reviews: 1,
   outstanding_cents: 6000,
+  outstanding_known: true,
   discrepancy_cents: 6000,
   discrepancy_count: 1,
+  observed_shortfall_cents: 6000,
+  unresolved_exposure_cents: 10000,
+  unresolved_exposure_unknown: 0,
+  amounts_available: true,
+  currency: "USD",
   duplicate_exceptions: 0,
   unmatched_records: 3,
   processing_mode: "DETERMINISTIC_ONLY",
@@ -89,11 +95,28 @@ export const previewReview: ReviewItem = {
   record_ids: ["demo-bank-200", "demo-ledger-200", "demo-invoice-200"],
   candidate_record_ids: ["demo-invoice-200"],
   outstanding_cents: 6000,
+  outstanding_known: true,
   discrepancy_cents: 6000,
+  observed_shortfall_cents: 6000,
+  unresolved_exposure_cents: 10000,
+  unresolved_exposure_known: true,
   verifier_verdict: "INSUFFICIENT_EVIDENCE",
   integrity_verdict: "REVIEW",
   evidence: { reference: "INV-200" },
   created_at: "2026-03-01T12:00:01Z",
+  actionable: true,
+  superseded: false,
+}
+
+export const previewSupersededReview: ReviewItem = {
+  ...previewReview,
+  id: "preview-review-historical",
+  run_id: "preview-run-earlier",
+  explanation: "This earlier review is preserved for inspection after a later completed run.",
+  created_at: "2026-02-28T12:00:01Z",
+  actionable: false,
+  superseded: true,
+  superseded_reason: "This review belongs to an earlier reconciliation run. A later completed run is now current, so this review is preserved for inspection and cannot authorize a settlement.",
 }
 
 export const previewAudit: AuditItem[] = previewSummary.recent_activity

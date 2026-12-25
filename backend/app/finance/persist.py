@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.database.finance import (
     ExecutionEvent,
     FinancialAllocation,
+    FinancialDataset,
     FinancialRecord,
     IntegrityVerification,
     Investigation,
@@ -18,6 +19,7 @@ from app.database.finance import (
     ReconciliationRun,
     ReviewRequest,
 )
+from app.finance.amounts import reporting_amounts
 from app.finance.audit import add_audit, sanitize
 from app.finance.datasets import _record_dict
 from app.finance.errors import flush
@@ -30,9 +32,13 @@ from app.matching.models import Decision
 _REASONS = {
     "ambiguous": ("ambiguous_match", "More than one candidate fits these records."),
     "amount_discrepancy": ("amount_discrepancy", "The amounts do not agree."),
+    "amount_overpayment": ("amount_overpayment", "Cash is greater than the invoice. The overage was not authorized."),
     "date_discrepancy": ("date_discrepancy", "The dates are outside the ordinary window."),
     "duplicate_record": ("duplicate_record", "A repeated source row was found."),
     "duplicate": ("duplicate_record", "A repeated source row was found."),
+    "missing_bank": ("missing_bank", "Bank settlement evidence is missing. The present sources agree. This is not a confirmed financial loss."),
+    "missing_ledger": ("missing_ledger", "Ledger evidence is missing. The present sources agree. This is not a confirmed financial loss."),
+    "missing_invoice": ("missing_invoice", "Invoice evidence is missing. The present sources agree. This is not a confirmed financial loss."),
     "missing_counterpart": ("missing_counterpart", "No counterpart was found."),
     "partial_or_amount_discrepancy": ("unsupported_partial", "The settlement is short and was not authorized."),
     "conflicting_evidence": ("conflicting_evidence", "The evidence conflicts."),
@@ -60,14 +66,22 @@ def persist_result(session: Session, claim: Claim, result: Any, sources: dict[st
     if job is None or run is None or run.workspace_id != claim.workspace_id:
         session.rollback()
         return "stale_worker"
+    dataset = session.get(FinancialDataset, run.dataset_id)
+    if dataset is not None:
+        session.refresh(dataset, with_for_update=True)
     if run.cancel_requested:
         _finish(session, run, job, "CANCELLED", "cancelled")
         return "cancelled"
     gated = gate_deterministic(sources["bank_statement"], sources["ledger"], sources["invoice"], list(result.decisions))
+    records = {
+        row["record_id"]: row
+        for rows in sources.values()
+        for row in rows
+    }
     seen: set[str] = set()
     review_count = 0
     for decision in gated.decisions:
-        stored, opened = _store_decision(session, run, decision, gated)
+        stored, opened = _store_decision(session, run, decision, gated, records)
         seen.update(decision.record_ids)
         review_count += opened
     missing = [
@@ -142,7 +156,13 @@ def mark_failed(session: Session, claim: Claim, category: str) -> bool:
     return True
 
 
-def _store_decision(session: Session, run: ReconciliationRun, decision: Decision, gated: Any) -> tuple[ReconciliationDecision, int]:
+def _store_decision(
+    session: Session,
+    run: ReconciliationRun,
+    decision: Decision,
+    gated: Any,
+    records: dict[str, dict[str, Any]],
+) -> tuple[ReconciliationDecision, int]:
     source = "automatic" if decision.auto_resolved else "none"
     stored = ReconciliationDecision(
         run_id=run.id,
@@ -193,7 +213,7 @@ def _store_decision(session: Session, run: ReconciliationRun, decision: Decision
             metadata={"policy_version": POLICY_VERSION, "record_ids": list(decision.record_ids)},
         )
     elif decision.review_required or decision.exception_type or decision.unmatched_record_ids or decision.duplicate_record_ids:
-        _review(session, run, stored, decision, gated)
+        _review(session, run, stored, decision, gated, records=records)
         opened = 1
         if not decision.auto_resolved and decision.rule_id:
             add_audit(
@@ -230,8 +250,19 @@ def _store_gap(session: Session, run: ReconciliationRun, missing: list[str]) -> 
     _review(session, run, stored, None, None, reason=("missing_counterpart", "No counterpart was found."), record_ids=missing)
 
 
-def _review(session, run, stored, decision, gated, reason=None, record_ids=None) -> None:
-    code, text = reason or _reason(decision)
+def _review(session, run, stored, decision, gated, reason=None, record_ids=None, records=None) -> None:
+    code, text = reason or _reason(decision, records or {})
+    reported = reporting_amounts(stored if decision is None else decision, records or {})
+    if decision is not None and reported["missing_evidence_cents"] is not None:
+        text = (
+            f"{text} The missing evidence is {reported['missing_evidence_cents']} cents. "
+            "That amount is unresolved exposure, not a confirmed discrepancy."
+        )
+    elif decision is not None and reported["observed_shortfall_cents"]:
+        text = (
+            f"{text} The observed settlement shortfall is {reported['observed_shortfall_cents']} cents. "
+            "Outstanding is not confirmed because no settlement was authorized."
+        )
     verdict = None
     if gated is not None and decision is not None:
         for item in gated.verdicts:
@@ -251,12 +282,21 @@ def _review(session, run, stored, decision, gated, reason=None, record_ids=None)
             status="OPEN",
             record_ids=record_ids if record_ids is not None else list(decision.record_ids),
             candidate_record_ids=list(decision.candidate_record_ids) if decision is not None else [],
-            amount_cents=0,
+            amount_cents=reported["missing_evidence_cents"] or reported["observed_shortfall_cents"] or 0,
             outstanding_cents=stored.outstanding_cents,
             discrepancy_cents=stored.discrepancy_cents,
             verifier_verdict=verifier if isinstance(verifier, str) else None,
             integrity_verdict=verdict,
-            evidence={"rule_id": stored.rule_id, "exception_type": stored.exception_type},
+            evidence={
+                "rule_id": stored.rule_id,
+                "exception_type": stored.exception_type,
+                "outstanding_known": reported["outstanding_known"],
+                "observed_shortfall_cents": reported["observed_shortfall_cents"],
+                "missing_evidence_cents": reported["missing_evidence_cents"],
+                "unresolved_exposure_cents": reported["unresolved_exposure_cents"],
+                "unresolved_exposure_known": reported["unresolved_exposure_known"],
+                "authorized_allocation_cents": reported["authorized_allocation_cents"],
+            },
         )
     )
     add_audit(
@@ -315,7 +355,7 @@ def _event(session: Session, run: ReconciliationRun, event_type: str, payload: d
     )
 
 
-def _reason(decision: Decision | None) -> tuple[str, str]:
+def _reason(decision: Decision | None, records: dict[str, dict[str, Any]] | None = None) -> tuple[str, str]:
     if decision is None:
         return ("needs_review", "A person needs to review this case.")
     key = decision.exception_type or decision.rule_id or "needs_review"
@@ -328,7 +368,18 @@ def _investigation_summary(value: Any) -> dict[str, Any] | None:
     if not isinstance(value, dict):
         return None
     kept = {}
-    for key in ("outcome", "verdict", "action", "tool_calls", "model", "proposal_id"):
+    for key in (
+        "outcome",
+        "verdict",
+        "action",
+        "tool_calls",
+        "model",
+        "proposal_id",
+        "investigation_type",
+        "hypotheses",
+        "reasons",
+        "detected_discrepancy_cents",
+    ):
         if key in value:
             kept[key] = value[key]
     return sanitize(kept)

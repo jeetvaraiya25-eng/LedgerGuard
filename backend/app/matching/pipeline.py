@@ -11,7 +11,9 @@ Order, and why:
 7. Supported exceptions: wide date gaps, ambiguity, conflicting references, missing sources.
 8. Partial-payment versus amount-gap clusters are escalated with both hypotheses.
    Those two shapes are the same three rows, so neither is auto-resolved.
-9. Anything left is escalated one record at a time.
+   The observed shortfall is recorded. Outstanding is not confirmed.
+9. A unique cash overpayment is escalated with the observed overage. Nothing is allocated.
+10. Anything left is escalated one record at a time.
 
 A later stage cannot commit a record an earlier stage already consumed.
 Competing proposals in the same stage are all refused.
@@ -87,6 +89,7 @@ def reconcile(
     _consume_decisions(run, _conflicting(run))
     _consume_decisions(run, _missing(run))
     _consume_decisions(run, _partial_or_gap(run))
+    _consume_decisions(run, _overpayment(run))
     _escalate_rest(run)
     decisions = sorted(run.decisions, key=lambda item: item.record_ids)
     auto = sum(1 for item in decisions if item.auto_resolved)
@@ -616,6 +619,7 @@ def _partial_or_gap(run: _Run) -> list[Decision]:
                 {"rule_id": "partial_payment", "outstanding_cents": gap, "allocated_cents": banks[0].amount_cents},
                 {"rule_id": "amount_discrepancy", "discrepancy_cents": gap},
             ],
+            detected_discrepancy_cents=gap,
         )
         found.append(
             _decision(
@@ -627,8 +631,79 @@ def _partial_or_gap(run: _Run) -> list[Decision]:
                 auto_resolved=False,
                 review_required=True,
                 candidate_record_ids=[record.record_id for record in group],
+                discrepancy_cents=gap,
                 rule_id="partial_or_amount_discrepancy",
-                explanation="Rule partial_or_amount_discrepancy. " + reason,
+                explanation=(
+                    "Rule partial_or_amount_discrepancy. "
+                    + reason
+                    + f" The observed settlement shortfall is {gap} cents. No settlement is authorized."
+                ),
+                investigation=investigation,
+            )
+        )
+    return found
+
+
+def _overpayment(run: _Run) -> list[Decision]:
+    found: list[Decision] = []
+    used: set[str] = set()
+    for invoice in run.free_of("invoice"):
+        if invoice.record_id in used:
+            continue
+        bank_direction, ledger_direction = cash_directions(invoice.direction)
+        banks = [
+            record
+            for record in run.index.by_reference(invoice.currency, "bank_statement", invoice.normalized_reference)
+            if run.free(record)
+            and record.booked_on == invoice.booked_on
+            and record.normalized_counterparty == invoice.normalized_counterparty
+            and record.direction == bank_direction
+            and record.amount_cents > invoice.amount_cents
+        ]
+        run.lookups += 1
+        if len(banks) != 1:
+            continue
+        ledgers = [
+            record
+            for record in run.index.by_reference(invoice.currency, "ledger", invoice.normalized_reference)
+            if run.free(record)
+            and record.booked_on == invoice.booked_on
+            and record.normalized_counterparty == invoice.normalized_counterparty
+            and record.direction == ledger_direction
+            and record.amount_cents == banks[0].amount_cents
+        ]
+        run.lookups += 1
+        if len(ledgers) != 1:
+            continue
+        group = [banks[0], ledgers[0], invoice]
+        if any(record.record_id in used for record in group):
+            continue
+        used.update(record.record_id for record in group)
+        gap = banks[0].amount_cents - invoice.amount_cents
+        reason = (
+            f"Cash rows are {banks[0].amount_cents} cents and the invoice is {invoice.amount_cents} cents. "
+            f"The observed overpayment is {gap} cents. No settlement is authorized."
+        )
+        investigation = _investigation(
+            "amount_overpayment",
+            group,
+            [reason],
+            [{"rule_id": "amount_overpayment", "discrepancy_cents": gap}],
+            detected_discrepancy_cents=gap,
+        )
+        found.append(
+            _decision(
+                run,
+                group,
+                [],
+                disposition="needs_review",
+                lifecycle="escalated",
+                auto_resolved=False,
+                review_required=True,
+                candidate_record_ids=[record.record_id for record in group],
+                discrepancy_cents=gap,
+                rule_id="amount_overpayment",
+                explanation="Rule amount_overpayment. " + reason,
                 investigation=investigation,
             )
         )
@@ -801,6 +876,7 @@ def _decision(
     duplicate_record_ids: list[str] | None = None,
     candidate_record_ids: list[str] | None = None,
     counted_once_cents: int = 0,
+    outstanding_cents: int = 0,
     discrepancy_cents: int = 0,
     investigation: dict[str, Any] | None = None,
     scores: dict[str, Any] | None = None,
@@ -826,6 +902,7 @@ def _decision(
         auto_resolved=auto_resolved,
         review_required=review_required,
         groups=groups,
+        outstanding_cents=outstanding_cents,
         discrepancy_cents=discrepancy_cents,
         exception_type=exception_type,
         duplicate_record_ids=sorted(duplicate_record_ids or []),
@@ -863,10 +940,16 @@ def _refs_differ(records: list[Record]) -> bool:
     return len({record.reference for record in records}) > 1
 
 
-def _investigation(kind: str, records: list[Record], reasons: list[str], hypotheses: list[dict[str, Any]]) -> dict[str, Any]:
+def _investigation(
+    kind: str,
+    records: list[Record],
+    reasons: list[str],
+    hypotheses: list[dict[str, Any]],
+    detected_discrepancy_cents: int | None = None,
+) -> dict[str, Any]:
     return {
         "candidate_record_ids": sorted(record.record_id for record in records),
-        "detected_discrepancy_cents": None,
+        "detected_discrepancy_cents": detected_discrepancy_cents,
         "hypotheses": hypotheses,
         "investigation_type": kind,
         "reasons": reasons,

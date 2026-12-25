@@ -124,10 +124,12 @@ Event reads use `after` instead of `page`.
 `POST /datasets/{dataset_id}/runs`
 
 ```json
-{ "model_call_limit": 8 }
+{ "model_call_limit": 8, "confirm_fresh_reconciliation": false }
 ```
 
-The limit is 0 through 40. Zero skips the model and uses `DETERMINISTIC_ONLY`. The response status is `QUEUED`. The handler does not wait for the worker.
+`GET /datasets/{dataset_id}/run-notice` reports whether the dataset already has human-authorized decisions. If it does, the new run is a fresh reconciliation and `confirm_fresh_reconciliation` must be true. A missing confirmation returns 409. The backend decides this from stored decisions, not from the caller.
+
+The limit is 0 through 40. Zero skips the model and uses `DETERMINISTIC_ONLY`. That run records `model_skipped` with `intentional_skip`. It does not record `model_request_failed`. A missing provider when a model call was allowed records `provider_not_configured`. A genuine provider error still records `model_request_failed`. The response status is `QUEUED`. The handler does not wait for the worker.
 
 Lifecycle: `QUEUED`, `PROCESSING`, `COMPLETED`, `COMPLETED_WITH_REVIEW`, `CANCELLED`, `FAILED`.
 
@@ -139,11 +141,11 @@ Processing mode, stored separately: `NORMAL`, `FALLBACK_MODEL`, `SECONDARY_PROVI
 
 `GET /runs/{run_id}/decisions`, `/investigations`, `/integrity`, and `/reviews` are paged. Reviews accept `status` of `OPEN`, `APPROVED`, `REJECTED`, `NEEDS_INVESTIGATION`, or `UNRESOLVED`.
 
-A decision includes `decision_key`, `record_ids`, `rule_id`, `auto_resolved`, `human_authorized`, `authorization_source` (`automatic`, `human`, or null), `outstanding_cents`, `discrepancy_cents`, and `duplicate_record_ids`.
+A decision includes `decision_key`, `record_ids`, `rule_id`, `auto_resolved`, `human_authorized`, `authorization_source` (`automatic`, `human`, or null), `outstanding_cents`, `outstanding_known`, `discrepancy_cents`, `observed_shortfall_cents`, `missing_evidence_cents`, `unresolved_exposure_cents`, `authorized_allocation_cents`, and `duplicate_record_ids`. The metric definitions are in [financial-metrics.md](financial-metrics.md).
 
 ## Review
 
-`GET /workspaces/{workspace_id}/reviews` accepts `status` and `sort`. `sort` is `created_at` (newest first), `created_at_asc`, or `reason_code`. Any other value uses the newest-first order.
+`GET /workspaces/{workspace_id}/reviews` accepts `status`, `sort`, and `scope`. `sort` is `created_at` (newest first), `created_at_asc`, or `reason_code`. Any other value uses the newest-first order. `scope` defaults to `current` and returns reviews on the latest completed run of each dataset. `superseded` returns reviews from earlier runs. `all` returns every review. Each review includes `actionable`, `superseded`, and `superseded_reason`.
 
 `GET /reviews/{review_id}` returns the request, related record ids, reason code, explanation, proposed allocation, candidates, verifier verdict, and integrity verdict.
 
@@ -159,7 +161,7 @@ A decision includes `decision_key`, `record_ids`, `rule_id`, `auto_resolved`, `h
 }
 ```
 
-`action` is `approve`, `reject`, `needs_investigation`, or `unresolved`. The comment must be at least 12 characters after trimming. Approval rules are in [review-workflow.md](review-workflow.md). A repeated decision returns 409.
+`action` is required and must be `approve`, `reject`, `needs_investigation`, or `unresolved`. The API does not supply a default action. The comment must be at least 12 characters after trimming. Approval rules are in [review-workflow.md](review-workflow.md). A repeated decision returns 409. A superseded review returns 409 and cannot authorize a settlement.
 
 ## Events
 
@@ -178,14 +180,22 @@ A decision includes `decision_key`, `record_ids`, `rule_id`, `auto_resolved`, `h
 | `dataset_count` | Datasets in this workspace. |
 | `run_count` | Reconciliation runs in this workspace. |
 | `record_count` | Stored source rows. |
-| `authorized_automatic` | Decisions whose `authorization_source` is `automatic`. |
-| `human_authorized` | Decisions with `human_authorized` true. |
-| `pending_reviews` | Review requests still `OPEN`. |
-| `outstanding_cents` | Sum of `outstanding_cents` on stored decisions. Bank, ledger, and invoice amounts are not added together. |
-| `discrepancy_cents` | Sum of `discrepancy_cents` on stored decisions. |
-| `discrepancy_count` | Decisions whose discrepancy is greater than zero. |
-| `duplicate_exceptions` | Decisions that list duplicate record ids. |
-| `unmatched_records` | Source record ids with no authorized allocation. |
+| `current_run_count` | Latest completed run of each dataset. |
+| `authorized_automatic` | Current-run decisions whose `authorization_source` is `automatic`. |
+| `human_authorized` | Current-run decisions with `human_authorized` true. |
+| `authorized_allocation_cents` | Invoice cents authorized on current-run decisions, counted once. |
+| `pending_reviews` | Open reviews on the current completed run of each dataset. |
+| `historical_open_reviews` | Open reviews that belong to earlier runs. |
+| `outstanding_cents` | Sum of confirmed `outstanding_cents` on current-run decisions. Null when current amounts cannot be combined. Bank, ledger, and invoice amounts are not added together. |
+| `outstanding_known` | False when any current outstanding amount is unconfirmed, or a dataset with records has no completed run. Confirmed zero does not mean every obligation is settled. |
+| `discrepancy_cents` | Sum of stored `discrepancy_cents` on current-run decisions. This total is not added to outstanding. |
+| `discrepancy_count` | Current-run decisions whose stored discrepancy is greater than zero. |
+| `observed_shortfall_cents` | Sum of observed differences derived from current-run source rows. Distinct from stored historical discrepancy. |
+| `unresolved_exposure_cents` | Sum of known unresolved exposure on current-run decisions, counted once per case. Not a confirmed loss, and not added to outstanding or discrepancy. |
+| `unresolved_exposure_unknown` | Current-run unresolved decisions whose exposure could not be counted. |
+| `amounts_available` | False when current completed runs mix currencies or use a currency other than USD. |
+| `duplicate_exceptions` | Current-run decisions that list duplicate record ids. |
+| `unmatched_records` | Source rows with no authorized allocation on the current completed run of their own dataset. |
 | `processing_mode` | Mode of the newest run, or null. |
 | `model_usage` | Reserved calls, completed calls, and token totals. `cost_known` is false. |
 | `recovery_events` | Sum of `recovery_count` on runs. |
