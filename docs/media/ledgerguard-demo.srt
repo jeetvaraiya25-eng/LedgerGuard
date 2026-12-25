@@ -1,0 +1,318 @@
+1
+00:00:00,600 --> 00:00:01,845
+This is LedgerGuard.
+
+2
+00:00:02,265 --> 00:00:07,268
+Evidence-first reconciliation for bank
+statements, accounting ledgers and invoices.
+
+3
+00:00:09,308 --> 00:00:12,916
+Every month, finance teams have to prove that
+three records agree.
+
+4
+00:00:13,336 --> 00:00:16,859
+The bank shows what cash moved. The ledger
+shows what was booked.
+
+5
+00:00:16,899 --> 00:00:18,722
+The invoice shows what was billed.
+
+6
+00:00:19,142 --> 00:00:22,159
+Most lines match. The hard part is everything
+else.
+
+7
+00:00:22,579 --> 00:00:26,453
+A payment split across invoices. A payment
+that arrives short.
+
+8
+00:00:26,493 --> 00:00:28,725
+A duplicate. A misspelled reference.
+
+9
+00:00:30,165 --> 00:00:35,391
+Rigid rules can't settle those cases. And
+handing them to a language model is risky.
+
+10
+00:00:35,811 --> 00:00:40,428
+Two equal amounts are not proof. A confident
+explanation is not evidence.
+
+11
+00:00:41,868 --> 00:00:44,195
+LedgerGuard is built around that boundary.
+
+12
+00:00:44,615 --> 00:00:49,410
+Algorithms match what they can prove. AI
+investigates only what is left.
+
+13
+00:00:49,830 --> 00:00:53,555
+A deterministic integrity gate decides what
+can be authorized,
+
+14
+00:00:53,595 --> 00:00:55,802
+and everything else goes to a person.
+
+15
+00:00:57,242 --> 00:01:01,490
+Inside the app, every workspace has its own
+currency and its own records.
+
+16
+00:01:01,910 --> 00:01:07,080
+A reconciliation starts with bank, ledger and
+invoice files, or the built-in sample.
+
+17
+00:01:07,500 --> 00:01:12,333
+Every row is validated first: currency,
+direction, dates and precision.
+
+18
+00:01:12,373 --> 00:01:15,970
+Invalid files are rejected before anything is
+stored.
+
+19
+00:01:16,390 --> 00:01:19,843
+Setting the model call limit to zero runs on
+rules alone.
+
+20
+00:01:20,263 --> 00:01:25,156
+The matcher handles exact references, small
+date gaps, fuzzy counterparty names,
+
+21
+00:01:25,196 --> 00:01:29,041
+split payments, batched payments and explicit
+partial payments.
+
+22
+00:01:29,461 --> 00:01:33,221
+Each decision keeps the records it cites and
+the evidence behind it.
+
+23
+00:01:34,661 --> 00:01:39,571
+Cases the rules cannot settle go to the
+Investigator, running on Google Gemini.
+
+24
+00:01:39,991 --> 00:01:44,241
+It works within a budget, using only case-
+scoped tools: read a record,
+
+25
+00:01:44,281 --> 00:01:49,143
+list candidates, compare names and dates, sum
+amounts, check remaining balances.
+
+26
+00:01:49,563 --> 00:01:53,640
+A separate Verifier then checks the proposal
+against the source records,
+
+27
+00:01:53,680 --> 00:01:56,385
+without trusting the Investigator's
+explanation.
+
+28
+00:01:56,805 --> 00:02:02,042
+Neither agent can write an authorized
+allocation. Their output is only a proposal.
+
+29
+00:02:02,462 --> 00:02:07,099
+In one recorded production run, Gemini
+investigated an ambiguous case.
+
+30
+00:02:07,139 --> 00:02:12,110
+A call timed out and was retried. The Verifier
+found insufficient evidence,
+
+31
+00:02:12,150 --> 00:02:14,382
+and the case stayed with a person.
+
+32
+00:02:15,822 --> 00:02:19,254
+The integrity gate recomputes everything from
+the source rows.
+
+33
+00:02:19,674 --> 00:02:23,905
+Money is counted in integer minor units, never
+floating point.
+
+34
+00:02:23,945 --> 00:02:28,797
+One currency per allocation. Directions must
+fit. No record used twice,
+
+35
+00:02:28,837 --> 00:02:31,070
+and no amount above what remains.
+
+36
+00:02:31,490 --> 00:02:37,174
+Only when every check passes and the evidence pattern
+fits is a match authorized automatically.
+
+37
+00:02:38,614 --> 00:02:42,125
+Everything else lands in the review queue,
+with its evidence attached.
+
+38
+00:02:42,545 --> 00:02:47,295
+A reviewer can approve, reject, request
+investigation, or leave it unresolved.
+
+39
+00:02:47,715 --> 00:02:53,277
+Even an approval goes back through the same gate, so a
+person cannot authorize an over-allocation.
+
+40
+00:02:53,697 --> 00:02:57,385
+And approval records a decision. LedgerGuard
+never moves money.
+
+41
+00:02:58,825 --> 00:03:04,478
+The Overview keeps four amounts apart: what
+was authorized, what is confirmed outstanding,
+
+42
+00:03:04,518 --> 00:03:10,044
+what differs, and what is still unresolved.
+Unresolved money is never counted as a loss.
+
+43
+00:03:11,484 --> 00:03:14,089
+LedgerGuard supports eight currencies
+natively.
+
+44
+00:03:14,509 --> 00:03:18,648
+Each workspace has one authoritative currency,
+set when it is created.
+
+45
+00:03:19,068 --> 00:03:24,372
+Rupee amounts use Indian digit grouping.
+Singapore, Canadian and Australian dollars
+
+46
+00:03:24,412 --> 00:03:26,046
+carry their currency code.
+
+47
+00:03:26,466 --> 00:03:30,478
+Nothing is converted, and totals are never
+added across currencies.
+
+48
+00:03:30,898 --> 00:03:34,993
+Production runs were recorded in US dollars,
+rupees and euros.
+
+49
+00:03:35,033 --> 00:03:38,794
+The other five currencies are covered by
+automated tests.
+
+50
+00:03:40,234 --> 00:03:44,443
+Model services fail. LedgerGuard retries with
+backoff and jitter,
+
+51
+00:03:44,483 --> 00:03:49,215
+opens a circuit breaker on a failing provider,
+falls back, and if needed,
+
+52
+00:03:49,255 --> 00:03:50,980
+carries on with rules only.
+
+53
+00:03:51,400 --> 00:03:55,825
+Interrupted runs resume from checkpoints, and
+restored results pass through the
+
+54
+00:03:55,865 --> 00:03:57,012
+integrity gate again.
+
+55
+00:03:57,432 --> 00:04:02,681
+The fault scenarios in the Resilience Lab are
+simulated, and they are switched off in production.
+
+56
+00:04:04,121 --> 00:04:09,216
+On a committed synthetic benchmark of one
+hundred records and twenty-five scenarios,
+
+57
+00:04:09,256 --> 00:04:11,416
+an exact-match baseline solved four.
+
+58
+00:04:11,836 --> 00:04:16,389
+LedgerGuard's deterministic engine solved
+twenty-two. Eighty-eight percent.
+
+59
+00:04:16,809 --> 00:04:21,415
+Every allocation it made was correct. No
+wrongful automatic resolutions,
+
+60
+00:04:21,455 --> 00:04:23,674
+and no record left unaccounted for.
+
+61
+00:04:24,094 --> 00:04:29,751
+That gain comes from the rules engine, not the
+AI. Small live AI runs have not shown
+
+62
+00:04:29,791 --> 00:04:32,871
+an extra accuracy gain, and we say so plainly.
+
+63
+00:04:34,311 --> 00:04:39,216
+LedgerGuard runs on Next.js and TypeScript, a
+Python FastAPI backend,
+
+64
+00:04:39,257 --> 00:04:44,305
+PostgreSQL and Supabase, with a background
+worker on Vercel and Render,
+
+65
+00:04:44,345 --> 00:04:47,459
+backed by reproducible tests and evaluation.
+
+66
+00:04:47,879 --> 00:04:50,003
+Automation that can show its evidence.
+
+67
+00:04:50,423 --> 00:04:51,668
+This is LedgerGuard.
