@@ -291,10 +291,21 @@ def summary(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID) -> di
     for row in record_rows:
         records_by_dataset.setdefault(row.dataset_id, {})[row.record_id] = _record_dict(row)
     allocated: set[tuple[uuid.UUID, str]] = set()
+    invoice_ids = {(row.dataset_id, row.record_id) for row in record_rows if row.source_type == "invoice"}
+    authorized_seen: set[tuple[str, str, str]] = set()
+    authorized_allocation = 0
     for allocation in session.scalars(select(FinancialAllocation).where(FinancialAllocation.workspace_id == workspace_id)).all():
         run = runs_by_id.get(allocation.run_id)
-        if run is not None and run.id in current_ids:
-            allocated.add((run.dataset_id, allocation.record_id))
+        if run is None or run.id not in current_ids:
+            continue
+        allocated.add((run.dataset_id, allocation.record_id))
+        if (run.dataset_id, allocation.record_id) not in invoice_ids:
+            continue
+        key = (str(allocation.decision_id), allocation.record_id, allocation.invoice_id)
+        if key in authorized_seen:
+            continue
+        authorized_seen.add(key)
+        authorized_allocation += int(allocation.amount_cents)
     source_ids = {(row.dataset_id, row.record_id) for row in record_rows}
     current_currencies = {
         row.currency
@@ -308,7 +319,6 @@ def summary(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID) -> di
     observed_shortfall = 0
     observed_unknown = 0
     outstanding_unknown = 0
-    authorized_allocation = 0
     unreconciled_datasets = {row.dataset_id for row in record_rows} - set(current_by_dataset)
     for item in current_decisions:
         run = runs_by_id.get(item.run_id)
@@ -317,8 +327,6 @@ def summary(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID) -> di
         authorized = bool(item.auto_resolved or item.human_authorized)
         if not reported["outstanding_known"]:
             outstanding_unknown += 1
-        if authorized:
-            authorized_allocation += int(reported["authorized_allocation_cents"] or 0)
         if not amounts_available or reported["currency"] not in {None, "USD"}:
             if not authorized:
                 exposure_unknown += 1
@@ -394,6 +402,7 @@ def summary(session: Session, user_id: uuid.UUID, workspace_id: uuid.UUID) -> di
         "recent_activity": [_audit(item) for item in recent],
         "aggregate_notes": {
             "balance_scope": "Current financial balances use the latest completed run of each dataset. Repeated runs of the same dataset are not added together. Independent datasets are added. Failed, cancelled, and in-progress runs do not replace a completed run. Run count, model usage, and audit history stay workspace-wide.",
+            "authorized_allocation_cents": "Invoice cents authorized on the current completed run of each dataset, counted once. Bank and ledger rows that describe the same settlement are not added again. Repeated runs of the same dataset are not added together.",
             "outstanding_cents": "Sum of confirmed outstanding_cents on current-run decisions. An unresolved case does not invent an outstanding balance. Confirmed outstanding of zero does not mean every obligation is settled when unresolved cases remain. Bank, ledger, and invoice amounts are not added together.",
             "discrepancy_cents": "Sum of stored discrepancy_cents on current-run decisions. Historical stored values stay on their original runs. Observed shortfall is reported separately when source rows can be counted. Outstanding and discrepancy are not added together.",
             "observed_shortfall_cents": "Sum of observed settlement differences derived from current-run source rows. This is not a rewrite of a historical stored discrepancy.",

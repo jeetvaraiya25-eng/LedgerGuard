@@ -13,6 +13,7 @@ import { decideReview, listReviews } from "@/lib/api/finance"
 import { useResource } from "@/hooks/use-resource"
 import { formatCents, formatKnownCents, formatTimestampPrecise } from "@/lib/formatters/money"
 import { reviewCommentError, reviewLabel } from "@/lib/formatters/labels"
+import { approvalInvoiceIds } from "@/lib/reviews/allocation"
 import type { ReviewItem } from "@/types/finance"
 
 const actions = [
@@ -78,9 +79,15 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
           setSubmitting(false)
           return
         }
+        const invoiceIds = approvalInvoiceIds(selected.record_ids, selected.invoice_record_ids)
+        if (!invoiceIds) {
+          setResult("This case does not identify a single invoice, so it cannot be approved from this form.")
+          setSubmitting(false)
+          return
+        }
         allocation = {
           allocation_record_ids: selected.record_ids,
-          allocation_invoice_ids: selected.candidate_record_ids.length === selected.record_ids.length ? selected.candidate_record_ids : selected.record_ids.map(() => selected.candidate_record_ids[0] ?? selected.record_ids.at(-1) ?? ""),
+          allocation_invoice_ids: invoiceIds,
           allocation_amounts: cents,
         }
       }
@@ -150,6 +157,8 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
                 <div><dt className="text-muted-foreground">Verifier</dt><dd>{selected.verifier_verdict ?? "Not required or not recorded"}</dd></div>
                 <div><dt className="text-muted-foreground">Integrity</dt><dd>{selected.integrity_verdict ?? "Not applicable until a settlement is proposed"}</dd></div>
                 <div><dt className="text-muted-foreground">Opened</dt><dd>{formatTimestampPrecise(selected.created_at)}</dd></div>
+                {selected.decision_comment ? <div className="sm:col-span-2"><dt className="text-muted-foreground">Review comment</dt><dd>{selected.decision_comment}</dd></div> : null}
+                {selected.decided_at ? <div><dt className="text-muted-foreground">Decided</dt><dd>{formatTimestampPrecise(selected.decided_at)}</dd></div> : null}
               </dl>
               {readOnly ? (
                 selected.superseded ? null : <p className="mt-4 text-sm text-muted-foreground">This review is read-only.</p>

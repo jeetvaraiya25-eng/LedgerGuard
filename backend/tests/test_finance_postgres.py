@@ -260,6 +260,8 @@ def test_two_user_workflow_review_and_summary(client) -> None:
     reviews = http.get(f"/runs/{claim.run_id}/reviews", headers=_auth(USER_A))
     assert reviews.status_code == 200
     review = reviews.json()["items"][0]
+    assert review["invoice_record_ids"] == ["demo-invoice-200"]
+    assert review["decision_comment"] is None
     other = http.get(f"/reviews/{review['id']}", headers=_auth(USER_B))
     assert other.status_code == 404
     assert http.get(f"/workspaces/{_workspace(USER_A)}/summary", headers=_auth(USER_B)).status_code == 404
@@ -296,6 +298,15 @@ def test_two_user_workflow_review_and_summary(client) -> None:
     assert approved.status_code == 200, approved.text
     assert approved.json()["human_authorized"] is True
     assert approved.json()["auto_resolved"] is False
+    saved = http.get(f"/reviews/{review['id']}", headers=_auth(USER_A))
+    assert saved.status_code == 200
+    assert saved.json()["decision_comment"] == "Supplier confirmed this partial payment."
+    assert saved.json()["decision_action"] == "approve"
+    assert saved.json()["invoice_record_ids"] == ["demo-invoice-200"]
+    assert http.get(f"/reviews/{review['id']}", headers=_auth(USER_B)).status_code == 404
+    allocations = http.get(f"/runs/{claim.run_id}/decisions", headers=_auth(USER_A), params={"page_size": 50}).json()["items"]
+    human = next(item for item in allocations if item["human_authorized"])
+    assert human["authorized_allocation_cents"] == 4000
     repeated = http.post(
         f"/reviews/{review['id']}/decision",
         headers=_auth(USER_A),
@@ -314,6 +325,10 @@ def test_two_user_workflow_review_and_summary(client) -> None:
     assert totals["dataset_count"] >= 1
     assert totals["authorized_automatic"] >= 1
     assert totals["human_authorized"] >= 1
+    assert totals["authorized_allocation_cents"] == 9000
+    human_audit = next(item for item in audit.json()["items"] if item["event_type"] == "human_authorization")
+    assert human_audit["actor_type"] == "user"
+    assert human_audit["actor_id"] == str(USER_A)
     assert totals["record_count"] == 6
     assert "bank_statement" not in totals
     empty = http.get(f"/workspaces/{_workspace(USER_B)}/summary", headers=_auth(USER_B))
@@ -1217,6 +1232,10 @@ def test_human_authorization_is_not_copied_onto_a_later_run(client) -> None:
     historical = next(item for item in http.get(f"/runs/{first}/decisions", headers=_auth(USER_A), params={"page_size": 50}).json()["items"] if item["id"] == first_gap["id"])
     assert historical["human_authorized"] is True
     assert historical["authorization_source"] == "human"
+    assert historical["authorized_allocation_cents"] == 4000
+    stored_review = http.get(f"/reviews/{review['id']}", headers=_auth(USER_A)).json()
+    assert stored_review["decision_comment"] == "Supplier confirmed this partial payment."
+    assert stored_review["status"] == "APPROVED"
     later = http.get(f"/runs/{second}/decisions", headers=_auth(USER_A), params={"page_size": 50}).json()["items"]
     later_gap = next(item for item in later if "demo-invoice-200" in item["record_ids"])
     assert later_gap["human_authorized"] is False

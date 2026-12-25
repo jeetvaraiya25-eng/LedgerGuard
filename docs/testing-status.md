@@ -1,5 +1,29 @@
 # Testing status
 
+## Autonomous Batch 2 local corrections · 25 December 2026
+
+Local source now returns a decided review's stored comment to the workspace owner, refuses cross-user reads, keeps the comment immutable, and shows that comment on a read-only decided review. Human approval persists the approved allocation groups. Workspace authorized settlement counts invoice cents from current-run stored allocations, so a 4000-cent partial is not reported as the full 10000-cent invoice. Human authorization audit events record the reviewer id. Batch 1 corrections for run polling, decision reload, sidebar highlighting, invoice-id mapping, and unknown amount display remain in this working tree.
+
+Local checks before deploy: 171 backend tests passed and 1 live Gemini test was skipped, generator/evaluation/chaos passed 44 tests, 70 frontend unit tests, TypeScript, ESLint, the production build, 42 Chromium and WebKit dashboard preview checks, and 104 Chromium and WebKit production browser checks. These corrections are not yet described as deployed in this section.
+
+## Autonomous Batch 1 · 25 December 2026
+
+Production commit under test: `55acec1c5dd4e2ad9ada85ed4c646fabe9a20c72`. Production frontend `https://ledgerguard-snowy.vercel.app`. Production backend `https://ledgerguard-api-6sp4.onrender.com`. The Phase 1 workspace `57d8e9d0-0379-4a41-bc27-f4789e5b4a0d` was left unchanged: 1 dataset and 2 runs.
+
+A dedicated workspace `SYNTHETIC Phase2 Live AI 2026-12-25` (`9d9a98ea-91ca-40f5-ac5d-2cd9ca47d2e9`) was created for this batch. Expected outcomes were written before execution. The comparison used identical 19-row synthetic files on two datasets because a fresh run reuses the prior model-call limit.
+
+Deterministic-only run `3cf0135d-eccd-4458-895c-8f29a257221a` completed with review in mode `DETERMINISTIC_ONLY`, 0 model calls, progress 19/19. Only the exact trio was authorized, for 5000 invoice cents. Five reviews stayed open. All 19 records were accounted for. Duplicate allocations: 0.
+
+Live run `f86f4cac-d1c3-4236-9ec1-bc7964b9af8f` completed with review in mode `NORMAL`. Provider `gemini-3.6-flash`. Reserved calls 3, completed calls 2, input tokens 1628, output tokens 433, cost unavailable. The first investigator call timed out and was retried. The investigator and verifier then completed for the ambiguous case. The verifier verdict was `INSUFFICIENT_EVIDENCE`. No tool call was requested. Later cases recorded `budget_exhausted` after the investigation-time budget, not the 8-call cap. Financial results matched the deterministic safety outcome: one automatic settlement, five unresolved cases, no human authorization, all 19 records accounted for. This run does not show that AI improved accuracy.
+
+Human review used dataset `f8734a1a-36c5-4347-ae37-8175fe461eeb` and run `c26aba44-e723-4921-8d39-af641db9c96a`. Production rejected a short comment, rejected conflicting evidence, left missing bank evidence unresolved, and recorded an investigation request without a new Gemini call. Those decisions remained after refresh. Audit events named the person as actor. An unsupported over-allocation approval was rejected by the integrity gate. A supported approval could not be completed on the deployed review form because that form sent candidate record ids as invoice ids. Fresh-reconciliation confirmation was therefore not exercised on production. Isolated local PostgreSQL tests covered approval, duplicate 409, integrity rejection, superseded read-only reviews, and fresh-run confirmation.
+
+The deployed Resilience Lab reported that chaos experiments are not enabled. Ordinary reconciliations were unchanged. Local resilience tests passed 11 checks. The local chaos suite completed all 18 fake-provider scenarios with wrongful auto-resolutions 0, integrity violations 0, unaccounted records 0, and duplicate ids 0. Those faults were simulated.
+
+Local source corrections for run-status refresh, decision reload, sidebar highlighting, the overview authorized settlement total, and review invoice mapping are in the working tree. They are not committed, pushed, or deployed. Production still shows the pre-correction behaviour. A transient session-expiry 401 was not reproduced, so authentication was left unchanged.
+
+Local checks after those corrections: 171 backend tests passed and 1 live Gemini test was skipped, generator/evaluation/chaos passed 44 tests, 70 frontend unit tests, TypeScript, ESLint, the production build, 42 Chromium and WebKit dashboard preview checks, and 104 Chromium and WebKit production browser checks. This pass used the existing free hosting only. It did not enable billing, extract browser cookies, or rewrite historical audit rows.
+
 ## Phase 1A approval and fresh-reconciliation confirmation
 
 Every new completed reconciliation is a fresh run. Previous human authorizations stay on their historical runs and are not copied forward. Legitimate reruns remain allowed. If a dataset already has human-authorized decisions, `GET /datasets/{dataset_id}/run-notice` requires confirmation and `POST /datasets/{dataset_id}/runs` returns 409 unless `confirm_fresh_reconciliation` is true. The backend re-checks this under the dataset lock. The run detail screen fetches that notice and asks for an explicit confirmation before queueing another run.
@@ -12,17 +36,17 @@ Only reviews on the latest completed run of a dataset can be decided. Earlier re
 
 A later run still re-reads the immutable source rows and does not copy a previous human authorization onto the new run. The earlier human decision remains on the historical run. A dataset with human-authorized decisions requires an explicit fresh-reconciliation confirmation before another run is queued.
 
-Local checks: 171 backend tests passed and 1 live Gemini test was skipped, generator/evaluation/chaos passed 44 tests, 68 frontend unit tests, TypeScript, ESLint, the production build, 42 Chromium and WebKit dashboard preview checks, and 104 Chromium and WebKit production browser checks. These corrections are not committed, pushed, migrated on the hosted database, or deployed. This pass did not call Gemini, sign in to production, rewrite historical production rows, or change hosting.
+Local checks: 171 backend tests passed and 1 live Gemini test was skipped, generator/evaluation/chaos passed 44 tests, 68 frontend unit tests, TypeScript, ESLint, the production build, 42 Chromium and WebKit dashboard preview checks, and 104 Chromium and WebKit production browser checks. These corrections were later committed and deployed as production commit `55acec1c5dd4e2ad9ada85ed4c646fabe9a20c72`. That earlier pass did not call Gemini, sign in to production, rewrite historical production rows, or change hosting.
 
 ## Phase 1A final financial reporting audit
 
 Current workspace balances now use the latest completed run of each dataset. Repeating a dataset no longer doubles discrepancy, unresolved exposure, authorized allocation, unmatched records, automatic authorizations, or current pending reviews. Independent datasets are added. The same record id in two datasets is counted as two source rows. Failed, cancelled, and in-progress runs do not replace a completed run. Historical stored discrepancy stays distinct from the derived observed difference. Confirmed outstanding of zero is labeled when unresolved cases remain. Unresolved exposure is labeled as not a confirmed loss.
 
-Local checks: 168 backend tests passed and 1 live Gemini test was skipped, generator/evaluation/chaos passed 44 tests, 68 frontend unit tests, TypeScript, ESLint, the production build, and 42 Chromium and WebKit dashboard preview checks. The Phase 1 isolated PostgreSQL run still authorized 27500 cents, stored the 6000-cent observed shortfall, reported 2200 cents of missing bank evidence, 18500 cents of unresolved exposure, four escalated reviews, and zero model calls. The v1 deterministic grade stayed 22/25 scenario accuracy, 0 wrongful automatic resolutions, and 1/2 discrepancy detection. These corrections are not committed, pushed, migrated on the hosted database, or deployed. This pass did not call Gemini, sign in to production, rewrite historical production rows, or change hosting.
+Local checks: 168 backend tests passed and 1 live Gemini test was skipped, generator/evaluation/chaos passed 44 tests, 68 frontend unit tests, TypeScript, ESLint, the production build, and 42 Chromium and WebKit dashboard preview checks. The Phase 1 isolated PostgreSQL run still authorized 27500 cents, stored the 6000-cent observed shortfall, reported 2200 cents of missing bank evidence, 18500 cents of unresolved exposure, four escalated reviews, and zero model calls. The v1 deterministic grade stayed 22/25 scenario accuracy, 0 wrongful automatic resolutions, and 1/2 discrepancy detection. These corrections were later committed and deployed as production commit `55acec1c5dd4e2ad9ada85ed4c646fabe9a20c72`. That earlier pass did not call Gemini, sign in to production, rewrite historical production rows, or change hosting.
 
 ## Phase 1A financial correctness and review safety
 
-Local corrections for the Phase 1 reporting and review-safety defects are in the working tree. They are not committed, pushed, migrated on the hosted database, or deployed.
+The Phase 1 reporting and review-safety corrections from that pass were later committed and deployed as production commit `55acec1c5dd4e2ad9ada85ed4c646fabe9a20c72`.
 
 The Phase 1 synthetic dataset is in `eval/datasets/phase1`. Expected financial outcomes were written before the matcher was run. A local isolated PostgreSQL run of that dataset with `model_call_limit = 0` authorized the four automatic settlements totaling 27500 cents, stored the 6000-cent observed shortfall, reported the missing 2200-cent bank evidence as unresolved exposure, opened a `missing_bank` review, recorded `model_skipped`, and made zero provider calls. An omitted review action returned 422. An approval that failed the integrity gate stayed open.
 

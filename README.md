@@ -159,7 +159,7 @@ Not implemented:
 
 - Recorded live inbox, Google consent, GitHub consent, and production authentication checks.
 - A full live benchmark. One smoke call and a 10-record comparison succeeded. The 100-record sample was not sent to Gemini. Phase 12 made no live Gemini call.
-- A verified signed-in pass through upload, review, and chaos in the browser. The screens exist. See [docs/frontend.md](docs/frontend.md).
+- A verified signed-in production approval and a production chaos experiment. Upload, deterministic and live reconciliation, and non-approval review decisions were exercised on the production site. See [docs/frontend.md](docs/frontend.md) and [docs/testing-status.md](docs/testing-status.md).
 - Deployment, demo video, and Devpost submission.
 
 The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Phase 13 is in the repository. Do not start Phase 14 until the owner asks.

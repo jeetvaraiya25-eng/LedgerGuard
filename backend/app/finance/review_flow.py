@@ -83,7 +83,7 @@ def decide_review(
             status_code=409,
         )
     if action == "approve":
-        _approve(session, review, run, decision, proposal or {}, text)
+        _approve(session, review, run, decision, proposal or {}, text, user_id)
     review.status = _ACTIONS[action]
     session.add(
         ReviewDecision(
@@ -118,7 +118,7 @@ def decide_review(
     }
 
 
-def _approve(session, review, run, decision, proposal: dict[str, Any], comment: str) -> None:
+def _approve(session, review, run, decision, proposal: dict[str, Any], comment: str, user_id: uuid.UUID) -> None:
     session.scalars(
         select(FinancialAllocation).where(FinancialAllocation.run_id == run.id).with_for_update()
     ).all()
@@ -171,6 +171,15 @@ def _approve(session, review, run, decision, proposal: dict[str, Any], comment: 
     decision.disposition = "matched"
     decision.outstanding_cents = max(0, int(reading.assessment.outstanding_cents))
     decision.discrepancy_cents = max(0, int(reading.assessment.discrepancy_cents))
+    decision.groups = [
+        {
+            "allocations": [
+                {"amount_cents": item.amount_cents, "invoice_id": item.invoice_id, "record_id": item.record_id}
+                for item in reading.allocations
+            ],
+            "record_ids": list(review.record_ids),
+        }
+    ]
     decision.explanation = "Authorized by a human reviewer. This is an internal reconciliation decision, not a payment or an AI verification."
     review.outstanding_cents = decision.outstanding_cents
     review.discrepancy_cents = decision.discrepancy_cents
@@ -181,6 +190,7 @@ def _approve(session, review, run, decision, proposal: dict[str, Any], comment: 
         event_type="human_authorization",
         resource_type="financial_allocation",
         actor_type="user",
+        actor_id=str(user_id),
         run_id=run.id,
         resource_id=str(decision.id),
         correlation_id=run.correlation_id,

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { BackLink, PageHeading } from "@/components/layout/product-shell"
 import { useWorkspace } from "@/components/layout/workspace-context"
@@ -43,6 +43,12 @@ export function RunDetailView({ runId, preview = false }: { runId: string; previ
   const run = preview ? previewRun : (resourceDone ? runResource.data : (polledRun ?? runResource.data))
   const pollNotice = polled?.id === runId ? polled.notice : null
   const activeRun = run?.status === "QUEUED" || run?.status === "PROCESSING"
+  const records = useResource(Boolean(run && enabled), `records-${run?.dataset_id ?? ""}`, () => listRecords(workspace.token ?? "", run?.dataset_id ?? ""))
+  const decisions = useResource(enabled, `d-${runId}`, () => listDecisions(workspace.token ?? "", runId))
+  const decisionsReload = useRef(decisions.reload)
+  useEffect(() => {
+    decisionsReload.current = decisions.reload
+  })
   useEffect(() => {
     if (!enabled || !activeRun || !workspace.token) {
       return
@@ -54,6 +60,7 @@ export function RunDetailView({ runId, preview = false }: { runId: string; previ
         setPolled({ id: runId, run: next, notice: null })
         if (next.status !== "QUEUED" && next.status !== "PROCESSING") {
           runResource.reload()
+          decisionsReload.current()
         }
       }).catch(() => {
         if (active) {
@@ -70,8 +77,12 @@ export function RunDetailView({ runId, preview = false }: { runId: string; previ
       window.clearInterval(timer)
     }
   }, [enabled, activeRun, runId, workspace.token, runResource])
-  const records = useResource(Boolean(run && enabled), `records-${run?.dataset_id ?? ""}`, () => listRecords(workspace.token ?? "", run?.dataset_id ?? ""))
-  const decisions = useResource(enabled, `d-${runId}`, () => listDecisions(workspace.token ?? "", runId))
+  useEffect(() => {
+    if (!enabled || !run || activeRun) {
+      return
+    }
+    decisionsReload.current()
+  }, [enabled, activeRun, run, runId, run?.status])
   const investigations = useResource(Boolean(run && enabled && tab === "Investigations"), `i-${runId}`, () => listInvestigations(workspace.token ?? "", runId))
   const integrity = useResource(Boolean(run && enabled && tab === "Integrity"), `g-${runId}`, () => listIntegrity(workspace.token ?? "", runId))
   const events = useResource(Boolean(run && enabled && tab === "Timeline"), `e-${runId}`, () => listEvents(workspace.token ?? "", runId))

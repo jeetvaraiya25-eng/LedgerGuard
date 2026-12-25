@@ -85,6 +85,12 @@ function OverviewBody({ summary, hrefBase }: { summary: WorkspaceSummary; hrefBa
       } />
       <section aria-label="Financial summary" className="balances">
         <div>
+          Authorized settlement
+          <strong>{formatBalance(summary.authorized_allocation_cents, summary.amounts_available)}</strong>
+          Invoice amounts counted once on the current run of each dataset
+          {summary.aggregate_notes.authorized_allocation_cents ? <details><summary>Calculation</summary>{summary.aggregate_notes.authorized_allocation_cents}</details> : null}
+        </div>
+        <div>
           Outstanding
           <strong>{formatBalance(summary.outstanding_cents, summary.amounts_available)}</strong>
           {summary.outstanding_known === false ? "Confirmed outstanding excludes unconfirmed cases." : "Confirmed outstanding"}

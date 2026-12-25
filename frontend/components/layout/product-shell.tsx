@@ -37,8 +37,15 @@ function navHref(href: string, preview: boolean) {
 }
 
 function NavLinks({ preview, collapsed, onNavigate }: { preview: boolean; collapsed: boolean; onNavigate?: () => void }) {
-  const pathname = useContext(DashboardPath)
+  const observed = usePathname()
+  const fallback = useContext(DashboardPath)
+  const pathname = observed || fallback
   const [pending, setPending] = useState<string | null>(null)
+  const [seenPath, setSeenPath] = useState(pathname)
+  if (pathname !== seenPath) {
+    setSeenPath(pathname)
+    setPending(null)
+  }
   const currentPath = pending && pending !== pathname ? pending : pathname
   return (
     <div className="work-nav flex flex-col gap-6">
@@ -157,7 +164,9 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
           )}
         </div>
         <div className="flex-1 overflow-y-auto px-2 pb-4">
-          <NavLinks preview={preview} collapsed={collapsed} />
+          <Suspense fallback={null}>
+            <NavLinks preview={preview} collapsed={collapsed} />
+          </Suspense>
         </div>
         <button
           type="button"
@@ -186,7 +195,9 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
                   <p className="truncate text-sm text-sidebar-foreground/70">{workspace.workspaceName}</p>
                 </SheetHeader>
                 <div className="px-2">
-                  <NavLinks preview={preview} collapsed={false} onNavigate={() => setOpen(false)} />
+                  <Suspense fallback={null}>
+                    <NavLinks preview={preview} collapsed={false} onNavigate={() => setOpen(false)} />
+                  </Suspense>
                 </div>
               </SheetContent>
             </Sheet>

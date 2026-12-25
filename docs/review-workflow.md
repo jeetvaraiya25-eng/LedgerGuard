@@ -12,7 +12,7 @@ Every other decision opens a `review_requests` row with status `OPEN`. The reaso
 
 `POST /reviews/{review_id}/decision` accepts `approve`, `reject`, `needs_investigation`, or `unresolved`. The action must be sent explicitly. The screen does not preselect Reject. The caller must be the workspace owner. The reviewer id is the token subject. The comment must contain at least 12 characters after trimming.
 
-`reject`, `needs_investigation`, and `unresolved` record the comment and close the review. They do not create an allocation.
+`reject`, `needs_investigation`, and `unresolved` record the comment and close the review. They do not create an allocation. The stored comment is returned on the decided review to the workspace owner and is not editable.
 
 `approve` reloads the source rows and the allocations already committed, recomputes the cents, and calls `review_proposal`. Hard failures are rejected with `integrity_rejected`. They include a fabricated or unknown record, over-allocation, a duplicate or blocked record, the wrong currency, an incompatible direction, unbalanced totals, a cash total that is not fully allocated, a missing source, an empty allocation, and competing partials. A person cannot approve those.
 

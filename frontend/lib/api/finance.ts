@@ -121,6 +121,7 @@ function review(value: unknown): ReviewItem {
     status: String(row.status ?? ""),
     record_ids: Array.isArray(row.record_ids) ? row.record_ids.map(String) : [],
     candidate_record_ids: Array.isArray(row.candidate_record_ids) ? row.candidate_record_ids.map(String) : [],
+    invoice_record_ids: Array.isArray(row.invoice_record_ids) ? row.invoice_record_ids.map(String) : [],
     outstanding_cents: num(row.outstanding_cents) ?? 0,
     outstanding_known: row.outstanding_known === true,
     discrepancy_cents: num(row.discrepancy_cents) ?? 0,
@@ -135,6 +136,9 @@ function review(value: unknown): ReviewItem {
     actionable: row.actionable === true,
     superseded: row.superseded === true,
     superseded_reason: text(row.superseded_reason),
+    decision_comment: text(row.decision_comment),
+    decision_action: text(row.decision_action),
+    decided_at: text(row.decided_at),
   }
 }
 

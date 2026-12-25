@@ -1,6 +1,6 @@
 # Frontend
 
-**Status: product screens exist.** The public site, authentication screens, and authenticated workspace are in `frontend/`. Signed-in pages call the financial API. A signed-in browser session has not completed a live upload, review decision, or chaos experiment. `/dev/preview` shows a labeled synthetic demonstration and is not part of a production response.
+**Status: product screens exist.** The public site, authentication screens, and authenticated workspace are in `frontend/`. Signed-in pages call the financial API. A signed-in production Safari session completed synthetic upload, deterministic and live reconciliation, and review decisions other than approval. The deployed review form could not submit a supported approval. Chaos experiments stayed disabled on the production API. `/dev/preview` shows a labeled synthetic demonstration and is not part of a production response.
 
 ## Architecture
 

@@ -141,13 +141,13 @@ Processing mode, stored separately: `NORMAL`, `FALLBACK_MODEL`, `SECONDARY_PROVI
 
 `GET /runs/{run_id}/decisions`, `/investigations`, `/integrity`, and `/reviews` are paged. Reviews accept `status` of `OPEN`, `APPROVED`, `REJECTED`, `NEEDS_INVESTIGATION`, or `UNRESOLVED`.
 
-A decision includes `decision_key`, `record_ids`, `rule_id`, `auto_resolved`, `human_authorized`, `authorization_source` (`automatic`, `human`, or null), `outstanding_cents`, `outstanding_known`, `discrepancy_cents`, `observed_shortfall_cents`, `missing_evidence_cents`, `unresolved_exposure_cents`, `authorized_allocation_cents`, and `duplicate_record_ids`. The metric definitions are in [financial-metrics.md](financial-metrics.md).
+A decision includes `decision_key`, `record_ids`, `rule_id`, `auto_resolved`, `human_authorized`, `authorization_source` (`automatic`, `human`, or null), `outstanding_cents`, `outstanding_known`, `discrepancy_cents`, `observed_shortfall_cents`, `missing_evidence_cents`, `unresolved_exposure_cents`, `authorized_allocation_cents`, and `duplicate_record_ids`. A review includes `invoice_record_ids` for the invoice rows in that case. Approval must use those invoice ids. The metric definitions are in [financial-metrics.md](financial-metrics.md).
 
 ## Review
 
 `GET /workspaces/{workspace_id}/reviews` accepts `status`, `sort`, and `scope`. `sort` is `created_at` (newest first), `created_at_asc`, or `reason_code`. Any other value uses the newest-first order. `scope` defaults to `current` and returns reviews on the latest completed run of each dataset. `superseded` returns reviews from earlier runs. `all` returns every review. Each review includes `actionable`, `superseded`, and `superseded_reason`.
 
-`GET /reviews/{review_id}` returns the request, related record ids, reason code, explanation, proposed allocation, candidates, verifier verdict, and integrity verdict.
+`GET /reviews/{review_id}` returns the request, related record ids, reason code, explanation, proposed allocation, candidates, invoice record ids, verifier verdict, and integrity verdict. A decided review also returns the stored `decision_comment`, `decision_action`, and `decided_at`. Those fields are visible only to the workspace owner. The comment cannot be edited after it is stored.
 
 `POST /reviews/{review_id}/decision`
 
@@ -183,7 +183,7 @@ A decision includes `decision_key`, `record_ids`, `rule_id`, `auto_resolved`, `h
 | `current_run_count` | Latest completed run of each dataset. |
 | `authorized_automatic` | Current-run decisions whose `authorization_source` is `automatic`. |
 | `human_authorized` | Current-run decisions with `human_authorized` true. |
-| `authorized_allocation_cents` | Invoice cents authorized on current-run decisions, counted once. |
+| `authorized_allocation_cents` | Invoice cents authorized on current-run stored allocations, counted once. A human partial counts the approved invoice cents. |
 | `pending_reviews` | Open reviews on the current completed run of each dataset. |
 | `historical_open_reviews` | Open reviews that belong to earlier runs. |
 | `outstanding_cents` | Sum of confirmed `outstanding_cents` on current-run decisions. Null when current amounts cannot be combined. Bank, ledger, and invoice amounts are not added together. |

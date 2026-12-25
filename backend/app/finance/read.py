@@ -14,6 +14,7 @@ from app.database.finance import (
     Investigation,
     ReconciliationDecision,
     ReconciliationRun,
+    ReviewDecision,
     ReviewRequest,
 )
 from app.exceptions import AppError
@@ -62,7 +63,14 @@ def list_run_reviews(
         query,
         page,
         page_size,
-        lambda row: _review(row, records, session.get(ReconciliationDecision, row.decision_id), run, latest),
+        lambda row: _review(
+            row,
+            records,
+            session.get(ReconciliationDecision, row.decision_id),
+            run,
+            latest,
+            _review_decision(session, row.id),
+        ),
     )
 
 
@@ -104,6 +112,7 @@ def list_workspace_reviews(
             session.get(ReconciliationDecision, row.decision_id),
             runs_by_id.get(row.run_id),
             latest_by_dataset.get(runs_by_id[row.run_id].dataset_id) if row.run_id in runs_by_id else None,
+            _review_decision(session, row.id),
         ),
     )
 
@@ -121,6 +130,7 @@ def get_review(session: Session, user_id: uuid.UUID, review_id: uuid.UUID) -> di
         session.get(ReconciliationDecision, review.decision_id),
         run,
         latest,
+        _review_decision(session, review.id),
     )
 
 
@@ -211,6 +221,7 @@ def _review(
     decision: ReconciliationDecision | None = None,
     run: ReconciliationRun | None = None,
     latest: ReconciliationRun | None = None,
+    review_decision: ReviewDecision | None = None,
 ) -> dict[str, Any]:
     source = decision if decision is not None else row
     reported = reporting_amounts(source, records or {})
@@ -236,6 +247,11 @@ def _review(
         "status": row.status,
         "record_ids": row.record_ids,
         "candidate_record_ids": row.candidate_record_ids,
+        "invoice_record_ids": [
+            record_id
+            for record_id in row.record_ids
+            if (records or {}).get(str(record_id), {}).get("source_type") == "invoice"
+        ],
         "outstanding_cents": row.outstanding_cents,
         "outstanding_known": reported["outstanding_known"],
         "discrepancy_cents": row.discrepancy_cents,
@@ -248,8 +264,15 @@ def _review(
         "integrity_verdict": row.integrity_verdict,
         "evidence": evidence,
         "created_at": row.created_at.isoformat(),
+        "decision_comment": None if review_decision is None else review_decision.comment,
+        "decision_action": None if review_decision is None else review_decision.action,
+        "decided_at": None if review_decision is None else review_decision.created_at.isoformat(),
         **(review_lifecycle(run, latest, row.status) if run is not None else {"actionable": False, "superseded": True, "superseded_reason": "This review is no longer consistent."}),
     }
+
+
+def _review_decision(session: Session, review_id: uuid.UUID) -> ReviewDecision | None:
+    return session.scalar(select(ReviewDecision).where(ReviewDecision.review_id == review_id))
 
 
 def _records_for_run(session: Session, run: ReconciliationRun) -> dict[str, dict[str, Any]]:

@@ -80,6 +80,7 @@ export type ReviewItem = {
   status: string
   record_ids: string[]
   candidate_record_ids: string[]
+  invoice_record_ids?: string[]
   outstanding_cents: number
   outstanding_known?: boolean
   discrepancy_cents: number
@@ -94,6 +95,9 @@ export type ReviewItem = {
   actionable?: boolean
   superseded?: boolean
   superseded_reason?: string | null
+  decision_comment?: string | null
+  decision_action?: string | null
+  decided_at?: string | null
 }
 
 export type AuditItem = {
