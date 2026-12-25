@@ -1,3 +1,4 @@
+import type { Viewport } from "next"
 import { LandingMotion } from "@/components/landing/landing-motion"
 import { SiteFooter } from "@/components/landing/site-footer"
 import { CaseComparison } from "@/components/landing/benchmarks/case-comparison"
@@ -7,6 +8,9 @@ import { RecoveryTrace } from "@/components/landing/resilience/recovery-trace"
 import { SettlementChecks } from "@/components/landing/integrity/settlement-checks"
 import { WorkflowJourney } from "@/components/landing/workflow/workflow-journey"
 import { SiteHeader } from "@/components/layout/site-header"
+
+// Safari keeps the previous page's top-bar tint after back navigation; name the landing colour explicitly.
+export const viewport: Viewport = { themeColor: "#f6f7f7" }
 
 export default function HomePage() {
   return (
