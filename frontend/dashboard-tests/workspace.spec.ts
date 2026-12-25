@@ -538,6 +538,7 @@ test("currency selector keeps order, alignment, and keyboard choice", async ({ p
     const triggerBox = await trigger.boundingBox()
     expect(menuBox && triggerBox && Math.abs(menuBox.x - triggerBox.x) < 24).toBeTruthy()
     await page.getByRole("option", { name: new RegExp(code) }).click()
+    await expect(page.locator(".dashboard-menu")).toBeHidden()
     await expect(trigger).toContainText(code)
   }
   await trigger.click()

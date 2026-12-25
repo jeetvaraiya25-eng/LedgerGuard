@@ -1,5 +1,11 @@
 # Testing status
 
+## Default currency save · 25 December 2026
+
+Choosing another default currency and pressing Save could keep Indian Rupee. Settings reloaded the profile when the session token or workspace list changed, and that reload replaced an unsaved choice with the saved currency. Save then sent the old code. The reload now keeps an unsaved choice, Save sends the latest selection, and the currency menu closes and commits on a mouse click. Workspace currencies and financial records are unchanged.
+
+Local checks for this fix: 210 backend tests passed and 1 live Gemini test was skipped, 44 generator/evaluation/chaos tests, 73 frontend unit tests, TypeScript, and ESLint. The dashboard preview suite, the production build, and the production-browser suite were not rerun for this fix. A production save of a non-INR currency after deployment has not been verified yet. During diagnosis the owner preference changed from SGD to USD to INR. It is INR until it is restored.
+
 ## Multi-currency overview layout · 25 December 2026
 
 The Overview financial card could collapse because `.balances` used `minmax(0, 1fr)` tracks and the workspace inherited `overflow-wrap: anywhere`. That made a label or currency amount shrink to about one character, so production Safari stacked “Authorized settlement” and `₹6,000.00` vertically. The card stayed wide. Amounts now stay on one line, the summary uses four columns on a wide card, two columns below 1440 px, and one column below 641 px. AED amounts keep the dirham sign before the digits. The currency selector keeps flag, name, ISO code, and symbol in fixed columns.

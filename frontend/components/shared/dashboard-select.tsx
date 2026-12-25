@@ -2,6 +2,7 @@
 
 import { Select } from "@base-ui/react/select"
 import { Check, ChevronDown } from "lucide-react"
+import { useMemo, useState } from "react"
 
 import { currencyChoice } from "@/lib/currency"
 
@@ -29,12 +30,23 @@ function CurrencyChoice({ code }: { code: string }) {
 }
 
 export function DashboardSelect({ id, value, options, disabled, currency, onChange, className }: Props) {
+  const [open, setOpen] = useState(false)
+  const items = useMemo(() => options.map(([optionValue, label]) => ({ value: optionValue, label })), [options])
+
+  function choose(next: string) {
+    if (disabled) return
+    onChange(next)
+    setOpen(false)
+  }
+
   return (
     <Select.Root
-      items={options.map(([value, label]) => ({ value, label }))}
+      items={items}
       disabled={disabled}
       value={value}
-      onValueChange={next => { if (next !== null) onChange(next) }}
+      open={open}
+      onOpenChange={setOpen}
+      onValueChange={next => { if (next !== null) choose(next) }}
     >
       <Select.Trigger id={id} className={`dashboard-select-trigger flex min-h-10 min-w-0 items-center justify-between gap-2 rounded-xl border border-input bg-background/60 px-3 text-left text-sm ${className ?? ""}`}>
         <Select.Value className="dashboard-select-value">
@@ -47,7 +59,12 @@ export function DashboardSelect({ id, value, options, disabled, currency, onChan
           <Select.Popup className="dashboard-menu">
             <Select.List className="dashboard-options">
               {options.map(([optionValue, label]) => (
-                <Select.Item key={optionValue} value={optionValue} label={label}>
+                <Select.Item
+                  key={optionValue}
+                  value={optionValue}
+                  label={label}
+                  onClick={() => choose(optionValue)}
+                >
                   <Select.ItemText>{currency ? <CurrencyChoice code={optionValue} /> : label}</Select.ItemText>
                   <Select.ItemIndicator><Check size={16} /></Select.ItemIndicator>
                 </Select.Item>

@@ -38,6 +38,15 @@ export function currencyChoice(code: string): SupportedCurrency | null {
   return SUPPORTED_CURRENCIES.find((entry) => entry.code === code) ?? null
 }
 
+const CURRENCY_OPTIONS: readonly (readonly [string, string])[] = SUPPORTED_CURRENCIES.map(
+  (item) => [item.code, currencyLabel(item.code)] as const,
+)
+
 export function currencyOptions(): readonly (readonly [string, string])[] {
-  return SUPPORTED_CURRENCIES.map((item) => [item.code, currencyLabel(item.code)] as const)
+  return CURRENCY_OPTIONS
+}
+
+export function currencyFromProfile(saved: string | null | undefined, selected: string, dirty: boolean): string {
+  if (dirty) return normalizeCurrency(selected) ?? DEFAULT_CURRENCY
+  return normalizeCurrency(saved) ?? DEFAULT_CURRENCY
 }

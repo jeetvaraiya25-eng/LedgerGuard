@@ -3,7 +3,7 @@
 import { DashboardSkeleton } from "@/components/layout/dashboard-skeleton"
 
 import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { Layers, Fingerprint, UserRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -15,7 +15,7 @@ import { passwordConfirmationError, passwordError } from "@/lib/auth/validation"
 import { createBrowserSupabase } from "@/lib/supabase/browser"
 import { useWorkspace } from "@/components/layout/workspace-context"
 import { DashboardSelect } from "@/components/shared/dashboard-select"
-import { currencyOptions, DEFAULT_CURRENCY, normalizeCurrency } from "@/lib/currency"
+import { currencyFromProfile, currencyOptions, DEFAULT_CURRENCY, normalizeCurrency } from "@/lib/currency"
 
 type Profile = { id: string; display_name: string | null; default_currency?: string | null }
 type Workspace = { id: string; name: string; owner_id: string; currency?: string }
@@ -60,20 +60,51 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
   const [created, setCreated] = useState(false)
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
+  const tokenRef = useRef(workspace.token)
+  const workspacesRef = useRef(workspace.workspaces)
+  const selectedCurrencyRef = useRef(DEFAULT_CURRENCY)
+  const savedCurrencyRef = useRef(DEFAULT_CURRENCY)
+  const currencyDirtyRef = useRef(false)
+  const workspaceCurrencyRef = useRef(DEFAULT_CURRENCY)
+  const workspaceCurrencyDirtyRef = useRef(false)
+  const loadGenerationRef = useRef(0)
+
+  useEffect(() => {
+    tokenRef.current = workspace.token
+    workspacesRef.current = workspace.workspaces
+  }, [workspace.token, workspace.workspaces])
+
+  function chooseDefaultCurrency(code: string) {
+    const next = normalizeCurrency(code) ?? DEFAULT_CURRENCY
+    selectedCurrencyRef.current = next
+    currencyDirtyRef.current = next !== savedCurrencyRef.current
+    setDefaultCurrency(next)
+    setCurrencyMessage(null)
+  }
+
+  function chooseWorkspaceCurrency(code: string) {
+    const next = normalizeCurrency(code) ?? DEFAULT_CURRENCY
+    workspaceCurrencyRef.current = next
+    workspaceCurrencyDirtyRef.current = true
+    setWorkspaceCurrency(next)
+  }
 
   useEffect(() => {
     let active = true
+    const generation = ++loadGenerationRef.current
     const supabase = createBrowserSupabase()
     void (async () => {
       await Promise.resolve()
-      if (!active) return
+      if (!active || generation !== loadGenerationRef.current) return
       if (workspace.status === "loading") return
       if (!supabase) {
         setError("Supabase is not configured for this frontend.")
         setLoading(false)
         return
       }
-      if (workspace.status === "unconfigured" || workspace.status === "error" || !workspace.token || !workspace.owner) {
+      const accessToken = tokenRef.current
+      const owner = workspace.owner
+      if (workspace.status === "unconfigured" || workspace.status === "error" || !accessToken || !owner) {
         if (workspace.status === "error" && workspace.error === "Sign-in did not keep a session in this browser.") {
           router.replace("/login?next=/account")
           return
@@ -82,15 +113,13 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
         setLoading(false)
         return
       }
-      const accessToken = workspace.token
-      const owner = workspace.owner
       setEmail(workspace.email)
       try {
         const [{ data: sessionData }, profileResponse] = await Promise.all([
           supabase.auth.getSession(),
           accountRequest("/me", accessToken),
         ])
-        if (!active) return
+        if (!active || generation !== loadGenerationRef.current) return
         const user = sessionData.session?.user
         if (!user || user.id !== owner) {
           setError("Could not verify your session. Please sign in again.")
@@ -102,6 +131,7 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
         const profileBody = profileResponse.status === 404
           ? await (await accountRequest("/me", accessToken, "PUT", {})).json()
           : await profileResponse.json()
+        if (!active || generation !== loadGenerationRef.current) return
         const profile = profileBody as Profile
         if (profile.id !== owner) {
           setError("The profile does not belong to the signed-in account.")
@@ -109,20 +139,26 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
         }
         setProfileName(profile.display_name ?? "")
         const savedCurrency = normalizeCurrency(profile.default_currency) ?? DEFAULT_CURRENCY
-        setDefaultCurrency(savedCurrency)
-        setWorkspaceCurrency(savedCurrency)
-        const workspaceBody = workspace.workspaces.map((item) => ({ id: item.id, name: item.name, owner_id: owner, currency: item.currency ?? "USD" }))
+        savedCurrencyRef.current = savedCurrency
+        const nextCurrency = currencyFromProfile(savedCurrency, selectedCurrencyRef.current, currencyDirtyRef.current)
+        selectedCurrencyRef.current = nextCurrency
+        setDefaultCurrency(nextCurrency)
+        if (!workspaceCurrencyDirtyRef.current) {
+          workspaceCurrencyRef.current = savedCurrency
+          setWorkspaceCurrency(savedCurrency)
+        }
+        const workspaceBody = workspacesRef.current.map((item) => ({ id: item.id, name: item.name, owner_id: owner, currency: item.currency ?? "USD" }))
         if (onboarding && workspaceBody.length) { window.location.reload(); return }
         setWorkspaces(workspaceBody)
         setAccountLoaded(true)
       } catch (caught) {
         setError(caught instanceof ApiError ? caught.message : "The account could not be loaded.")
       } finally {
-        if (active) setLoading(false)
+        if (active && generation === loadGenerationRef.current) setLoading(false)
       }
     })().catch(() => { setLoading(false); setError("Could not load your account. Refresh and try again.") })
     return () => { active = false }
-  }, [router, onboarding, workspace.status, workspace.token, workspace.owner, workspace.email, workspace.error, workspace.workspaces])
+  }, [router, onboarding, workspace.status, workspace.owner, workspace.email, workspace.error])
 
   async function perform(action: () => Promise<void>) {
     if (busy) return
@@ -177,16 +213,24 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
     if (!token) {
       return
     }
-    const response = await accountRequest("/me", token, "PUT", { default_currency: defaultCurrency })
+    const requested = selectedCurrencyRef.current
+    const response = await accountRequest("/me", token, "PUT", { default_currency: requested })
     if (!response.ok) {
       setError("The currency preference could not be saved.")
       setCurrencyMessage(null)
       return
     }
     const saved = (await response.json()) as Profile
-    const code = normalizeCurrency(saved.default_currency) ?? defaultCurrency
+    const code = normalizeCurrency(saved.default_currency) ?? requested
+    loadGenerationRef.current += 1
+    savedCurrencyRef.current = code
+    selectedCurrencyRef.current = code
+    currencyDirtyRef.current = false
     setDefaultCurrency(code)
-    setWorkspaceCurrency(code)
+    if (!workspaceCurrencyDirtyRef.current) {
+      workspaceCurrencyRef.current = code
+      setWorkspaceCurrency(code)
+    }
     setCurrencyMessage("Currency preference saved.")
   }
 
@@ -201,7 +245,7 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
     if (!token) {
       return
     }
-    const response = await accountRequest("/workspaces", token, "POST", { name, currency: workspaceCurrency })
+    const response = await accountRequest("/workspaces", token, "POST", { name, currency: workspaceCurrencyRef.current })
     if (response.status === 409) {
       setError("A workspace with that name already exists.")
       return
@@ -293,7 +337,7 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
           <Button type="submit" disabled={busy || created}>{created ? "Workspace created" : busy ? "Working…" : "Create workspace"}</Button>
           </div>
           <label className="block text-sm font-medium" htmlFor="workspace-currency">Workspace currency</label>
-          <DashboardSelect id="workspace-currency" className="w-full max-w-md" currency value={workspaceCurrency} options={currencyOptions()} disabled={busy || created} onChange={setWorkspaceCurrency} />
+          <DashboardSelect id="workspace-currency" className="w-full max-w-md" currency value={workspaceCurrency} options={currencyOptions()} disabled={busy || created} onChange={chooseWorkspaceCurrency} />
           <p className="text-sm leading-6 text-muted-foreground">This currency stays with the workspace. Financial records are not converted.</p>
         </form>
   )
@@ -350,7 +394,7 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
           Your default currency applies to new workspaces. Existing financial records are not converted or modified.
         </p>
         <label className="block text-sm font-medium" htmlFor="default-currency">Default currency</label>
-        <DashboardSelect id="default-currency" className="w-full max-w-md" currency value={defaultCurrency} options={currencyOptions()} disabled={busy} onChange={setDefaultCurrency} />
+        <DashboardSelect id="default-currency" className="w-full max-w-md" currency value={defaultCurrency} options={currencyOptions()} disabled={busy} onChange={chooseDefaultCurrency} />
         <Button type="submit" disabled={busy}>Save currency</Button>
         {currencyMessage ? <p className="text-sm leading-6 text-muted-foreground">{currencyMessage}</p> : null}
       </form>
