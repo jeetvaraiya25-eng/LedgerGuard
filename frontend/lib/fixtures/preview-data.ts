@@ -1,4 +1,5 @@
 import { normalizeCurrency } from "@/lib/currency"
+import { formatCents } from "@/lib/formatters/money"
 import type { AuditItem, FinancialRecord, ReconciliationRun, ReviewItem, WorkspaceSummary } from "@/types/finance"
 
 /** Synthetic six-row demonstration used only by the development preview. */
@@ -162,7 +163,12 @@ export function previewRecordsFor(currencyValue?: string | null): FinancialRecor
 
 export function previewReviewsFor(currencyValue?: string | null): ReviewItem[] {
   const currency = previewCurrencyCode(currencyValue)
-  return [previewReview, previewSupersededReview].map((item) => ({ ...item, currency }))
+  const explanation = `The ${formatCents(4000, currency)} payment leaves ${formatCents(6000, currency)} unpaid on invoice INV-200. The integrity gate withheld approval.`
+  return [previewReview, previewSupersededReview].map((item) => ({
+    ...item,
+    currency,
+    explanation: item.id === previewReview.id ? explanation : item.explanation,
+  }))
 }
 
 export const previewAudit: AuditItem[] = previewSummary.recent_activity

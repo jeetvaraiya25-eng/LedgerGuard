@@ -377,8 +377,13 @@ async function assertOverviewLayout(page: import("@playwright/test").Page) {
       const labelBox = label?.getBoundingClientRect()
       const amountBox = amount?.getBoundingClientRect()
       const amountStyle = amount ? getComputedStyle(amount) : null
+      const range = document.createRange()
+      if (amount) range.selectNodeContents(amount)
+      const textBox = amount ? range.getBoundingClientRect() : null
+      const metricBox = metric.getBoundingClientRect()
       return {
-        width: metric.getBoundingClientRect().width,
+        width: metricBox.width,
+        metricRight: metricBox.right,
         labelWidth: labelBox?.width ?? 0,
         labelHeight: labelBox?.height ?? 0,
         amountWidth: amountBox?.width ?? 0,
@@ -386,6 +391,10 @@ async function assertOverviewLayout(page: import("@playwright/test").Page) {
         amountText: amount?.textContent ?? "",
         fontSize: amountStyle ? Number.parseFloat(amountStyle.fontSize) : 0,
         whiteSpace: amountStyle?.whiteSpace ?? "",
+        textLeft: textBox?.left ?? 0,
+        textRight: textBox?.right ?? 0,
+        textTop: textBox?.top ?? 0,
+        scrollOverflow: amount ? amount.scrollWidth - amount.clientWidth : 0,
       }
     })
     const overlaps = metrics.some((metric, index) => {
@@ -418,6 +427,15 @@ async function assertOverviewLayout(page: import("@playwright/test").Page) {
     expect(metric.amountWidth).toBeGreaterThan(48)
     expect(metric.whiteSpace).toBe("nowrap")
     expect(metric.amountText.length).toBeGreaterThan(3)
+    expect(metric.textRight).toBeLessThanOrEqual(metric.metricRight - 4)
+    expect(metric.scrollOverflow).toBeLessThanOrEqual(1)
+  }
+  for (let index = 1; index < report.metrics.length; index += 1) {
+    const previous = report.metrics[index - 1]
+    const current = report.metrics[index]
+    if (Math.abs(previous.textTop - current.textTop) < 8) {
+      expect(current.textLeft - previous.textRight).toBeGreaterThanOrEqual(8)
+    }
   }
 }
 
@@ -527,6 +545,7 @@ test("currency selector keeps order, alignment, and keyboard choice", async ({ p
   await trigger.focus()
   await page.keyboard.press("Enter")
   await expect(page.getByRole("option")).toHaveCount(8)
+  await expect(page.getByRole("option", { name: /US Dollar/ })).toHaveAttribute("data-highlighted", "")
   await page.keyboard.press("ArrowDown")
   await expect(page.getByRole("option", { name: /Indian Rupee/ })).toHaveAttribute("data-highlighted", "")
   await page.keyboard.press("Enter")

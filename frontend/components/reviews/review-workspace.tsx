@@ -36,7 +36,13 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
   const enabled = !previewItems && workspace.status === "ready" && Boolean(workspace.token && workspace.workspaceId)
   const resource = useResource(enabled, `reviews-${workspace.workspaceId}-${status}-${scope}`, () => listReviews(workspace.token ?? "", workspace.workspaceId ?? "", status === "ALL" || scope === "superseded" ? undefined : status, scope))
   const previewCurrency = workspace.workspaceCurrency ?? "USD"
-  const items = previewItems?.map((item) => ({ ...item, currency: previewCurrency })).filter((item) => {
+  const items = previewItems?.map((item) => ({
+    ...item,
+    currency: previewCurrency,
+    explanation: item.id === "preview-review"
+      ? `The ${formatCents(4000, previewCurrency)} payment leaves ${formatCents(6000, previewCurrency)} unpaid on invoice INV-200. The integrity gate withheld approval.`
+      : item.explanation,
+  })).filter((item) => {
     if (scope === "superseded") return item.superseded === true
     if (item.superseded) return false
     return status === "ALL" || item.status === status

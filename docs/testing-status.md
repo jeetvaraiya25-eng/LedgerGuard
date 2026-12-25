@@ -2,11 +2,11 @@
 
 ## Multi-currency overview layout · 25 December 2026
 
-The Overview financial card could collapse because `.balances` used `minmax(0, 1fr)` tracks and the workspace inherited `overflow-wrap: anywhere`. That made a label or currency amount shrink to about one character, so production Safari stacked “Authorized settlement” and `₹6,000.00` vertically. The card stayed wide. Amounts now stay on one line, the summary uses four columns on a wide card, two columns below 1280 px, and one column below 641 px. AED amounts keep the dirham sign before the digits. The currency selector keeps flag, name, ISO code, and symbol in fixed columns.
+The Overview financial card could collapse because `.balances` used `minmax(0, 1fr)` tracks and the workspace inherited `overflow-wrap: anywhere`. That made a label or currency amount shrink to about one character, so production Safari stacked “Authorized settlement” and `₹6,000.00` vertically. The card stayed wide. Amounts now stay on one line, the summary uses four columns on a wide card, two columns below 1440 px, and one column below 641 px. AED amounts keep the dirham sign before the digits. The currency selector keeps flag, name, ISO code, and symbol in fixed columns.
 
 Local automated checks for this correction: 210 backend tests passed and 1 live Gemini test was skipped, 44 generator/evaluation/chaos tests, 72 frontend unit tests, TypeScript, ESLint, the production build, 70 dashboard preview checks, and 104 local production-browser checks. The skipped test is the live Gemini smoke call. No live Gemini call was made. No database migration was added. Backend and financial records were not changed.
 
-Local preview screenshots showed horizontal INR, CAD, and AED amounts in light and dark themes, including `₹35,00,04,000.00` and `CA$1,250,000.50 CAD`. Production visual verification of this correction is recorded after the frontend deployment.
+Local preview screenshots showed horizontal INR, CAD, and AED amounts in light and dark themes, including `₹35,00,04,000.00` and `CA$1,250,000.50 CAD`. A later check found the long CAD amount touching the next metric at 1920 px. Amount type now stays inside its column, and the summary uses two columns below 1440 px so those labeled amounts keep a visible gap. Layout checks measure the rendered amount text, not only the column box. Production visual verification of this correction is recorded after the frontend deployment.
 
 ## Native multi-currency · 25 December 2026
 

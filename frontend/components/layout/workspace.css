@@ -147,7 +147,7 @@
   display:block;
   color:white;
   font-weight:500;
-  font-size:clamp(1.15rem, 1.7vw, 2.05rem);
+  font-size:clamp(1.3rem, 1.5vw, 1.8rem);
   letter-spacing:-.045em;
   line-height:1.15;
   margin:.28rem 0;
@@ -157,13 +157,13 @@
 }
 .balances a { display:flex; align-items:center; gap:1.2rem; border:1px solid #ffffff40; color:white; padding:10px 15px; border-radius:30px; width:fit-content; grid-column:1/-1; justify-self:start; white-space:nowrap }
 .balances a:hover { background:#ffffff18 }
-@media (max-width: 1279px) {
+@media (max-width: 1439px) {
   .balances { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .balances strong { font-size:clamp(1.25rem, 2.6vw, 1.9rem); }
+  .balances strong { font-size:clamp(1.35rem, 2.3vw, 1.75rem); }
 }
 @media (max-width: 640px) {
   .balances { grid-template-columns: minmax(0, 1fr); }
-  .balances strong { font-size:clamp(1.35rem, 6.4vw, 1.85rem); }
+  .balances strong { font-size:clamp(1.4rem, 6.2vw, 1.85rem); }
 }
 .workspace .stage-icon { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem }
 .workspace .stage-icon svg { color:var(--foreground) }
