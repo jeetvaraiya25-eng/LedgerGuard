@@ -18,7 +18,7 @@
   min-height:100svh;
   color:var(--foreground);
   font-family:var(--font-inter-tight),sans-serif;
-  padding:1rem;
+  padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));
 }
 .column { display:flex; flex-direction:column; min-width:0; padding:.5rem clamp(0rem,1.6vw,2rem); gap:1rem }
 .brand { display:flex; align-items:center; gap:.5rem; font-weight:600; letter-spacing:-.04em; font-size:1.2rem; width:fit-content }
