@@ -33,7 +33,7 @@ If the rows cannot be counted once, the shortfall is unknown. It is not written 
 
 ## Authorized allocation
 
-`authorized_allocation_cents` is the invoice cents committed by the integrity gate or by a human reviewer, counted once from the stored allocations. Bank and ledger rows that describe the same settlement are not added again. Escalated cases have none. A human partial authorization counts the approved invoice cents, not the full invoice amount.
+`authorized_allocation_cents` is the invoice cents committed by the integrity gate or by a human reviewer, counted once from the stored allocations. Bank and ledger rows that describe the same settlement are not added again. Escalated cases have none. A human partial authorization counts the approved invoice cents, not the full invoice amount. The overview labels this total **Authorized settlement**. Automatic and human allocations on the current completed run of each dataset are included. A later fresh run does not keep the previous human authorization in the current total.
 
 The four Phase 1 automatic settlements authorize 5000 + 7500 + 9000 + 6000 = 27500 cents.
 

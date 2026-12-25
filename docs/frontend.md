@@ -1,6 +1,6 @@
 # Frontend
 
-**Status: product screens exist.** The public site, authentication screens, and authenticated workspace are in `frontend/`. Signed-in pages call the financial API. A signed-in production Safari session completed synthetic upload, deterministic and live reconciliation, and review decisions other than approval. The deployed review form could not submit a supported approval. Chaos experiments stayed disabled on the production API. `/dev/preview` shows a labeled synthetic demonstration and is not part of a production response.
+**Status: product screens exist.** The public site, authentication screens, and authenticated workspace are in `frontend/`. Signed-in pages call the financial API. A signed-in production Safari session completed synthetic upload, deterministic and live reconciliation, a supported partial approval, and a confirmed fresh reconciliation. Chaos experiments stayed disabled on the production API. The superseded approved review shows the stored comment and decided time, and it has no decision form. `/dev/preview` shows a labeled synthetic demonstration and is not part of a production response.
 
 ## Architecture
 
@@ -142,7 +142,7 @@ The benchmarks page uses the recorded artifact file on both the live and preview
 
 Sign-in, registration, password recovery and password reset share a fixed light glass form and a desktop sample receipt. The form and receipt respect reduced motion. The workspace keeps its own theme preference. Google and GitHub controls use inline marks and the existing OAuth handlers.
 
-Login, signup, email confirmation, forgot password, reset password, Google, GitHub, and the password visibility toggle are the existing screens. The product shell adds the logo and a light default theme. It does not replace the session or weaken token checks. Outstanding live inbox, OAuth consent, profile save, two-user isolation, logout-then-deny, and production checks stay open.
+Login, signup, email confirmation, forgot password, reset password, Google, GitHub, and the password visibility toggle are the existing screens. The product shell adds the logo and a light default theme. It does not replace the session or weaken token checks. Production pages for login, signup, and recovery load. Google and GitHub buttons reach the provider sign-in pages. Outstanding live inbox, OAuth consent completion, password reset, password change, two-user isolation, and logout-then-deny stay open.
 
 ## Responsive behavior and accessibility
 
@@ -167,12 +167,13 @@ Start the local API on port 8000 for the unauthenticated profile assertion. Play
 
 Local development: `npm run dev`, then http://localhost:3000. The demonstration is http://localhost:3000/dev/preview while `NODE_ENV` is `development`.
 
-## Still open for Phase 14
+## Still open
 
-- Exercise upload, queue, review, cancel, and chaos against a signed-in session and the running API.
-- Attach `readEventStream` to a live run and verify reconnect and duplicate event ids.
-- Confirm profile save and workspace creation from `/app/settings` against the live account API.
-- Measure a production browser session. Dev compile times are not a Lighthouse score.
+- Live inbox confirmation, OAuth consent completion, password reset, password change, and logout-then-deny on production.
+- A production chaos experiment. Chaos stayed disabled on the hosted API.
+- Attach `readEventStream` reconnect and duplicate event ids on a production run. A signed-in production session did complete upload, reconciliation, and review.
+- Profile save and workspace creation from `/app/settings` against the live account API, if not repeated in the final authentication pass.
+- A production Lighthouse score. Local Playwright timings are not that score.
 
 ### Post-login presentation
 

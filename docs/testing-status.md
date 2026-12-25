@@ -1,10 +1,18 @@
 # Testing status
 
-## Autonomous Batch 2 local corrections · 25 December 2026
+## Autonomous Batch 2 · 25 December 2026
 
-Local source now returns a decided review's stored comment to the workspace owner, refuses cross-user reads, keeps the comment immutable, and shows that comment on a read-only decided review. Human approval persists the approved allocation groups. Workspace authorized settlement counts invoice cents from current-run stored allocations, so a 4000-cent partial is not reported as the full 10000-cent invoice. Human authorization audit events record the reviewer id. Batch 1 corrections for run polling, decision reload, sidebar highlighting, invoice-id mapping, and unknown amount display remain in this working tree.
+Production commit under test for the approval correction: `1d9d2302d82d01909e333ad06d553951873f4632`. Frontend `https://ledgerguard-snowy.vercel.app`, Vercel deployment `dpl_3xSNRB3ukdrkG8H4jUAxvkKNat3x`. Backend `https://ledgerguard-api-6sp4.onrender.com`, Render deploy `dep-dcn0ftivcj2c73c4he00`. Hosted schema `0004_usage_permissions`. The Phase 1 workspace `57d8e9d0-0379-4a41-bc27-f4789e5b4a0d` stayed unchanged: 2 runs.
 
-Local checks before deploy: 171 backend tests passed and 1 live Gemini test was skipped, generator/evaluation/chaos passed 44 tests, 70 frontend unit tests, TypeScript, ESLint, the production build, 42 Chromium and WebKit dashboard preview checks, and 104 Chromium and WebKit production browser checks. These corrections are not yet described as deployed in this section.
+The dedicated workspace `SYNTHETIC Phase2 Live AI 2026-12-25` (`9d9a98ea-91ca-40f5-ac5d-2cd9ca47d2e9`) was used for production financial checks. An excessive approval of 5000 cents was rejected and left the review open. A supported approval of 4000 cents on invoice `r2-pp-invoice` succeeded. Bank, ledger, and invoice allocations were each 4000 cents with authorization source `human`. The review became `APPROVED`, outstanding became 6000 cents, and the stored integrity verdict remained `INSUFFICIENT_EVIDENCE`. That approval is not an integrity `PASS`. The human-authorization audit event used actor type `user`, and the actor id matched the reviewer. After the review became superseded, the production review screen showed the stored comment, decided time 25 Dec 2026, 06:20:29 UTC, and no decision form. A local PostgreSQL test confirms the superseded list API returns that comment and denies the other user.
+
+Fresh reconciliation required the warning and the confirmation checkbox. The confirmed rerun `63fcbead-8533-4134-96d2-2f56fecf01ed` completed deterministic-only. The earlier human authorization stayed historical and was not copied onto the new run. The new current allocations were the automatic exact trio of 5000 cents.
+
+Batch 2 live AI used 6 provider attempts. The first live tool-case run timed out twice and fell back to deterministic execution. The retry run `ede0d90f-e6ca-4c32-94ee-960ea1b0558b` completed investigator and verifier calls for the conflicting case on `gemini-3.6-flash`. The investigator requested no tool. The verifier verdict was `CONFLICTING_EVIDENCE`. The second case timed out and fell back. Financial dispositions matched the deterministic labels. Tokens for the retry were 1686 input and 643 output. This does not show an accuracy improvement. The investigation budget stayed at 45 seconds, the provider timeout at 20 seconds, and the retry deadline at 30 seconds. Batch 1 exhausted the 45-second investigation budget after one timeout and two successful calls. Timing was not changed.
+
+Local checks in this pass: 171 backend tests passed and 1 live Gemini test was skipped, 44 generator/evaluation/chaos tests, 70 frontend unit tests, TypeScript, ESLint, the production build, 42 dashboard preview checks, and 104 local production-browser checks. The backend suite was rerun after the superseded-comment assertion and still passed. The local deterministic performance test measured reconcile time of 78.427 ms for 99 records and 619.873 ms for 999 records. Those are local figures, not hosted scalability.
+
+Production authentication pages loaded. An invalid password login was rejected. A short signup password was rejected. A recovery request for a non-deliverable address showed the conditional inbox message. Google and GitHub buttons reached the provider sign-in pages. Consent, inbox confirmation, password reset, password change, and logout were not completed. The existing owner session remained signed in. No password was changed.
 
 ## Autonomous Batch 1 · 25 December 2026
 
@@ -20,9 +28,7 @@ Human review used dataset `f8734a1a-36c5-4347-ae37-8175fe461eeb` and run `c26aba
 
 The deployed Resilience Lab reported that chaos experiments are not enabled. Ordinary reconciliations were unchanged. Local resilience tests passed 11 checks. The local chaos suite completed all 18 fake-provider scenarios with wrongful auto-resolutions 0, integrity violations 0, unaccounted records 0, and duplicate ids 0. Those faults were simulated.
 
-Local source corrections for run-status refresh, decision reload, sidebar highlighting, the overview authorized settlement total, and review invoice mapping are in the working tree. They are not committed, pushed, or deployed. Production still shows the pre-correction behaviour. A transient session-expiry 401 was not reproduced, so authentication was left unchanged.
-
-Local checks after those corrections: 171 backend tests passed and 1 live Gemini test was skipped, generator/evaluation/chaos passed 44 tests, 70 frontend unit tests, TypeScript, ESLint, the production build, 42 Chromium and WebKit dashboard preview checks, and 104 Chromium and WebKit production browser checks. This pass used the existing free hosting only. It did not enable billing, extract browser cookies, or rewrite historical audit rows.
+Those Batch 1 source corrections were later committed and deployed as `1d9d2302d82d01909e333ad06d553951873f4632`. The Batch 1 production observations above describe the earlier deployed revision `55acec1c5dd4e2ad9ada85ed4c646fabe9a20c72`.
 
 ## Phase 1A approval and fresh-reconciliation confirmation
 

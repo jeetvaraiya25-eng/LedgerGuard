@@ -1,6 +1,6 @@
 # LedgerGuard architecture
 
-**Status: partial.** The FastAPI process, health checks, profile and workspace tables, financial tables, authentication screens, the workspace dashboard, the generator, the harness, the matcher, the investigator, the verifier, the integrity gate, the standalone worker, the optional combined worker, and the review API exist. The free hosting plan is documented and has not been deployed. A signed-in browser pass through the financial screens is not verified. Live authentication and a full live model benchmark remain open.
+**Status: partial.** The FastAPI process, health checks, profile and workspace tables, financial tables, authentication screens, the workspace dashboard, the generator, the harness, the matcher, the investigator, the verifier, the integrity gate, the standalone worker, the optional combined worker, and the review API exist. The free Render and Vercel hosts are deployed. A signed-in production session completed synthetic reconciliation and a supported human approval. Live inbox, OAuth consent, and a full live model benchmark remain open.
 
 ## Purpose
 
@@ -149,7 +149,7 @@ The screens cover email and password registration and login, Google and GitHub O
 
 OAuth client secrets stay in Supabase and the provider dashboards. `SUPABASE_KEY` remains a legacy placeholder and is not a privileged server key. No privileged Supabase secret is part of this backend.
 
-Authentication has to pass real end-to-end tests on localhost and on the production website before submission. A real Safari password sign-in reached the account page and survived refresh. Profile save, workspace access, isolation, and production are still open.
+Authentication has to pass real end-to-end tests on localhost and on the production website before submission. A real Safari password sign-in reached the account page and survived refresh. The signed-in production workspace loaded. Live inbox, OAuth consent completion, password reset, logout-then-deny, and two-user production isolation are still open.
 
 ### Chaos testing
 
@@ -193,7 +193,7 @@ The visual system uses navy, blue, and slate tokens in `frontend/app/globals.css
 - Environment configuration, JSON logs, and JSON error responses.
 - Alembic migration `0001_profiles_workspaces` for `user_profiles` and `workspaces`, including Row Level Security.
 - Backend Pytest suite.
-- Authentication screens, cookie sessions, and backend token checks. Live inbox, OAuth consent, and production remain open.
+- Authentication screens, cookie sessions, and backend token checks. Production login, signup, and recovery pages are deployed. Live inbox, OAuth consent completion, password reset, and logout-then-deny remain open.
 - Synthetic dataset generator in `eval/generator/` and the small sample in `eval/datasets/v1/`.
 - Evaluation harness in `eval/harness/`, plus reference baseline reports in `eval/baselines/`.
 - In-memory deterministic matcher in `backend/app/matching/`, with a harness adapter named `deterministic`.
@@ -206,10 +206,11 @@ The visual system uses navy, blue, and slate tokens in `frontend/app/globals.css
 
 ## What is intentionally absent
 
-- A completed live authentication proof. Screens, cookies, and token checks exist. Inbox delivery, OAuth consent, profile save, workspace isolation, logout-then-deny, and production redirects are still open. See [authentication.md](authentication.md). The financial API tests use a mocked token subject and a local database. They are not that proof.
+- A completed live authentication proof. Screens, cookies, and token checks exist. Inbox delivery, OAuth consent completion, password reset, password change, logout-then-deny, and two-user production isolation are still open. See [authentication.md](authentication.md). The financial API tests use a fixture token subject and a local database. They are not that proof.
 - A least-privilege runtime database role. The pooler role still bypasses Row Level Security, and the backend checks ownership itself.
-- A full live benchmark. One smoke call and a 10-record comparison succeeded on `gemini-3.5-flash`. Phase 12 did not make another live Gemini call. The key stays out of Git.
-- A verified signed-in browser pass through upload, review, and chaos. The screens exist.
+- A full live benchmark. Production live runs used `gemini-3.6-flash`. The investigator and verifier returned genuine responses on small synthetic sets. Those runs requested no financial tool and did not improve the deterministic financial result. The key stays out of Git.
+- A production chaos experiment. Chaos stays disabled on the hosted API.
 - Real customer bank statements, ledgers, or invoices.
+- Multi-currency ingestion. Accepted currency is USD only.
 
 When a later milestone implements a box in the diagram, update this document in the same change and move that box from "planned" to "implemented," with the module path that actually contains the code.

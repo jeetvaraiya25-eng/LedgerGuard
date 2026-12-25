@@ -1,6 +1,6 @@
 # Staging release guide
 
-Use this guide in place of the earlier audit's defaults and migration instructions. The release candidate needs an isolated staging database, staging-only credentials and an approved Git revision before hosted testing. The ₹0 host settings are in [free deployment](free-deployment.md). Production and public access remain on hold until the free hosts are configured and the open authentication checks pass.
+Use this guide in place of the earlier audit's defaults and migration instructions. The ₹0 host settings are in [free deployment](free-deployment.md). The free hosts are deployed. Local isolation, upload, limit, and redaction tests remain the negative-path evidence. Production checks cover unauthenticated denial, CORS, and the signed-in owner session. Two-user production isolation is still open.
 
 ## Enforced limits
 

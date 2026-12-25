@@ -1,6 +1,6 @@
 # Database
 
-**Status: financial tables exist.** Alembic revisions `0001_profiles_workspaces` and `0002_financial_workflow` are applied. The second revision adds tables. It does not alter `auth.users`, `user_profiles`, or `workspaces`.
+**Status: financial tables exist.** The repository revisions run through `0004_usage_permissions`. The hosted database is at that revision. `0002_financial_workflow` adds the financial tables. It does not alter `auth.users`, `user_profiles`, or `workspaces`.
 
 ## Commands
 
@@ -77,6 +77,6 @@ The session-pooler login used by the API is the privileged `postgres` role. That
 
 ## Where this was applied
 
-On 10 December 2026 the configured LedgerGuard database moved from `0001_profiles_workspaces` to `0002_financial_workflow`. The check after that upgrade saw all 15 financial tables, forced Row Level Security on `audit_events`, and the existing profile and workspace tables. The URL was not printed. This was a schema check, not a signed-in financial workflow against Supabase Auth.
+On 10 December 2026 the configured LedgerGuard database moved from `0001_profiles_workspaces` to `0002_financial_workflow`. Later revisions `0003_usage` and `0004_usage_permissions` were applied. The Batch 2 production check saw hosted revision `0004_usage_permissions`. The URL was not printed.
 
 Automated migration, locking, and isolation tests use a temporary local PostgreSQL 16 cluster. They do not use the hosted database. The local cluster result and the hosted schema check are separate.

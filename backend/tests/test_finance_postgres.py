@@ -1236,6 +1236,21 @@ def test_human_authorization_is_not_copied_onto_a_later_run(client) -> None:
     stored_review = http.get(f"/reviews/{review['id']}", headers=_auth(USER_A)).json()
     assert stored_review["decision_comment"] == "Supplier confirmed this partial payment."
     assert stored_review["status"] == "APPROVED"
+    historical_reviews = http.get(
+        f"/workspaces/{_workspace(USER_A)}/reviews",
+        headers=_auth(USER_A),
+        params={"scope": "superseded"},
+    ).json()["items"]
+    historical_review = next(item for item in historical_reviews if item["id"] == review["id"])
+    assert historical_review["decision_comment"] == "Supplier confirmed this partial payment."
+    assert historical_review["decision_action"] == "approve"
+    assert historical_review["decided_at"]
+    assert historical_review["superseded"] is True
+    assert http.get(
+        f"/workspaces/{_workspace(USER_A)}/reviews",
+        headers=_auth(USER_B),
+        params={"scope": "superseded"},
+    ).status_code == 404
     later = http.get(f"/runs/{second}/decisions", headers=_auth(USER_A), params={"page_size": 50}).json()["items"]
     later_gap = next(item for item in later if "demo-invoice-200" in item["record_ids"])
     assert later_gap["human_authorized"] is False

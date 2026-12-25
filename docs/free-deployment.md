@@ -1,6 +1,6 @@
 # Free deployment
 
-**Status: prepared, not deployed.** This guide is the ₹0 hosting plan. Render and Vercel have not been configured. The hosted database was not migrated again. Live Gemini was not called.
+**Status: deployed on the free hosts.** The frontend is `https://ledgerguard-snowy.vercel.app`. The API is `https://ledgerguard-api-6sp4.onrender.com`. The hosted database revision is `0004_usage_permissions`. Production live Gemini runs used `gemini-3.6-flash`. Billing was not changed.
 
 The application can run as one Vercel Hobby frontend and one Render Free web service. The existing Supabase Free database and authentication, and the existing Brevo Free email delivery, stay in place. Gemini is allowed only while the Google project remains on the Free tier with no billing account.
 
@@ -171,8 +171,10 @@ Set `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUP
 - Free instances are a single small process. A restart interrupts an in-flight job; recovery depends on the lease and checkpoint.
 - Supabase Free, Brevo Free, Vercel Hobby, and Gemini Free can each enforce their own quotas.
 - Gemini free rate limits are not published as guaranteed numbers.
-- Live inbox, OAuth consent, production redirects, and a signed-in hosted reconciliation are still unverified.
+- Render Free sleeps after idle time. A cold start was not remeasured in the latest pass. Warm `/health` and `/health/ready` responses were measured instead.
+- Live inbox, OAuth consent completion, password reset, and logout-then-deny are still unverified.
+- A signed-in hosted reconciliation and one supported human approval were verified on the production site.
 
 ## What remains unverified
 
-No Render or Vercel deploy. No billing change. No remote migration. No processing of hosted Supabase jobs. Hosted cold start, signed-in reconciliation, live inbox, OAuth consent, and production redirects still need a later check on the free hosts.
+Render and Vercel are deployed. No billing change was made. The hosted schema is at `0004_usage_permissions`. Hosted jobs have been processed by the combined worker. Hosted cold start, live inbox, OAuth consent completion, and several production authentication flows still need a later check.

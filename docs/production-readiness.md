@@ -19,7 +19,7 @@
 
 ## What is implemented
 
-The main branch contains the foundation through Phase 12, including generator and evaluation, deterministic matching, investigation and verification, integrity, recovery, PostgreSQL persistence, uploads, jobs, review and audit. Phase 5 authentication code exists with live gaps. Phase 13 and 13A include the public site and application UI. The dirty working tree contains additional landing, favicon, auth, shell, tour, dropdown and dashboard changes. Keep those changes in the release candidate when reviewing and testing it. Phase 14 has no completion sign-off.
+This audit is historical. The free hosts are now deployed, and a signed-in production session completed synthetic reconciliation and a supported human approval. Authentication still has live gaps. Use [testing-status.md](testing-status.md) for the current evidence. The older findings below are not the current release state.
 
 | Surface | Implementation and evidence |
 | --- | --- |
@@ -28,7 +28,7 @@ The main branch contains the foundation through Phase 12, including generator an
 | Google and GitHub | Both request PKCE authorization and preserve an approved return route. Prior live Google in Safari reached the signed-in app, verified the profile against the token subject, received 200 from the API and persisted after reload. Both provider handoffs were observed previously. GitHub consent and production callbacks remain open. |
 | Forgot password and reset | Supabase recovery request and code or recovery-token exchange are implemented. Simulated recovery, wrong link type and expired-link tests passed. Actual delivery, one-use link behavior and subsequent login need a live test. |
 | Onboarding, workspace selection, account settings and logout | Integrated workspace/profile API and Supabase session actions exist. Prior isolated browser fixtures exercised creation, selection, profile edits, password change, logout and protected-route denial. The tour is instructional. Repeat the account actions with disposable identities on the deployed origin. |
-| Dashboard, reconciliations and uploaded records | Real pages request workspace data. Browser preview exercises responsive layout, navigation, menus and tour with fixture data. PostgreSQL workflow tests exercise ingestion, execution and summaries. A complete signed-in browser run against the deployed services is pending. |
+| Dashboard, reconciliations and uploaded records | Historical audit row. A later signed-in production session completed synthetic upload, reconciliation, and review. See testing-status.md. |
 | Matching, investigator, verifier and integrity | Deterministic execution and integrity authorization are implemented. Local automated suites cover matcher, modeled investigation and verifier outcomes and rejection paths. Prior small live Gemini evaluation is recorded in the roadmap. This audit used controlled responses and did not call Gemini. |
 | Human review and audit | Persistent review decisions, source evidence and append-only audit events. PostgreSQL tests cover decisions, competing submissions, ownership denial and immutability. Verify actual UI submission with a synthetic case in production. |
 | Resilience Lab and benchmarks | Lab scenarios are simulations against sample records. Benchmarks show recorded evaluations. Neither view measures current production performance. |

@@ -2,7 +2,7 @@
 
 LedgerGuard is a solo project by Jeet Varaiya for the [Zyrelyx Global AI Hackathon 2026](https://zyrelyx-global-ai-hackathon.devpost.com/). It is the foundation of an autonomous multi-agent platform for reconciling bank statements, accounting ledgers, and invoices.
 
-The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens and a workspace dashboard, profile and workspace storage, financial tables, a worker, a synthetic dataset generator, an evaluation harness, a deterministic matcher, an investigator and verifier, an integrity gate, and a human-review API. The dashboard calls the financial API. A signed-in browser workflow has not been verified end to end. Live Gemini checks have been run on small synthetic sets. That is not a production reconciliation result.
+The repository contains the project layout, a FastAPI backend, a Next.js site with authentication screens and a workspace dashboard, profile and workspace storage, financial tables, a worker, a synthetic dataset generator, an evaluation harness, a deterministic matcher, an investigator and verifier, an integrity gate, and a human-review API. The dashboard calls the financial API. Production is deployed at `https://ledgerguard-snowy.vercel.app` and `https://ledgerguard-api-6sp4.onrender.com`. A signed-in production session completed synthetic upload, deterministic reconciliation, live Gemini investigation, and a financially supported human approval. Live inbox delivery, OAuth consent, password recovery, and two-user production isolation are still open. Live Gemini checks have been run on small synthetic sets. Those runs did not show an accuracy improvement.
 
 ## The problem
 
@@ -26,7 +26,7 @@ LedgerGuard is designed to run that workflow as an explicit, reviewable pipeline
 8. Keep an audit trail of each state change, and test failure and recovery on purpose.
 9. Score the system against labelled evaluation sets when those sets exist.
 
-The pipeline now persists datasets, runs, decisions, reviews, and audit events. The generator, harness, and matcher still run without the API. A live model call runs only when a Gemini key is configured and, for the worker, when `LEDGERGUARD_LIVE_GEMINI=1`. One smoke call and a 10-record comparison have succeeded. Phase 12 did not add another live call. The key stays in `backend/.env`.
+The pipeline now persists datasets, runs, decisions, reviews, and audit events. The generator, harness, and matcher still run without the API. A live model call runs only when a Gemini key is configured and, for the worker, when `LEDGERGUARD_LIVE_GEMINI=1`. Production live runs used `gemini-3.6-flash`. The code default remains `gemini-3.5-flash`. Ingestion accepts USD only. The key stays out of Git.
 
 ## Specialized multi-agent architecture
 
@@ -39,7 +39,7 @@ The planned runtime is a set of narrow components coordinated by a custom Python
 | Discrepancy investigator | Ask Gemini to explain unmatched items and propose a link or an exception, with citations | `backend/app/agents/`, `backend/app/llm_client/` |
 | Independent verifier | Re-check a proposal without treating the investigator's prose as evidence | `backend/app/agents/` |
 | Integrity checker | Enforce accounting invariants and reject results that break them | `backend/app/integrity/` |
-| Human review gate | Hold items that need a person. The API exists. The review screen does not. | `backend/app/routes/finance.py` |
+| Human review gate | Hold items that need a person. The API and the review screen exist. | `backend/app/routes/finance.py`, `frontend/components/reviews/` |
 | Orchestrator | Move each reconciliation through named states, including failure and recovery | `backend/app/orchestrator/` |
 | Workers | Claim PostgreSQL jobs and run matching, investigation, and persistence outside the request | `backend/app/workers/` |
 | Tools | Give agents bounded access to records, search, and calculations | `backend/app/tools/` |
@@ -155,14 +155,13 @@ Implemented:
 - Retries, circuit breaker, deterministic fallback, and chaos experiments. See [docs/resilience.md](docs/resilience.md) and [docs/chaos-lab.md](docs/chaos-lab.md).
 - Financial tables, CSV and JSON ingestion, a PostgreSQL worker, human review, audit events, and execution-event streaming. See [docs/database.md](docs/database.md) and [docs/api-contract.md](docs/api-contract.md).
 
-Not implemented:
+Still open:
 
-- Recorded live inbox, Google consent, GitHub consent, and production authentication checks.
-- A full live benchmark. One smoke call and a 10-record comparison succeeded. The 100-record sample was not sent to Gemini. Phase 12 made no live Gemini call.
-- A verified signed-in production approval and a production chaos experiment. Upload, deterministic and live reconciliation, and non-approval review decisions were exercised on the production site. See [docs/frontend.md](docs/frontend.md) and [docs/testing-status.md](docs/testing-status.md).
-- Deployment, demo video, and Devpost submission.
-
-The milestone sequence is in [docs/roadmap.md](docs/roadmap.md). Phase 13 is in the repository. Do not start Phase 14 until the owner asks.
+- Recorded live inbox confirmation, Google consent completion, GitHub consent completion, password reset, password change, and logout-then-deny on production.
+- A full live benchmark. Small synthetic live runs completed. They did not demonstrate financial tool use or an accuracy improvement.
+- A production chaos experiment. The production Resilience Lab reported that chaos experiments are not enabled.
+- Demo video and Devpost submission.
+The production site is deployed. See [docs/free-deployment.md](docs/free-deployment.md) and [docs/testing-status.md](docs/testing-status.md). The milestone sequence is in [docs/roadmap.md](docs/roadmap.md).
 
 ## Frontend quick start
 
@@ -199,11 +198,12 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 ## Documentation
 
 - [Architecture](docs/architecture.md) — running API and the remaining design.
-- [Authentication](docs/authentication.md) — Supabase Auth design. Screens and token checks exist. Live provider checks are still open.
+- [Authentication](docs/authentication.md) — Supabase Auth design. Screens and token checks exist. Live inbox, OAuth consent, and several production auth flows are still open.
 - [Database](docs/database.md) — financial tables, constraints, and migration status.
-- [Financial ingestion](docs/financial-ingestion.md) — CSV and JSON upload format.
+- [Financial ingestion](docs/financial-ingestion.md) — CSV and JSON upload format. USD only.
 - [Workers](docs/workers.md) — job queue, checkpoints, and measured local timings.
-- [Free deployment](docs/free-deployment.md) — ₹0 Render and Vercel plan. Not deployed.
+- [Free deployment](docs/free-deployment.md) — ₹0 Render and Vercel deployment and its limits.
+- [Financial metrics](docs/financial-metrics.md) — outstanding, discrepancy, authorized settlement, and unknown amounts.
 - [Review workflow](docs/review-workflow.md) — human decisions and integrity limits.
 - [Audit logs](docs/audit-logs.md) — append-only audit events and the execution stream.
 - [Datasets](docs/datasets.md) — synthetic generator, schema, and scenarios.
@@ -224,7 +224,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - Owner and sole participant: Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)).
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
-- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, the investigation runtime, the integrity gate, the resilience layer, the persistent financial workflow, the workspace dashboard, and the free deployment adaptation. No AI tool is a Git author or co-author.
+- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, the investigation runtime, the integrity gate, the resilience layer, the persistent financial workflow, the workspace dashboard, the free deployment, and the later production verification passes. No AI tool is a Git author or co-author.
 - Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, Motion 15.0.2 (MIT), `@supabase/supabase-js`, `@supabase/ssr`, and Playwright 1.65.2. The app was initialized with `create-next-app` and the shadcn CLI.
 - Fonts: Geist for the application and Inter Tight for the landing page, both loaded through `next/font/google` under the SIL Open Font License 1.1.
 - Landing sculptures: rendered offline with Blender 5.3.1 (the `bpy` Python module, GPL) from `frontend/scripts/sculptures/render_sculptures.py`. The geometry, materials, and lighting are procedural and original. No third-party models, textures, or HDRIs are used, and Blender is not part of the shipped site.

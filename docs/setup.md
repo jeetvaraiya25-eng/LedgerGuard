@@ -1,6 +1,6 @@
 # Setup
 
-**Status: backend, database schema, and public frontend.** The FastAPI process and the Next.js site can be started on macOS. Alembic can migrate the Supabase database. Supabase Auth, Google, GitHub, and Gemini are not connected.
+**Status: local backend, database schema, and frontend.** The FastAPI process and the Next.js site can be started on macOS. Alembic can migrate the configured database. Hosted Supabase, Google, GitHub, and Gemini are used by the deployed site. Local setup still needs the matching environment files. Secrets stay out of Git.
 
 ## Prerequisites
 
@@ -125,4 +125,4 @@ Use synthetic records for development, demos, and evaluation. Do not place real 
 
 ## Later milestones
 
-Authentication screens and token checks are in the repository. Live inbox, OAuth consent, and production redirects are still manual. The Gemini client is in the repository. A live call stays off until `GEMINI_API_KEY` is set in `backend/.env`. See [authentication.md](authentication.md) and [agents.md](agents.md).
+Authentication screens and token checks are in the repository. Live inbox, OAuth consent completion, and several production authentication flows are still manual. The Gemini client is in the repository. A live call stays off until `GEMINI_API_KEY` is set and, for the worker, `LEDGERGUARD_LIVE_GEMINI=1`. Ingestion accepts USD only. See [authentication.md](authentication.md), [agents.md](agents.md), and [free-deployment.md](free-deployment.md).

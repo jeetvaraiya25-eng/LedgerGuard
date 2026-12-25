@@ -12,13 +12,17 @@ Every other decision opens a `review_requests` row with status `OPEN`. The reaso
 
 `POST /reviews/{review_id}/decision` accepts `approve`, `reject`, `needs_investigation`, or `unresolved`. The action must be sent explicitly. The screen does not preselect Reject. The caller must be the workspace owner. The reviewer id is the token subject. The comment must contain at least 12 characters after trimming.
 
-`reject`, `needs_investigation`, and `unresolved` record the comment and close the review. They do not create an allocation. The stored comment is returned on the decided review to the workspace owner and is not editable.
+`reject`, `needs_investigation`, and `unresolved` record the comment and close the review. They do not create an allocation. The stored comment is returned on the decided review to the workspace owner and is not editable. A second decision is rejected. The comment is not rewritten.
+
+On the production review screen, superseded review `12069b3e-4ac5-41e0-9c6c-d90bb6f2ea12` shows the stored comment "Supported partial approval of 4000 cents on invoice r2-pp-invoice." and decided time 25 Dec 2026, 06:20:29 UTC. The review is superseded and has no decision form.
 
 `approve` reloads the source rows and the allocations already committed, recomputes the cents, and calls `review_proposal`. Hard failures are rejected with `integrity_rejected`. They include a fabricated or unknown record, over-allocation, a duplicate or blocked record, the wrong currency, an incompatible direction, unbalanced totals, a cash total that is not fully allocated, a missing source, an empty allocation, and competing partials. A person cannot approve those.
 
 Soft evidence failures can be approved when the comment is present. Those codes are `partial_not_linked`, `partial_without_explicit_evidence`, `reference_or_party`, `date_window`, and `verifier_required`. The stored decision has `human_authorized` true, `auto_resolved` false, and `authorization_source` `human`. The explanation is fixed: "Authorized by a human reviewer. This is an internal reconciliation decision, not a payment or an AI verification."
 
-The demonstration shortfall can be approved as 4000, 4000, and 4000 cents across the bank, ledger, and invoice. The invoice may be partial. The cash rows must be fully allocated, and the three allocated totals must be equal.
+The demonstration shortfall can be approved as 4000, 4000, and 4000 cents across the bank, ledger, and invoice. The invoice may be partial. The cash rows must be fully allocated, and the three allocated totals must be equal. Approval must send the invoice record id, not a bank or ledger candidate id. A case with more than one invoice, or with no invoice, cannot be approved from the review form.
+
+A soft partial approval can be stored with integrity verdict `INSUFFICIENT_EVIDENCE`. That is not an integrity `PASS`. The human authorization is a separate record. Production approval of the Phase 2 partial used that path: 4000 cents were allocated to invoice `r2-pp-invoice`, outstanding became 6000 cents, and the stored integrity verdict remained `INSUFFICIENT_EVIDENCE`.
 
 ## Current and superseded reviews
 

@@ -247,3 +247,4 @@ The hand-calculated tests use a 10-record fixture, not this sample. On that fixt
 - Sub-millisecond adapter clocks are real and unstable as a throughput headline.
 - Label files next to inputs do not stop a process that can read the disk.
 - The reference baselines are not LedgerGuard's reconciliation result.
+- A live Gemini investigation is not an accuracy benchmark unless it is scored against labels written before the run. The Batch 2 synthetic tool-case labels were written before execution. The deterministic run and the live retry produced the same financial dispositions. The live investigator did not request a financial tool. That comparison does not show an AI accuracy improvement.

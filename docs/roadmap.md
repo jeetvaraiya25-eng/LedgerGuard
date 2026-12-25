@@ -1,6 +1,6 @@
 # LedgerGuard roadmap
 
-**Status: Milestone 0, Milestone 1, the database foundation, and the frontend foundation are complete.** Authentication code is in place and is not fully verified. The matcher, investigator, verifier, integrity gate, and in-process resilience layer exist. Phase 12 adds persistent financial records, a worker, human review, and audit logs. Phase 13 adds the workspace screens. Signed-in browser verification of those screens is Phase 14 and has not started. Do not begin the next milestone until Jeet Varaiya explicitly asks for it.
+**Status: the application is deployed and partially verified.** Authentication code is in place and is not fully verified. The matcher, investigator, verifier, integrity gate, resilience layer, persistent financial workflow, and workspace screens exist. A signed-in production session completed synthetic reconciliation and a supported human approval. Live inbox, OAuth consent completion, and several authentication flows remain open. Hackathon submission materials are still owner-led.
 
 Dates below are sequencing, not delivery commitments. The hackathon submission window ends December 31, 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 
@@ -120,7 +120,7 @@ Live inbox, OAuth, profile save, and production authentication remain open. The 
 
 ## Milestone 8 — Review API and frontend
 
-**Status: partial.** The review API and the review screen exist. A signed-in decision has not been confirmed in the browser. See [frontend.md](frontend.md) and [review-workflow.md](review-workflow.md).
+**Status: partial.** The review API and the review screen exist. A signed-in production approval of a supported partial was confirmed. Other review actions and live authentication remain separately recorded. See [frontend.md](frontend.md) and [review-workflow.md](review-workflow.md).
 
 - Review queue data is available from `GET /workspaces/{workspace_id}/reviews` and `GET /reviews/{review_id}`.
 - `POST /reviews/{review_id}/decision` records a decision for the token subject and rechecks the integrity gate. See [review-workflow.md](review-workflow.md).
@@ -145,7 +145,7 @@ Live inbox, OAuth, profile save, and production authentication remain open. The 
 
 **Status: not started. Blocked on owner.**
 
-- Live or otherwise inspectable deployment.
+- The production site is deployed. Submission still needs the remaining authentication checks, the demo video, and the Devpost entry.
 - Setup steps a judge can follow.
 - Architecture summary kept consistent with the code.
 - Technical walkthrough video.
