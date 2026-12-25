@@ -45,7 +45,7 @@ The success text is darker than the mark so small labels stay readable on the li
 
 The logo is an inline shield with three ledger lines in `frontend/components/brand/logo.tsx`. Cards use a medium radius. Statuses pair a word with an icon.
 
-The overview separates source counts from decisions. Outstanding, stored discrepancy, observed difference, and unresolved exposure come from the current completed run of each dataset. Confirmed outstanding of zero is labeled when unresolved cases remain. Unresolved exposure is labeled as not a confirmed loss. The interactive ring compares automatic approvals, reviewer approvals and pending reviews on those current runs. It does not combine unmatched source rows with decisions. Audit and review shortcuts lead to their respective workspace pages.
+The overview separates source counts from decisions. Outstanding, stored discrepancy, observed difference, and unresolved exposure come from the current completed run of each dataset. Confirmed outstanding of zero is labeled when unresolved cases remain. Unresolved exposure is labeled as not a confirmed loss. Financial labels and amounts stay on one line. The summary uses four columns on a wide card, two columns at intermediate widths, and one column on a narrow card. Longer calculation notes stay in the Calculation disclosure. The interactive ring compares automatic approvals, reviewer approvals and pending reviews on those current runs. It does not combine unmatched source rows with decisions. Audit and review shortcuts lead to their respective workspace pages. Currency selectors keep the eight codes in a fixed order and align the flag, name, ISO code, and symbol.
 
 The run explorer exposes source evidence and expandable investigation and integrity results. Starting another run for a dataset that already has human-authorized decisions shows the fresh-reconciliation notice and requires an explicit confirmation. The review queue defaults to current actionable reviews and has a Superseded filter for earlier read-only reviews. The review form clears its draft on case or filter changes. The benchmark chart uses recorded scenario scores, with source paths and limitations in expandable details. Settings refreshes the workspace list after creation.
 
@@ -106,7 +106,7 @@ The shared responsive layout and transitions are in `components/landing/evidence
 
 - `components/layout/product-shell.tsx` — sidebar, mobile sheet, breadcrumbs, workspace selector, theme switch, account menu.
 - `components/shared/data-state.tsx` — loading and failed requests. A failed request is not rendered as an empty workspace.
-- `lib/formatters/money.ts` — formats integer minor units for USD, INR, EUR, GBP, AED, SGD, CAD, and AUD. It does not divide through a JavaScript number. INR uses Indian grouping. Unsupported codes and unsafe integers render as unavailable. An unknown amount stays unknown. Formatting uses the record, dataset, or workspace currency, not the user's default preference.
+- `lib/formatters/money.ts` — formats integer minor units for USD, INR, EUR, GBP, AED, SGD, CAD, and AUD. It does not divide through a JavaScript number. INR uses Indian grouping. AED keeps the dirham sign before the digits. Unsupported codes and unsafe integers render as unavailable. An unknown amount stays unknown. Formatting uses the record, dataset, or workspace currency, not the user's default preference.
 - `lib/formatters/labels.ts` — lifecycle, processing mode, review state, and audit descriptions. A review comment must be at least 12 characters.
 - `lib/api/client.ts` — `apiRequest` with the session bearer token. Error codes cover 401, 404, 409, 422, 429, and 503.
 - `lib/api/finance.ts` — typed readers and writers for the financial routes.
@@ -161,7 +161,7 @@ npm run build
 npm run test:e2e
 ```
 
-The dashboard suite starts a development preview server on port 3088. It uses fixture data and exercises all ten routes in Chromium and WebKit, including light and dark appearance, theme persistence, the light silver Outstanding card, immediate sidebar selection, the eight-currency selector, and INR grouping.
+The dashboard suite starts a development preview server on port 3088. It uses fixture data and exercises all ten routes in Chromium and WebKit, including light and dark appearance, theme persistence, the light silver Outstanding card, immediate sidebar selection, the eight-currency selector, INR grouping, and overview amount layout at the representative viewport widths.
 
 Start the local API on port 8000 for the unauthenticated profile assertion. Playwright starts the production frontend server. Chromium and WebKit cover the landing page, its fixed light appearance, fixed light sign-in with Google and GitHub marks, the unsigned `/app` redirect, and the production 404 for `/dev/preview`. Those tests do not upload a file or record a review.
 

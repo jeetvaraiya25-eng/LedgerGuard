@@ -57,7 +57,9 @@ export function formatCents(cents: number | string, currency = DEFAULT_CURRENCY)
   const whole = code === "INR" ? groupIndian(wholeDigits) : groupWestern(wholeDigits)
   const fraction = padded.slice(-2)
   const symbol = SYMBOLS[code] ?? code
-  const amount = `${symbol}${whole}.${fraction}`
+  // Arabic letters make the following digits reorder to the left of the symbol.
+  // A left-to-right mark keeps the dirham sign before the amount without changing the value.
+  const amount = `${symbol}${code === "AED" ? "\u200E" : ""}${whole}.${fraction}`
   const labeled = code === "USD" || code === "INR" || code === "EUR" || code === "GBP" || code === "AED" ? amount : `${amount} ${code}`
   return `${parsed.negative ? "-" : ""}${labeled}`
 }

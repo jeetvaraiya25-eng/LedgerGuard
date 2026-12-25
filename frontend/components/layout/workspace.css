@@ -25,7 +25,7 @@
   min-height: 100dvh;
   font-variant-numeric: tabular-nums;
   accent-color: var(--primary);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .dark .workspace:not(.lg-light) {
   color-scheme: dark;
@@ -113,6 +113,7 @@
 .workspace table { border-collapse:collapse }
 .workspace th { background:var(--muted); font-size:12px; white-space:nowrap }
 .workspace :is(td,th) { padding:.85rem 1rem; overflow-wrap:normal }
+.workspace .num { white-space: nowrap; }
 .workspace tbody tr:last-child { border:0 }
 .workspace tbody tr:hover, .workspace tr[data-selected=true], .workspace li button[aria-pressed=true] { background:var(--muted) }
 .workspace li button[aria-pressed=true], .workspace tr[data-selected=true] td:first-child { box-shadow: inset 3px 0 var(--primary) }
@@ -127,25 +128,47 @@
 .workspace input[type=file]::file-selector-button { cursor:pointer; background:var(--muted); padding:.5rem .75rem; border-radius:8px; margin-right:.75rem }
 .balances {
   display:grid;
-  grid-template-columns: repeat(2,minmax(0,1fr)) auto;
-  align-items:center;
-  gap:1rem;
-  padding:clamp(1.2rem,2.5vw,2.6rem);
+  grid-template-columns: repeat(4, minmax(11.5rem, 1fr));
+  align-items:start;
+  gap:1.15rem 1.35rem;
+  width:100%;
+  min-width:0;
+  padding:clamp(1.2rem,2.5vw,2.2rem);
   background:radial-gradient(ellipse at 95% 140%,#495253,transparent 64%),linear-gradient(120deg,#26292b,#111314);
   border:1px solid #383c3c;
   color:#ccd1d1;
   border-radius:20px;
   font-size:.82rem;
 }
-.balances strong { display:block; color:white; font-weight:500; font-size:clamp(1.9rem,3.2vw,3rem); letter-spacing:-.055em; margin:.25rem 0 }
-.balances a { display:flex; align-items:center; gap:1.2rem; border:1px solid #ffffff40; color:white; padding:10px 15px; border-radius:30px; width:fit-content }
+.balance-metric { min-width:0; }
+.balance-label { display:block; overflow-wrap:normal; }
+.balance-note { margin:.15rem 0 0; line-height:1.45; overflow-wrap:break-word; }
+.balances strong {
+  display:block;
+  color:white;
+  font-weight:500;
+  font-size:clamp(1.15rem, 1.7vw, 2.05rem);
+  letter-spacing:-.045em;
+  line-height:1.15;
+  margin:.28rem 0;
+  white-space:nowrap;
+  overflow-wrap:normal;
+  font-variant-numeric:tabular-nums;
+}
+.balances a { display:flex; align-items:center; gap:1.2rem; border:1px solid #ffffff40; color:white; padding:10px 15px; border-radius:30px; width:fit-content; grid-column:1/-1; justify-self:start; white-space:nowrap }
 .balances a:hover { background:#ffffff18 }
+@media (max-width: 1279px) {
+  .balances { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .balances strong { font-size:clamp(1.25rem, 2.6vw, 1.9rem); }
+}
+@media (max-width: 640px) {
+  .balances { grid-template-columns: minmax(0, 1fr); }
+  .balances strong { font-size:clamp(1.35rem, 6.4vw, 1.85rem); }
+}
 .workspace .stage-icon { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem }
 .workspace .stage-icon svg { color:var(--foreground) }
 @media(max-width:760px) {
-  .balances { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .balances a { grid-column:1/-1 }
-  .balances strong { font-size:clamp(1.3rem,5.6vw,2rem) }
   .workspace .steps li { font-size:11px; padding:8px 2px; text-align:center }
   .workspace header { gap:4px }
   .workspace header > div { gap:4px }
@@ -179,7 +202,7 @@
     flex-wrap:wrap;
     padding:6px 16px;
     text-align:right;
-    overflow-wrap:anywhere;
+    overflow-wrap:break-word;
     white-space:normal;
     max-width:none;
     box-shadow:none;
@@ -572,6 +595,21 @@ html:has(.workspace) { scroll-behavior:auto; scroll-padding-top:1rem }
   min-height:40px; padding:8px 11px; border-radius:10px; cursor:pointer;
   white-space:nowrap;
 }
+.dashboard-select-value { min-width:0; overflow:hidden; }
+.currency-choice {
+  display:grid;
+  grid-template-columns: 1.8rem minmax(7.5rem, 1fr) 2.7rem 2.9rem;
+  align-items:center;
+  column-gap:.55rem;
+  width:100%;
+  min-width:0;
+}
+.currency-flag { text-align:center; line-height:1; }
+.currency-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.currency-code, .currency-symbol { font-variant-numeric:tabular-nums; white-space:nowrap; direction:ltr; unicode-bidi:isolate; }
+.currency-symbol { text-align:right; }
+.workspace .num { direction:ltr; unicode-bidi:isolate; }
+.dashboard-menu .currency-choice { padding-right:.15rem; }
 .dashboard-menu [data-highlighted] { background:#829c9929 }
 .dashboard-menu [data-selected] { background:#daf1e8; color:#1d4036 }
 .dark .dashboard-menu [data-selected] { background:#23453c; color:#e7f7f1 }

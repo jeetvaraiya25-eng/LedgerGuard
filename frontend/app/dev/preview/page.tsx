@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation"
 
-import { OverviewView } from "@/components/dashboard/overview-view"
-import { previewSummary } from "@/lib/fixtures/preview-data"
+import { PreviewOverview } from "@/components/dashboard/preview-overview"
 
-export default function PreviewOverview() {
+export default function Page() {
   if (process.env.NODE_ENV === "production") notFound()
-  return <OverviewView previewSummary={previewSummary} />
+  return <PreviewOverview />
 }

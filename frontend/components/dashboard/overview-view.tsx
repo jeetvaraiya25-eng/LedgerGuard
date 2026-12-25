@@ -26,6 +26,11 @@ import { auditDescription, modeLabel } from "@/lib/formatters/labels"
 import { formatTimestamp } from "@/lib/formatters/money"
 import type { WorkspaceSummary } from "@/types/finance"
 
+function CalculationNote({ note }: { note?: string }) {
+  if (!note) return null
+  return <details><summary>Calculation</summary>{note}</details>
+}
+
 function OverviewBody({ summary, hrefBase }: { summary: WorkspaceSummary; hrefBase: string }) {
   const [focus, setFocus] = useState<number | null>(null)
   if (summary.dataset_count === 0 && summary.run_count === 0 && !summary.pending_reviews && !summary.recent_activity?.length) {
@@ -84,35 +89,38 @@ function OverviewBody({ summary, hrefBase }: { summary: WorkspaceSummary; hrefBa
         </Link>
       } />
       <section aria-label="Financial summary" className="balances">
-        <div>
-          Authorized settlement
+        <div className="balance-metric">
+          <span className="balance-label">Authorized settlement</span>
           <strong>{formatBalance(summary.authorized_allocation_cents, summary.amounts_available, summary.currency)}</strong>
-          Invoice amounts counted once on the current run of each dataset
-          {summary.aggregate_notes.authorized_allocation_cents ? <details><summary>Calculation</summary>{summary.aggregate_notes.authorized_allocation_cents}</details> : null}
+          <CalculationNote note={summary.aggregate_notes.authorized_allocation_cents} />
         </div>
-        <div>
-          Outstanding
+        <div className="balance-metric">
+          <span className="balance-label">Outstanding</span>
           <strong>{formatBalance(summary.outstanding_cents, summary.amounts_available, summary.currency)}</strong>
-          {summary.outstanding_known === false ? "Confirmed outstanding excludes unconfirmed cases." : "Confirmed outstanding"}
-          {summary.aggregate_notes.outstanding_cents ? <details><summary>Calculation</summary>{summary.aggregate_notes.outstanding_cents}</details> : null}
+          {summary.outstanding_known === false ? <p className="balance-note">Confirmed outstanding excludes unconfirmed cases.</p> : null}
+          <CalculationNote note={summary.aggregate_notes.outstanding_cents} />
         </div>
-        <div>
-          Discrepancies
+        <div className="balance-metric">
+          <span className="balance-label">Discrepancies</span>
           <strong>{formatBalance(summary.discrepancy_cents, summary.amounts_available, summary.currency)}</strong>
-          {formatCount(summary.discrepancy_count)} {summary.discrepancy_count === 1 ? "decision" : "decisions"}
-          {typeof summary.observed_shortfall_cents === "number" && summary.observed_shortfall_cents !== summary.discrepancy_cents
-            ? ` Observed difference ${formatBalance(summary.observed_shortfall_cents, summary.amounts_available, summary.currency)}.`
-            : null}
-          {summary.observed_shortfall_unknown ? ` ${formatCount(summary.observed_shortfall_unknown)} observed differences unknown.` : null}
-          {summary.aggregate_notes.discrepancy_cents ? <details><summary>Calculation</summary>{summary.aggregate_notes.discrepancy_cents}</details> : null}
+          <p className="balance-note">
+            {formatCount(summary.discrepancy_count)} {summary.discrepancy_count === 1 ? "decision" : "decisions"}
+            {typeof summary.observed_shortfall_cents === "number" && summary.observed_shortfall_cents !== summary.discrepancy_cents
+              ? `. Observed difference ${formatBalance(summary.observed_shortfall_cents, summary.amounts_available, summary.currency)}.`
+              : null}
+            {summary.observed_shortfall_unknown ? ` ${formatCount(summary.observed_shortfall_unknown)} observed differences unknown.` : null}
+          </p>
+          <CalculationNote note={summary.aggregate_notes.discrepancy_cents} />
         </div>
-        <div>
-          Unresolved exposure
+        <div className="balance-metric">
+          <span className="balance-label">Unresolved exposure</span>
           <strong>{formatBalance(summary.unresolved_exposure_cents, summary.amounts_available, summary.currency)}</strong>
-          Not a confirmed loss
-          {summary.unresolved_exposure_unknown ? `. ${formatCount(summary.unresolved_exposure_unknown)} cases unknown and excluded.` : "."}
-          {summary.historical_open_reviews ? ` ${formatCount(summary.historical_open_reviews)} historical reviews remain open.` : null}
-          {summary.aggregate_notes.unresolved_exposure_cents ? <details><summary>Calculation</summary>{summary.aggregate_notes.unresolved_exposure_cents}</details> : null}
+          <p className="balance-note">
+            Not a confirmed loss
+            {summary.unresolved_exposure_unknown ? `. ${formatCount(summary.unresolved_exposure_unknown)} cases unknown and excluded.` : "."}
+            {summary.historical_open_reviews ? ` ${formatCount(summary.historical_open_reviews)} historical reviews remain open.` : null}
+          </p>
+          <CalculationNote note={summary.aggregate_notes.unresolved_exposure_cents} />
         </div>
         <Link href={`${hrefBase}/reviews`}>Review queue <ArrowUpRight size={16} /></Link>
       </section>

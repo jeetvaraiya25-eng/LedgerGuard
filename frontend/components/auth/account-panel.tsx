@@ -293,7 +293,7 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
           <Button type="submit" disabled={busy || created}>{created ? "Workspace created" : busy ? "Working…" : "Create workspace"}</Button>
           </div>
           <label className="block text-sm font-medium" htmlFor="workspace-currency">Workspace currency</label>
-          <DashboardSelect id="workspace-currency" className="w-full max-w-md" value={workspaceCurrency} options={currencyOptions()} disabled={busy || created} onChange={setWorkspaceCurrency} />
+          <DashboardSelect id="workspace-currency" className="w-full max-w-md" currency value={workspaceCurrency} options={currencyOptions()} disabled={busy || created} onChange={setWorkspaceCurrency} />
           <p className="text-sm leading-6 text-muted-foreground">This currency stays with the workspace. Financial records are not converted.</p>
         </form>
   )
@@ -350,7 +350,7 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
           Your default currency applies to new workspaces. Existing financial records are not converted or modified.
         </p>
         <label className="block text-sm font-medium" htmlFor="default-currency">Default currency</label>
-        <DashboardSelect id="default-currency" className="w-full max-w-md" value={defaultCurrency} options={currencyOptions()} disabled={busy} onChange={setDefaultCurrency} />
+        <DashboardSelect id="default-currency" className="w-full max-w-md" currency value={defaultCurrency} options={currencyOptions()} disabled={busy} onChange={setDefaultCurrency} />
         <Button type="submit" disabled={busy}>Save currency</Button>
         {currencyMessage ? <p className="text-sm leading-6 text-muted-foreground">{currencyMessage}</p> : null}
       </form>

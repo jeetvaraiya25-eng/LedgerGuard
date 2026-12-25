@@ -8,5 +8,5 @@ test("the currency registry lists the eight supported codes", () => {
   assert.equal(normalizeCurrency("inr"), "INR")
   assert.equal(normalizeCurrency("JPY"), null)
   assert.equal(currencyOptions().length, 8)
-  assert.match(currencyLabel("INR"), /Indian Rupee \(INR\)/)
+  assert.match(currencyLabel("INR"), /Indian Rupee INR/)
 })

@@ -1,3 +1,4 @@
+import { normalizeCurrency } from "@/lib/currency"
 import type { AuditItem, FinancialRecord, ReconciliationRun, ReviewItem, WorkspaceSummary } from "@/types/finance"
 
 /** Synthetic six-row demonstration used only by the development preview. */
@@ -119,6 +120,49 @@ export const previewSupersededReview: ReviewItem = {
   actionable: false,
   superseded: true,
   superseded_reason: "This review belongs to an earlier reconciliation run. A later completed run is now current, so this review is preserved for inspection and cannot authorize a settlement.",
+}
+
+const LARGE_TOTALS: Record<string, { authorized: number; outstanding: number; discrepancy: number; exposure: number }> = {
+  USD: { authorized: 125000050, outstanding: 0, discrepancy: 27500, exposure: 125000050 },
+  INR: { authorized: 35000400000, outstanding: 600000, discrepancy: 600000, exposure: 125000050 },
+  EUR: { authorized: 125050, outstanding: 0, discrepancy: 125050, exposure: 125050 },
+  GBP: { authorized: 980000075, outstanding: 125000, discrepancy: 450000, exposure: 980000075 },
+  AED: { authorized: 125000050, outstanding: 27500, discrepancy: 27500, exposure: 600000 },
+  SGD: { authorized: 125000050, outstanding: 27500, discrepancy: 0, exposure: 27500 },
+  CAD: { authorized: 125000050, outstanding: 600000, discrepancy: 27500, exposure: 125000 },
+  AUD: { authorized: 125000050, outstanding: 0, discrepancy: 600000, exposure: 27500 },
+}
+
+export function previewCurrencyCode(value: string | null | undefined): string {
+  return normalizeCurrency(value) ?? "USD"
+}
+
+export function previewSummaryFor(currencyValue?: string | null, scale?: string | null): WorkspaceSummary {
+  const currency = previewCurrencyCode(currencyValue)
+  if (scale !== "large" && currency === "USD") return previewSummary
+  const totals = scale === "large" ? LARGE_TOTALS[currency] : null
+  return {
+    ...previewSummary,
+    currency,
+    authorized_allocation_cents: totals?.authorized ?? previewSummary.authorized_allocation_cents,
+    outstanding_cents: totals?.outstanding ?? previewSummary.outstanding_cents,
+    outstanding_known: scale === "unknown" ? false : previewSummary.outstanding_known,
+    discrepancy_cents: totals?.discrepancy ?? previewSummary.discrepancy_cents,
+    observed_shortfall_cents: totals?.discrepancy ?? previewSummary.observed_shortfall_cents,
+    unresolved_exposure_cents: totals?.exposure ?? previewSummary.unresolved_exposure_cents,
+    amounts_available: scale !== "unavailable",
+    aggregate_notes: currency === "USD" ? previewSummary.aggregate_notes : {},
+  }
+}
+
+export function previewRecordsFor(currencyValue?: string | null): FinancialRecord[] {
+  const currency = previewCurrencyCode(currencyValue)
+  return previewRecords.map((row) => ({ ...row, currency }))
+}
+
+export function previewReviewsFor(currencyValue?: string | null): ReviewItem[] {
+  const currency = previewCurrencyCode(currencyValue)
+  return [previewReview, previewSupersededReview].map((item) => ({ ...item, currency }))
 }
 
 export const previewAudit: AuditItem[] = previewSummary.recent_activity

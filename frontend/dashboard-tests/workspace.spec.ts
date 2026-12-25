@@ -303,13 +303,13 @@ test("settings preview lists the eight currencies and formats INR with Indian gr
   await page.goto(base + "/settings")
   await expect(page.getByText("Your default currency applies to new workspaces. Existing financial records are not converted or modified.")).toBeVisible()
   await page.getByRole("combobox", { name: "Default currency" }).click()
-  await expect(page.getByRole("option", { name: /Indian Rupee \(INR\)/ })).toBeVisible()
+  await expect(page.getByRole("option", { name: /Indian Rupee/ })).toBeVisible()
   await expect(page.getByRole("option")).toHaveCount(8)
-  await page.getByRole("option", { name: /Indian Rupee \(INR\)/ }).click()
+  await page.getByRole("option", { name: /Indian Rupee/ }).click()
   await expect(page.getByText("₹12,50,000.50")).toBeVisible()
   await page.getByRole("combobox", { name: "Workspace currency" }).click()
-  await page.getByRole("option", { name: /Euro \(EUR\)/ }).click()
-  await expect(page.getByRole("combobox", { name: "Workspace currency" })).toContainText("Euro (EUR)")
+  await page.getByRole("option", { name: /Euro/ }).click()
+  await expect(page.getByRole("combobox", { name: "Workspace currency" })).toContainText("Euro")
 })
 
 test("new reconciliation preview shows the workspace currency", async ({ page }) => {
@@ -353,6 +353,198 @@ test("light mobile drawer keeps unselected New reconciliation readable", async (
     return (lighter + 0.05) / (darker + 0.05)
   })
   expect(contrast).toBeGreaterThanOrEqual(4.5)
+})
+
+const currencyCases = [
+  { code: "USD", amount: "$1,250,000.50", record: "$50.00", review: "$60.00" },
+  { code: "INR", amount: "₹35,00,04,000.00", record: "₹50.00", review: "₹60.00" },
+  { code: "EUR", amount: "€1,250.50", record: "€50.00", review: "€60.00" },
+  { code: "GBP", amount: "£9,800,000.75", record: "£50.00", review: "£60.00" },
+  { code: "AED", amount: "د.إ\u200E1,250,000.50", record: "د.إ\u200E50.00", review: "د.إ\u200E60.00" },
+  { code: "SGD", amount: "S$1,250,000.50 SGD", record: "S$50.00 SGD", review: "S$60.00 SGD" },
+  { code: "CAD", amount: "CA$1,250,000.50 CAD", record: "CA$50.00 CAD", review: "CA$60.00 CAD" },
+  { code: "AUD", amount: "A$1,250,000.50 AUD", record: "A$50.00 AUD", review: "A$60.00 AUD" },
+] as const
+
+async function assertOverviewLayout(page: import("@playwright/test").Page) {
+  const card = page.locator(".balances")
+  await expect(card).toBeVisible()
+  const report = await card.evaluate((node) => {
+    const cardBox = node.getBoundingClientRect()
+    const metrics = [...node.querySelectorAll(".balance-metric")].map((metric) => {
+      const label = metric.querySelector(".balance-label")
+      const amount = metric.querySelector("strong")
+      const labelBox = label?.getBoundingClientRect()
+      const amountBox = amount?.getBoundingClientRect()
+      const amountStyle = amount ? getComputedStyle(amount) : null
+      return {
+        width: metric.getBoundingClientRect().width,
+        labelWidth: labelBox?.width ?? 0,
+        labelHeight: labelBox?.height ?? 0,
+        amountWidth: amountBox?.width ?? 0,
+        amountHeight: amountBox?.height ?? 0,
+        amountText: amount?.textContent ?? "",
+        fontSize: amountStyle ? Number.parseFloat(amountStyle.fontSize) : 0,
+        whiteSpace: amountStyle?.whiteSpace ?? "",
+      }
+    })
+    const overlaps = metrics.some((metric, index) => {
+      const current = node.querySelectorAll(".balance-metric")[index]?.querySelector("strong")?.getBoundingClientRect()
+      const next = node.querySelectorAll(".balance-metric")[index + 1]?.querySelector("strong")?.getBoundingClientRect()
+      if (!current || !next) return false
+      const sameRow = Math.abs(current.top - next.top) < 8
+      return sameRow && current.right > next.left + 1
+    })
+    return {
+      cardWidth: cardBox.width,
+      cardHeight: cardBox.height,
+      columns: getComputedStyle(node).gridTemplateColumns,
+      overflowWrap: getComputedStyle(node).overflowWrap,
+      pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
+      metrics,
+      overlaps,
+    }
+  })
+  expect(report.cardWidth).toBeGreaterThan(280)
+  expect(report.cardHeight).toBeLessThan(560)
+  expect(report.pageOverflow).toBeLessThanOrEqual(1)
+  expect(report.overlaps).toBe(false)
+  expect(report.overflowWrap).not.toBe("anywhere")
+  for (const metric of report.metrics) {
+    expect(metric.width).toBeGreaterThan(140)
+    expect(metric.labelWidth).toBeGreaterThan(72)
+    expect(metric.labelHeight).toBeLessThan(36)
+    expect(metric.amountHeight).toBeLessThan(metric.fontSize * 1.8)
+    expect(metric.amountWidth).toBeGreaterThan(48)
+    expect(metric.whiteSpace).toBe("nowrap")
+    expect(metric.amountText.length).toBeGreaterThan(3)
+  }
+}
+
+async function assertAmountOrder(page: import("@playwright/test").Page, selector: string) {
+  const order = await page.locator(selector).first().evaluate((node) => {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+    const chars: { ch: string; left: number }[] = []
+    let current: Node | null
+    while ((current = walker.nextNode())) {
+      const value = current.textContent ?? ""
+      for (let index = 0; index < value.length; index += 1) {
+        const range = document.createRange()
+        range.setStart(current, index)
+        range.setEnd(current, index + 1)
+        chars.push({ ch: value[index], left: range.getBoundingClientRect().left })
+      }
+    }
+    const symbol = chars.find((item) => item.ch === "د")
+    const digit = chars.find((item) => /[0-9]/.test(item.ch))
+    const text = node.textContent ?? ""
+    if (!symbol || !digit) return { ok: false, text }
+    return { ok: digit.left > symbol.left + 1, text, symbolLeft: symbol.left, digitLeft: digit.left }
+  })
+  expect(order.ok, JSON.stringify(order)).toBe(true)
+}
+
+for (const width of [1920, 1440, 1280, 1024, 768, 390]) {
+  test(`overview amounts stay horizontal at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 980 })
+    await page.goto(base + "?currency=INR&scale=large")
+    await expect(page.locator(".balances strong").first()).toHaveText("₹35,00,04,000.00")
+    await assertOverviewLayout(page)
+    await page.getByRole("button", { name: /Activate to change theme|Change theme/ }).click()
+    await assertOverviewLayout(page)
+  })
+}
+
+test("eight currency overviews keep formatted amounts readable", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  for (const item of currencyCases) {
+    await page.goto(`${base}?currency=${item.code}&scale=large`)
+    await expect(page.locator(".balances strong").first()).toHaveText(item.amount)
+    await assertOverviewLayout(page)
+    if (item.code === "AED") await assertAmountOrder(page, ".balances strong")
+    await page.goto(`${base}/runs/preview-run?currency=${item.code}`)
+    await page.getByRole("tab", { name: "Source records" }).click()
+    await expect(page.locator(".num").first()).toHaveText(item.record)
+    if (item.code === "AED") await assertAmountOrder(page, ".num")
+    await page.goto(`${base}/reviews?currency=${item.code}`)
+    await expect(page.locator(".num").first()).toHaveText(item.review)
+    if (item.code === "AED") await assertAmountOrder(page, ".num")
+  }
+})
+
+for (const width of [1024, 390]) {
+  test(`long currency amounts stay horizontal at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 980 })
+    for (const item of currencyCases) {
+      await page.goto(`${base}?currency=${item.code}&scale=large`)
+      await expect(page.locator(".balances strong").first()).toHaveText(item.amount)
+      await assertOverviewLayout(page)
+      if (item.code === "AED") await assertAmountOrder(page, ".balances strong")
+    }
+  })
+}
+
+test("unknown overview amounts stay labeled and readable", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 })
+  await page.goto(base + "?currency=INR&scale=unknown")
+  await expect(page.getByText("Confirmed outstanding excludes unconfirmed cases.")).toBeVisible()
+  await expect(page.getByText("Not a confirmed loss.")).toBeVisible()
+  await assertOverviewLayout(page)
+  await page.goto(base + "?currency=GBP&scale=unavailable")
+  await expect(page.locator(".balances strong").first()).toHaveText("Unavailable")
+  await assertOverviewLayout(page)
+})
+
+test("currency selector keeps order, alignment, and keyboard choice", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(base + "/settings")
+  const trigger = page.getByRole("combobox", { name: "Default currency" })
+  const expected = ["USD", "INR", "EUR", "GBP", "AED", "SGD", "CAD", "AUD"]
+  for (const code of expected) {
+    await trigger.click()
+    const options = page.getByRole("option")
+    await expect(options).toHaveCount(8)
+    const labels = await options.evaluateAll((nodes) => nodes.map((node) => node.querySelector(".currency-code")?.textContent ?? ""))
+    expect(labels).toEqual(expected)
+    const boxes = await options.evaluateAll((nodes) => nodes.map((node) => {
+      const box = node.getBoundingClientRect()
+      const parts = [...node.querySelectorAll(".currency-flag, .currency-name, .currency-code, .currency-symbol")].map((part) => part.getBoundingClientRect())
+      return { top: box.top, bottom: box.bottom, left: box.left, width: box.width, parts: parts.map((part) => part.left) }
+    }))
+    for (let index = 1; index < boxes.length; index += 1) {
+      expect(boxes[index].top).toBeGreaterThanOrEqual(boxes[index - 1].bottom - 1)
+      expect(boxes[index].parts[0]).toBeCloseTo(boxes[0].parts[0], 0)
+    }
+    const menu = page.locator(".dashboard-menu")
+    const menuBox = await menu.boundingBox()
+    const triggerBox = await trigger.boundingBox()
+    expect(menuBox && triggerBox && Math.abs(menuBox.x - triggerBox.x) < 24).toBeTruthy()
+    await page.getByRole("option", { name: new RegExp(code) }).click()
+    await expect(trigger).toContainText(code)
+  }
+  await trigger.click()
+  await page.getByRole("option", { name: /US Dollar/ }).click()
+  await trigger.focus()
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("option")).toHaveCount(8)
+  await page.keyboard.press("ArrowDown")
+  await expect(page.getByRole("option", { name: /Indian Rupee/ })).toHaveAttribute("data-highlighted", "")
+  await page.keyboard.press("Enter")
+  await expect(trigger).toContainText("INR")
+  await page.getByRole("button", { name: /Activate to change theme|Change theme/ }).click()
+  await trigger.click()
+  await expect(page.getByRole("option")).toHaveCount(8)
+  await page.keyboard.press("Escape")
+})
+
+test("collapsed sidebar keeps overview amounts aligned", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(base + "?currency=INR&scale=large")
+  await page.getByRole("button", { name: "Collapse" }).click()
+  await assertOverviewLayout(page)
+  await page.reload()
+  await expect(page.locator(".balances strong").first()).toHaveText("₹35,00,04,000.00")
+  await assertOverviewLayout(page)
 })
 
 test.describe("phone touch navigation", () => {

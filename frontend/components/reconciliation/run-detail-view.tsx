@@ -16,7 +16,7 @@ import { cancelRun, createRun, getRun, getRunNotice, listDecisions, listEvents, 
 import { formatCents, formatCount, formatKnownCents, formatTimestampPrecise } from "@/lib/formatters/money"
 import { eventLabel } from "@/lib/formatters/labels"
 import { lifecycleLabel, lifecycleTone, modeLabel, sourceLabel } from "@/lib/formatters/labels"
-import { previewRecords, previewReview, previewRun } from "@/lib/fixtures/preview-data"
+import { previewRecordsFor, previewReview, previewRun } from "@/lib/fixtures/preview-data"
 import type { Decision, ExecutionItem, ReconciliationRun } from "@/types/finance"
 
 const tabs = ["Overview", "Source records", "Decisions", "Investigations", "Integrity", "Reviews", "Timeline"] as const
@@ -86,7 +86,8 @@ export function RunDetailView({ runId, preview = false }: { runId: string; previ
   const investigations = useResource(Boolean(run && enabled && tab === "Investigations"), `i-${runId}`, () => listInvestigations(workspace.token ?? "", runId))
   const integrity = useResource(Boolean(run && enabled && tab === "Integrity"), `g-${runId}`, () => listIntegrity(workspace.token ?? "", runId))
   const events = useResource(Boolean(run && enabled && tab === "Timeline"), `e-${runId}`, () => listEvents(workspace.token ?? "", runId))
-  const rows = preview ? previewRecords : (records.data?.items ?? [])
+  const previewCurrency = workspace.workspaceCurrency ?? "USD"
+  const rows = preview ? previewRecordsFor(previewCurrency) : (records.data?.items ?? [])
   const chosen = rows.find((row) => row.record_id === selected) ?? null
 
   async function cancel() {
@@ -243,8 +244,8 @@ export function RunDetailView({ runId, preview = false }: { runId: string; previ
               </table>
               {tab === "Decisions" && preview ? (
                 <div className="space-y-3 p-4 text-sm">
-                  <p>Authorized allocation: demo-bank-100, demo-ledger-100, demo-invoice-100 at <MoneyCell cents={5000} />. Source: automatic.</p>
-                  <p>Proposed shortfall for INV-200 is not an authorized allocation. Invoice <MoneyCell cents={10000} />, cash rows <MoneyCell cents={4000} />.</p>
+                  <p>Authorized allocation: demo-bank-100, demo-ledger-100, demo-invoice-100 at <MoneyCell cents={5000} currency={previewCurrency} />. Source: automatic.</p>
+                  <p>Proposed shortfall for INV-200 is not an authorized allocation. Invoice <MoneyCell cents={10000} currency={previewCurrency} />, cash rows <MoneyCell cents={4000} currency={previewCurrency} />.</p>
                 </div>
               ) : null}
             </div>

@@ -18,12 +18,12 @@ export function CurrencyPreview() {
           Your default currency applies to new workspaces. Existing financial records are not converted or modified.
         </p>
         <label className="block text-sm font-medium" htmlFor="default-currency">Default currency</label>
-        <DashboardSelect id="default-currency" className="w-full max-w-md" value={defaultCurrency} options={currencyOptions()} onChange={setDefaultCurrency} />
+        <DashboardSelect id="default-currency" className="w-full max-w-md" currency value={defaultCurrency} options={currencyOptions()} onChange={setDefaultCurrency} />
         <p className="num text-sm">Preview amount {formatCents(125000050, defaultCurrency)}</p>
       </section>
       <section className="space-y-3">
         <label className="block text-sm font-medium" htmlFor="workspace-currency">Workspace currency</label>
-        <DashboardSelect id="workspace-currency" className="w-full max-w-md" value={workspaceCurrency} options={currencyOptions()} onChange={setWorkspaceCurrency} />
+        <DashboardSelect id="workspace-currency" className="w-full max-w-md" currency value={workspaceCurrency} options={currencyOptions()} onChange={setWorkspaceCurrency} />
         <p className="text-sm leading-6 text-muted-foreground">This currency stays with the workspace. Financial records are not converted.</p>
       </section>
     </div>

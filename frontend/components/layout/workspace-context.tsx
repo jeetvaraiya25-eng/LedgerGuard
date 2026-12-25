@@ -4,8 +4,14 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react"
 
 import { ApiError } from "@/lib/api/client"
 import { listWorkspaces } from "@/lib/api/finance"
+import { normalizeCurrency } from "@/lib/currency"
 import { createBrowserSupabase } from "@/lib/supabase/browser"
 import { clearResourceCache } from "@/hooks/use-resource"
+
+function previewCurrency(): string {
+  if (typeof window === "undefined") return "USD"
+  return normalizeCurrency(new URLSearchParams(window.location.search).get("currency")) ?? "USD"
+}
 
 export type WorkspaceValue = {
   mode: "live" | "preview"
@@ -37,6 +43,16 @@ export function WorkspaceProvider({
   const [workspaces, setWorkspaces] = useState<{ id: string; name: string; currency?: string }[]>(
     mode === "preview" ? [{ id: "preview", name: "Sample workspace", currency: "USD" }] : [],
   )
+  useEffect(() => {
+    if (mode !== "preview") return
+    const sync = () => {
+      const currency = previewCurrency()
+      setWorkspaces([{ id: "preview", name: "Sample workspace", currency }])
+    }
+    sync()
+    window.addEventListener("popstate", sync)
+    return () => window.removeEventListener("popstate", sync)
+  }, [mode])
   const [workspaceId, setWorkspaceId] = useState<string | null>(mode === "preview" ? "preview" : null)
   const [status, setStatus] = useState<WorkspaceValue["status"]>(mode === "preview" ? "ready" : "loading")
   const [error, setError] = useState<string | null>(null)

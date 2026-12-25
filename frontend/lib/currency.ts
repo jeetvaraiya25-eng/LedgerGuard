@@ -31,7 +31,11 @@ export function normalizeCurrency(value: string | null | undefined): string | nu
 export function currencyLabel(code: string): string {
   const item = SUPPORTED_CURRENCIES.find((entry) => entry.code === code)
   if (!item) return code
-  return `${item.flag} ${item.name} (${item.code}) — ${item.symbol}`
+  return `${item.name} ${item.code} ${item.symbol}`
+}
+
+export function currencyChoice(code: string): SupportedCurrency | null {
+  return SUPPORTED_CURRENCIES.find((entry) => entry.code === code) ?? null
 }
 
 export function currencyOptions(): readonly (readonly [string, string])[] {

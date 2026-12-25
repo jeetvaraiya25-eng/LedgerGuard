@@ -35,7 +35,8 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
   const [submitting, setSubmitting] = useState(false)
   const enabled = !previewItems && workspace.status === "ready" && Boolean(workspace.token && workspace.workspaceId)
   const resource = useResource(enabled, `reviews-${workspace.workspaceId}-${status}-${scope}`, () => listReviews(workspace.token ?? "", workspace.workspaceId ?? "", status === "ALL" || scope === "superseded" ? undefined : status, scope))
-  const items = previewItems?.filter((item) => {
+  const previewCurrency = workspace.workspaceCurrency ?? "USD"
+  const items = previewItems?.map((item) => ({ ...item, currency: previewCurrency })).filter((item) => {
     if (scope === "superseded") return item.superseded === true
     if (item.superseded) return false
     return status === "ALL" || item.status === status
