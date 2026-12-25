@@ -5,6 +5,7 @@ import { useTheme } from "next-themes"
 import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 const themes = ["light", "dark", "system"] as const
 
@@ -14,7 +15,7 @@ const labels = {
   system: "System theme",
 } as const
 
-export function ThemeSwitcher() {
+export function ThemeSwitcher({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
 
@@ -34,7 +35,8 @@ export function ThemeSwitcher() {
       type="button"
       variant="outline"
       size="icon"
-      className="size-11"
+      className={cn("size-11", className)}
+      data-theme-switch=""
       aria-label={mounted ? `${labels[current]}. Activate to change theme.` : "Change theme"}
       onClick={() => {
         const index = themes.indexOf(current)

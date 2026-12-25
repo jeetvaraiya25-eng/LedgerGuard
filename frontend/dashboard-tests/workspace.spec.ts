@@ -85,7 +85,7 @@ test("mobile navigation, audit, lab, profile and sample controls", async ({ page
   await page.goto(base + "/new")
   await page.getByText("Use sample data").click()
   await expect(page.getByText("The preview does not create a dataset.")).toBeVisible()
-  await expect(page.getByRole("button", { name: /Activate to change theme/ })).toHaveCount(0)
+  await expect(page.getByRole("button", { name: /Activate to change theme/ })).toHaveCount(1)
   await expect(page.locator("header select")).toHaveCount(0)
   await page.locator("header summary").click()
   await expect(page.locator(".glass-menu")).toBeVisible()
@@ -121,7 +121,8 @@ test("overview ring stays centered and the navigation shares the page canvas", a
         && Math.abs(inner.top + inner.height / 2 - outer.top - outer.height * .625) < 1
     })).toBe(true)
     const canvas = "rgba(0, 0, 0, 0)"
-    expect(await page.locator(".workspace").evaluate(el => getComputedStyle(el, "::before").backgroundImage)).toContain("radial-gradient")
+    expect(await page.locator(".workspace").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(246, 247, 247)")
+    expect(await page.locator(".workspace").evaluate(el => getComputedStyle(el, "::before").backgroundImage)).not.toContain("radial-gradient")
     await expect(page.locator("header")).toHaveCSS("background-color", canvas)
     if (width > 1024) await expect(page.locator(".workspace > aside")).toHaveCSS("background-color", canvas)
   }
@@ -189,6 +190,67 @@ for (const width of [320, 390, 1280]) {
     await expect(tour).toBeHidden()
   })
 }
+
+test("theme switcher persists light and dark across dashboard routes", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 850 })
+  await page.goto(base)
+  await page.evaluate(() => window.localStorage.removeItem("ledgerguard-theme"))
+  await page.reload()
+  await expect(page.locator("html")).not.toHaveClass(/dark/)
+  await expect(page.locator(".workspace")).toHaveCSS("background-color", "rgb(246, 247, 247)")
+  const theme = page.getByRole("button", { name: /Activate to change theme/ })
+  await expect(theme).toBeVisible()
+  await theme.click()
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  await expect(page.locator(".workspace")).toHaveCSS("background-color", "rgb(16, 17, 18)")
+  expect(await page.evaluate(() => window.localStorage.getItem("ledgerguard-theme"))).toBe("dark")
+  await page.reload()
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  await expect(page.getByRole("button", { name: /Dark theme/ })).toBeVisible()
+  for (const path of paths) {
+    await page.goto(base + path, { waitUntil: "networkidle" })
+    await expect(page.locator("main h1")).toBeVisible()
+    await expect(page.locator("html")).toHaveClass(/dark/)
+    await expect(page.locator(".workspace")).toHaveCSS("background-color", "rgb(16, 17, 18)")
+    await expect(page.getByRole("button", { name: /Activate to change theme/ })).toHaveCount(1)
+  }
+  await page.getByRole("button", { name: /Activate to change theme/ }).click()
+  expect(await page.evaluate(() => window.localStorage.getItem("ledgerguard-theme"))).toBe("system")
+  await page.getByRole("button", { name: /Activate to change theme/ }).click()
+  await expect(page.locator("html")).not.toHaveClass(/dark/)
+  await expect(page.getByRole("button", { name: /Light theme/ })).toBeVisible()
+  expect(await page.evaluate(() => window.localStorage.getItem("ledgerguard-theme"))).toBe("light")
+  await page.reload()
+  await expect(page.locator("html")).not.toHaveClass(/dark/)
+  await expect(page.locator(".workspace")).toHaveCSS("background-color", "rgb(246, 247, 247)")
+})
+
+test("dropdown selected state stays readable in dark mode", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("ledgerguard-theme", "dark"))
+  await page.goto(base + "/resilience")
+  const trigger = page.getByRole("combobox", { name: /Fault scenario/ })
+  await trigger.click()
+  const selected = page.getByRole("option", { name: "Rate limiting" })
+  await expect(selected).toBeVisible()
+  await expect(selected).toHaveAttribute("data-selected", "")
+  const contrast = await selected.evaluate((node) => {
+    const style = getComputedStyle(node)
+    const parse = (value: string) => value.match(/\d+/g)?.slice(0, 3).map(Number) ?? [0, 0, 0]
+    const luminance = (rgb: number[]) => {
+      const channel = rgb.map((part) => {
+        const next = part / 255
+        return next <= 0.03928 ? next / 12.92 : ((next + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * channel[0] + 0.7152 * channel[1] + 0.0722 * channel[2]
+    }
+    const background = luminance(parse(style.backgroundColor))
+    const foreground = luminance(parse(style.color))
+    const lighter = Math.max(background, foreground)
+    const darker = Math.min(background, foreground)
+    return (lighter + 0.05) / (darker + 0.05)
+  })
+  expect(contrast).toBeGreaterThanOrEqual(4.5)
+})
 
 test.describe("phone touch navigation", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 667 } })

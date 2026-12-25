@@ -32,11 +32,18 @@
   --background: #101112;
   --foreground: #f4f6f6;
   --card: #1b1e1f;
+  --card-foreground: #f4f6f6;
+  --popover: #1b1e1f;
+  --popover-foreground: #f4f6f6;
   --secondary: #333638;
+  --secondary-foreground: #f4f6f6;
   --muted: #282c2d;
-  --muted-foreground: #adb5b6;
+  --muted-foreground: #c5cdce;
+  --accent: #282c2d;
+  --accent-foreground: #f4f6f6;
   --input: #43494a;
   --border: #343839;
+  --ring: #c4caca;
 }
 .workspace > aside {
   position: sticky;
@@ -65,6 +72,14 @@
   height: 35px;
   border-radius:50%;
   justify-content:center;
+}
+.workspace:not([data-setup]) header [data-theme-switch] {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border-color: var(--rim);
+  background: var(--glass);
+  color: var(--foreground);
 }
 .workspace header select { max-width:min(40vw, 13rem) }
 .workspace main { width:100%; max-width: 1440px; margin-inline:auto; padding:clamp(1.4rem,3vw,3rem) clamp(1rem,3vw,3rem) 5rem }
@@ -404,20 +419,9 @@ body:has(.workspace-drawer) [data-slot=sheet-overlay] {
 }
 
 /* Shared navigation surface */
- .workspace:not([data-setup]) {
+.workspace:not([data-setup]) {
   isolation:isolate;
   background:var(--background);
-}
-.workspace:not([data-setup])::before {
-  content:"";
-  position:fixed;
-  inset:0;
-  z-index:-1;
-  pointer-events:none;
-  background:
-    radial-gradient(ellipse 48% 85% at 0 0,#428c792d,transparent),
-    radial-gradient(ellipse 68% 36rem at 88% 0,#6ad3b72e,transparent),
-    radial-gradient(ellipse 60% 32rem at 20% 18rem,#829fdb20,transparent);
 }
 .workspace:not([data-setup]) header, .workspace > aside {
   background:transparent;
@@ -512,7 +516,7 @@ html:not(.dark) .workspace > aside > div:first-child svg { filter:invert(1) }
     padding-top:20px;
   }
   .page-heading:first-child > div:only-child {
-    max-width:calc(100% - 390px);
+    max-width:calc(100% - 440px);
     min-height:52px;
   }
   .page-heading:first-child > div:only-child h1 {
@@ -557,6 +561,7 @@ html:has(.workspace) { scroll-behavior:auto; scroll-padding-top:1rem }
 }
 .dashboard-menu [data-highlighted] { background:#829c9929 }
 .dashboard-menu [data-selected] { background:#daf1e8; color:#1d4036 }
+.dark .dashboard-menu [data-selected] { background:#23453c; color:#e7f7f1 }
 
 .workspace-tour {
   margin:auto;

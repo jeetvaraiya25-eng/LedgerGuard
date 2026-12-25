@@ -8,14 +8,32 @@ test("landing page states the product and keeps sign-in", async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/)
 })
 
-test("the workspace requires a session", async ({ page }) => {
+function expectSameOrigin(pageURL: string, baseURL: string) {
+  expect(new URL(pageURL).origin).toBe(new URL(baseURL).origin)
+}
+
+test("the workspace requires a session", async ({ page, baseURL }) => {
   await page.goto("/app")
   await expect(page).toHaveURL(/\/login\?next=%2Fapp/)
+  expectSameOrigin(page.url(), baseURL!)
 })
 
-test("benchmark claims stay on the signed-in route", async ({ page }) => {
+test("benchmark claims stay on the signed-in route", async ({ page, baseURL }) => {
   await page.goto("/app/benchmarks")
   await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Fbenchmarks/)
+  expectSameOrigin(page.url(), baseURL!)
+})
+
+test("protected-route redirects stay on the request origin", async ({ request, baseURL }) => {
+  for (const path of ["/app", "/app/settings", "/account"]) {
+    const response = await request.get(path, { maxRedirects: 0 })
+    expect(response.status()).toBe(307)
+    const location = response.headers().location
+    expect(location).toBeTruthy()
+    const resolved = new URL(location, baseURL)
+    expect(resolved.origin).toBe(new URL(baseURL!).origin)
+    expect(resolved.pathname).toBe("/login")
+  }
 })
 
 test("the development preview is absent from the production server", async ({ request }) => {
@@ -408,6 +426,12 @@ test("Explore demo guides visitors through the workflow and can be dismissed", a
 })
 
 test("LedgerGuard browser and home screen icons load", async ({ page, request }) => {
+  const approved = {
+    "icon.svg": "379192354b84b26dd5999ea9a52fe19bdfd7940ae40bc7a3d91caa68a87bd64f",
+    "ledgerguard-mono-v2.png": "fd09bc963205d7ce1289a52dee43550e01dcf21b3d163336f8b50f5c061d1960",
+    "apple-icon.png": "55807417ac8af3dd57a69b229c77cb157332dc43d3a918331718d0c94fd4294c",
+    "favicon.ico": "287845e587d2ee3a5f1a76f9b573b6ea0c7210dc320a71e41b85df5cb3f54310",
+  }
   for (const route of ["/", "/login", "/signup"]) {
     await page.goto(route)
     const icon = page.locator('link[rel~="icon"]')
@@ -415,10 +439,13 @@ test("LedgerGuard browser and home screen icons load", async ({ page, request })
     await expect(icon).toHaveAttribute("href", "/ledgerguard-mono-v2.png")
     await expect(page.locator('link[rel="apple-touch-icon"]')).toBeAttached()
   }
-  for (const file of ["icon.svg", "ledgerguard-mono-v2.png", "apple-icon.png", "favicon.ico"]) {
+  const { createHash } = await import("node:crypto")
+  for (const [file, hash] of Object.entries(approved)) {
     const response = await request.get("/" + file)
     expect(response.ok()).toBeTruthy()
     expect(response.headers()["content-type"]).toMatch(/^image\//)
-    if (file === "icon.svg") expect(await response.text()).toContain("#141B1A")
+    const body = await response.body()
+    expect(createHash("sha256").update(body).digest("hex")).toBe(hash)
+    if (file === "icon.svg") expect(body.toString()).toContain("#141B1A")
   }
 })

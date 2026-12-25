@@ -41,7 +41,7 @@ The dashboard scopes its palette and motion in `frontend/components/layout/works
 | Warning | `#D97706` |
 | Risk | `#DC2626` |
 
-The success text is darker than the mark so small labels stay readable on the light background. Dark mode uses `#34D399` for success text. The default theme is light. The preference is stored as `ledgerguard-theme`.
+The success text is darker than the mark so small labels stay readable on the light background. Dark mode uses `#34D399` for success text. The default theme is light. The preference is stored as `ledgerguard-theme`. The dashboard header includes the theme switch. First-workspace setup stays light and hides that control. The public landing page stays light even when a dark preference is stored.
 
 The logo is an inline shield with three ledger lines in `frontend/components/brand/logo.tsx`. Cards use a medium radius. Statuses pair a word with an icon.
 
@@ -161,7 +161,7 @@ npm run build
 npm run test:e2e
 ```
 
-The dashboard suite starts a development preview server on port 3088. It uses fixture data and exercises all ten routes in Chromium and WebKit. The settings preview only exposes appearance controls.
+The dashboard suite starts a development preview server on port 3088. It uses fixture data and exercises all ten routes in Chromium and WebKit, including light and dark appearance and theme persistence.
 
 Start the local API on port 8000 for the unauthenticated profile assertion. Playwright starts the production frontend server. Chromium and WebKit cover the landing page, its fixed light appearance, fixed light sign-in with Google and GitHub marks, the unsigned `/app` redirect, and the production 404 for `/dev/preview`. Those tests do not upload a file or record a review.
 
@@ -182,11 +182,11 @@ Design references include [Muzli dashboard examples](https://muz.li/blog/best-da
 
 Workspace setup now shares the light authentication background and hides the theme control. Dashboard appearance preferences resume after setup. The public navigation expands at 1120 px. Explore demo opens the selected reconciliation case and a five-step tour with previous, next and exit controls. Public pages set a light document canvas for overscroll.
 
-The dashboard follows the current appearance without a theme button. A single workspace uses a static label. Multiple workspaces open a separate menu below the label. The profile menu closes on Escape or an outside click.
+The dashboard header includes the theme switch. A single workspace uses a static label. Multiple workspaces open a separate menu below the label. The profile menu closes on Escape or an outside click.
 
-The dashboard uses a single background across desktop navigation, header and content. The decision ring has a centered inset and Recent activity uses plain timestamped rows.
+The dashboard uses a single neutral background across desktop navigation, header and content. Light mode uses `#F6F7F7`. Dark mode uses `#101112`. The decision ring has a centered inset and Recent activity uses plain timestamped rows.
 
-Overview uses one shared teal and slate gradient. Decision shares and counts follow the [Carbon chart anatomy guidance](https://www.carbondesignsystem.com/building-blocks/data-visualization/chart-anatomy).
+Decision shares and counts follow the [Carbon chart anatomy guidance](https://www.carbondesignsystem.com/building-blocks/data-visualization/chart-anatomy).
 
 The open decision arc uses rounded ends and a responsive legend. Select a category to see its count and percentage.
 

@@ -12,6 +12,7 @@ import { ChevronLeft, Menu, PanelLeft } from "lucide-react"
 
 import { Logo } from "@/components/brand/logo"
 import { productNav } from "@/components/layout/navigation"
+import { ThemeSwitcher } from "@/components/layout/theme-switcher"
 import { Check, ChevronDown, Layers, LogOut, Settings } from "lucide-react"
 import { WorkspaceProvider, useWorkspace } from "@/components/layout/workspace-context"
 import { DataState } from "@/components/shared/data-state"
@@ -62,7 +63,7 @@ function NavLinks({ preview, collapsed, onNavigate }: { preview: boolean; collap
                   title={item.label}
                   className={cn(
                     "flex min-h-10 items-center gap-3 rounded-md px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring",
-                    active ? "bg-sidebar-accent text-white" : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-white",
+                    active ? "bg-sidebar-accent text-sidebar-foreground" : "text-sidebar-foreground/80 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
                     collapsed && "justify-center px-0",
                   )}
                 >
@@ -186,6 +187,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
             </>}
           </div>
           <div className="flex items-center gap-2">
+            {!setup && <ThemeSwitcher />}
             {!setup && workspace.workspaceName && (workspace.workspaces.length === 1 ? (
               <span role="group" aria-label="Workspace" className="workspace-label"><Layers size={16} aria-hidden="true" /><span>{workspace.workspaceName}</span></span>
             ) : (

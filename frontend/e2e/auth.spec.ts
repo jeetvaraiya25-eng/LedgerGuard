@@ -34,6 +34,7 @@ test("public auth pages and the protected account route", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible()
   await page.goto("/account")
   await expect(page).toHaveURL(/\/login\?next=%2Faccount/)
+  expect(new URL(page.url()).pathname).toBe("/login")
 })
 
 test("signup validation blocks a short password and a mismatch", async ({ page }) => {
@@ -169,21 +170,24 @@ for (const provider of ["Google", "GitHub"]) {
     test(`${provider} starts PKCE from ${path}`, async ({ page }) => {
       await mockSupabase(page, route => route.fulfill({ status: 200, contentType: "text/html", body: "<title>stopped</title>" }))
       await page.goto(path)
+      const origin = new URL(page.url()).origin
       const start = page.waitForRequest(request => request.url().includes("/authorize"))
       await page.getByRole("button", { name: "Continue with " + provider }).click()
       const params = new URL((await start).url()).searchParams
       expect(params.get("provider")).toBe(provider.toLowerCase())
-      expect(params.get("redirect_to")).toContain("http://localhost:3000/auth/callback")
+      expect(params.get("redirect_to")).toContain(`${origin}/auth/callback`)
       expect(params.get("code_challenge_method")?.toLowerCase()).toBe("s256")
       expect(Boolean(params.get("code_challenge"))).toBe(true)
     })
   }
 }
 
-test("session POST redirects as GET and rejects cross-origin requests", async ({ request }) => {
+test("session POST redirects as GET and rejects cross-origin requests", async ({ request, baseURL }) => {
   const response = await request.post("/auth/session", { headers: { Origin: "https://example.invalid" }, form: {}, maxRedirects: 0 })
   expect(response.status()).toBe(303)
-  expect(response.headers().location).toContain("/login?error=verify")
+  const location = response.headers().location
+  expect(location).toContain("/login?error=verify")
+  expect(new URL(location, baseURL).origin).toBe(new URL(baseURL!).origin)
 })
 
 test("wrong recovery type and expired links cannot start a reset", async ({ page }) => {
@@ -195,18 +199,21 @@ test("wrong recovery type and expired links cannot start a reset", async ({ page
   await expect(alert(page)).toContainText("expired")
 })
 
-test("cancelled provider and consumed confirmation links are explained", async ({ page }) => {
+test("cancelled provider and consumed confirmation links are explained", async ({ page, baseURL }) => {
   await page.goto("/auth/callback?error=access_denied")
   await expect(page).toHaveURL(/error=cancelled/)
+  expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin)
   await expect(alert(page)).toContainText("cancelled")
 
   await page.goto("/auth/confirm?error=access_denied&error_code=otp_expired")
   await expect(page).toHaveURL(/error=consumed/)
+  expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin)
   await expect(alert(page)).toContainText("already used")
   await expect(page.getByRole("button", { name: "Resend confirmation email" })).toBeVisible()
 
   await page.goto("/auth/confirm")
   await expect(page).toHaveURL(/error=missing/)
+  expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin)
   const text = await page.locator("body").innerText()
   expect(text).not.toContain("token_hash")
 })
