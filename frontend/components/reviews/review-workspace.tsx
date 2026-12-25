@@ -135,7 +135,7 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
             {items.map((item) => (
               <li key={item.id}>
                 <button type="button" className="w-full px-3 py-3 text-left text-sm hover:bg-muted" aria-pressed={selected?.id === item.id} disabled={submitting} onClick={() => { if (selected?.id !== item.id) resetDraft(); setSelectedId(item.id) }}>
-                  <span className="font-medium">{item.reason_code.replaceAll("_", " ")}</span>
+                  <span className="font-medium">{sentenceLabel(item.reason_code)}</span>
                   <span className="mt-1 block text-muted-foreground">{formatTimestampPrecise(item.created_at)}</span>
                   <span className="num mt-1 block">{formatCents(item.discrepancy_cents, item.currency ?? "USD")}</span>
                   {item.missing_evidence_cents != null ? <span className="num mt-1 block">Missing evidence {formatCents(item.missing_evidence_cents, item.currency ?? "USD")}</span> : null}

@@ -15,7 +15,7 @@ import { ApiError } from "@/lib/api/client"
 import { cancelRun, createRun, getRun, getRunNotice, listDecisions, listEvents, listIntegrity, listInvestigations, listRecords } from "@/lib/api/finance"
 import { formatCents, formatCount, formatKnownCents, formatTimestampPrecise } from "@/lib/formatters/money"
 import { eventLabel } from "@/lib/formatters/labels"
-import { lifecycleLabel, lifecycleTone, modeLabel, sourceLabel } from "@/lib/formatters/labels"
+import { lifecycleLabel, lifecycleTone, modeLabel, sentenceLabel, sourceLabel, verdictLabel } from "@/lib/formatters/labels"
 import { previewRecordsFor, previewReview, previewRun } from "@/lib/fixtures/preview-data"
 import type { Decision, ExecutionItem, ReconciliationRun } from "@/types/finance"
 
@@ -293,7 +293,7 @@ function ResultList({ items }: { items: Result[] }) {
             {"verdict" in item ? (
               <><strong>{item.verdict}</strong> · {item.record_ids.join(", ")} {item.failed_checks?.join(", ")}</>
             ) : (
-              <><strong>{item.outcome.replaceAll("_", " ")}</strong> · Verifier {item.verifier_verdict?.replaceAll("_", " ") ?? "not required or not recorded"}</>
+              <><strong>{sentenceLabel(item.outcome)}</strong> · Verifier {item.verifier_verdict ? verdictLabel(item.verifier_verdict) : "not required or not recorded"}</>
             )}
           </summary>
           <pre className="mt-4 overflow-x-auto text-xs">{JSON.stringify(item, null, 2)}</pre>
