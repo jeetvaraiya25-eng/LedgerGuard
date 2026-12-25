@@ -68,4 +68,4 @@ The record counts are 99 and 999 because the fixture builds exact trios. Resume 
 
 ## Release controls
 
-See the [security hardening guide](security-hardening.md) for admission limits, per-attempt reservations, termination and recovery, and the required 0003_usage schema.
+See the [security hardening guide](security-hardening.md) for admission limits, per-attempt reservations, termination and recovery, and the required usage-limit schema.

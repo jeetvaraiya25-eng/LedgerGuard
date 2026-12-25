@@ -121,6 +121,7 @@ def postgres():
                 _migration("0001_user_profiles_and_workspaces.py").upgrade()
                 _migration("0002_financial_workflow.py").upgrade()
                 _migration("0003_usage.py").upgrade()
+                _migration("0004_usage_permissions.py").upgrade()
             params = {
                 "a": USER_A,
                 "b": USER_B,
@@ -804,6 +805,10 @@ def test_per_subject_request_windows(postgres, monkeypatch):
     with Session(postgres) as session:
         assert not session.scalar(text("SELECT has_table_privilege('authenticated','workspaces','INSERT')"))
         assert not session.scalar(text("SELECT has_table_privilege('authenticated','usage_limits','SELECT')"))
+        for privilege in ("TRUNCATE", "TRIGGER", "REFERENCES"):
+            assert not session.scalar(text(f"SELECT has_table_privilege('service_role','usage_limits','{privilege}')"))
+        assert session.scalar(text("SELECT has_table_privilege('postgres','usage_limits','INSERT')"))
+        assert session.scalar(text("SELECT has_table_privilege('postgres','usage_limits','UPDATE')"))
 
 
 def test_user_budget_blocks_verifier_and_large_prompt(client, monkeypatch):

@@ -1,5 +1,9 @@
 # Testing status
 
+## Usage-limit permission correction
+
+`0004_usage_permissions` is prepared locally and has not been applied to the hosted Supabase database. Isolated PostgreSQL checks cover the revoke, downgrade restore, and continued backend counter writes. The hosted revision remains `0003_usage` until that migration is approved.
+
 ## Safari session and routing follow-up
 
 This update supersedes earlier local account and consent notes. The owner completed Google consent in Safari. A temporary local diagnostic, since removed, checked two loads. Supabase verified the user and OAuth method, Google was linked, and the backend accepted the JWT for both /me and /workspaces (200). The profile ID matched the verified subject. The workspace list was empty. The OAuth method alone does not identify the last provider. Safari later stayed on /app and followed /account to /app/settings. No live workspace was created.

@@ -187,6 +187,20 @@ def test_migration_declares_rls_and_does_not_change_auth_tables() -> None:
     assert "password" not in lowered
 
 
+def test_usage_permissions_migration_revokes_only_service_role_leftovers() -> None:
+    source = (
+        Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0004_usage_permissions.py"
+    ).read_text()
+    assert 'revision: str = "0004_usage_permissions"' in source
+    assert 'down_revision: str | None = "0003_usage"' in source
+    assert "REVOKE TRUNCATE, TRIGGER, REFERENCES ON TABLE usage_limits FROM service_role" in source
+    assert "GRANT TRUNCATE, TRIGGER, REFERENCES ON TABLE usage_limits TO service_role" in source
+    lowered = source.lower()
+    assert "drop table" not in lowered
+    assert "delete from" not in lowered
+    assert "alter table" not in lowered
+
+
 FAKE_PASSWORD = "fake-password-value"
 FAKE_URL = f"postgresql://ledger:{FAKE_PASSWORD}@db.internal:5432/ledgerguard"
 
