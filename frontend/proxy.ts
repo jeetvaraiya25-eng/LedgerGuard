@@ -30,6 +30,19 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next()
   }
 
+  const path = request.nextUrl.pathname
+  const protectedPath = protectedPrefixes.some((prefix) => path.startsWith(prefix))
+  const hasAuthCookie = request.cookies.getAll().some((cookie) => cookie.name.includes("auth-token"))
+  // Unsigned public routes do not need a provider lookup. Protected routes and
+  // /login still verify the session on every request.
+  if (!protectedPath && path !== "/login" && !hasAuthCookie) {
+    const response = NextResponse.next()
+    if (request.cookies.get(attemptCookie)) {
+      clearAttemptCookie(response)
+    }
+    return response
+  }
+
   let response = NextResponse.next({ request })
   const supabase = createServerClient(env.url, env.key, {
     cookieOptions: { secure: request.nextUrl.protocol === "https:", sameSite: "lax" },
@@ -51,11 +64,10 @@ export async function proxy(request: NextRequest) {
 
   const { data } = await supabase.auth.getUser()
   const signedIn = Boolean(data.user)
-  const path = request.nextUrl.pathname
   if (request.cookies.get(attemptCookie)) {
     clearAttemptCookie(response)
   }
-  if (protectedPrefixes.some((prefix) => path.startsWith(prefix)) && !signedIn) {
+  if (protectedPath && !signedIn) {
     const login = new URL("/login", request.url)
     login.searchParams.set("next", path === "/account" ? path : safeNextPath(path))
     const hasAuthCookie = request.cookies.getAll().some((cookie) => cookie.name.includes("auth-token"))

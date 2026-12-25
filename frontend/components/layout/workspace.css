@@ -161,6 +161,7 @@
   .workspace #content > div > *, .workspace-setup, .workspace details[open] > :not(summary), .workspace [role=status], .workspace .stage-icon {
     animation:work-arrive .23s cubic-bezier(.2,.75,.2,1) backwards;
   }
+  .workspace[data-nav-ready] #content > div > * { animation:none }
   .workspace #content > div > :nth-child(2) { animation-delay:35ms }
   .workspace #content > div > :nth-child(n+3) { animation-delay:65ms }
 }
@@ -423,6 +424,17 @@ body:has(.workspace-drawer) [data-slot=sheet-overlay] {
   isolation:isolate;
   background:var(--background);
 }
+.dark .workspace:not([data-setup])::before {
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse 48% 85% at 0 0,#428c792d,transparent),
+    radial-gradient(ellipse 68% 36rem at 88% 0,#6ad3b72e,transparent),
+    radial-gradient(ellipse 60% 32rem at 20% 18rem,#829fdb20,transparent);
+}
 .workspace:not([data-setup]) header, .workspace > aside {
   background:transparent;
   border:0;
@@ -579,4 +591,89 @@ html:has(.workspace) { scroll-behavior:auto; scroll-padding-top:1rem }
 .workspace-tour button:disabled { opacity:.45 }
 @media(prefers-reduced-motion:no-preference) {
   .workspace-tour[open] { animation:workspace-entry 160ms ease-out }
+}
+
+/* Premium Silver — authenticated light dashboard only. Dark mode stays on the locked charcoal wash. */
+html:not(.dark) .workspace:not([data-setup]) {
+  --background: #f4f5f7;
+  --card: #fbfcfd;
+  --secondary: #e4e8ed;
+  --muted: #e8ebef;
+  --muted-foreground: #4f575e;
+  --border: #d4dae1;
+  --input: #c8d0d8;
+  --ring: #7b848c;
+  --glass: #f7f8fa;
+  --rim: #d0d6de;
+  --lift: 0 12px 28px -18px #24304022, inset 0 1px #ffffff;
+}
+html:not(.dark) .workspace:not([data-setup])::before {
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse 50% 88% at 0 0,#b9c2ccf0,transparent 72%),
+    radial-gradient(ellipse 68% 36rem at 90% 0,#c5ced7e8,transparent 68%),
+    radial-gradient(ellipse 62% 34rem at 20% 16rem,#dde2e7f2,transparent 74%),
+    linear-gradient(180deg,#c9d1d9 0%,#dde2e7 24%,#eef0f3 56%,#f4f5f7 100%);
+}
+html:not(.dark) .workspace:not([data-setup]) main :is([data-slot=card],.account-panels > div > :is(form,section),.border.bg-card:not(.metric)),
+html:not(.dark) .workspace:not([data-setup]) .first-run {
+  background-color:var(--glass);
+  border-color:var(--rim);
+  box-shadow:var(--lift);
+}
+html:not(.dark) .workspace:not([data-setup]) .metric {
+  background:
+    radial-gradient(ellipse at 100% 110%,color-mix(in srgb,var(--tone) 18%,transparent),transparent 73%),
+    linear-gradient(145deg,#fbfcfd,#eef1f4);
+  border-color:color-mix(in srgb,var(--tone) 22%,var(--rim));
+}
+html:not(.dark) .workspace:not([data-setup]) .balances {
+  background:
+    radial-gradient(ellipse 52% 86% at 4% -18%,#ffffff,transparent 58%),
+    radial-gradient(ellipse 78% 130% at 100% 140%,#aeb8c2,transparent 62%),
+    linear-gradient(145deg,#fbfcfd 0%,#e7ecf0 34%,#cfd6dd 68%,#b7c0c9 100%);
+  color:#2f373c;
+  border:1px solid #b7c0c8;
+  box-shadow:inset 0 1px #ffffff,inset 0 -1px #9eabb6,0 18px 32px -16px #24304055;
+}
+html:not(.dark) .workspace:not([data-setup]) .balances strong { color:#151718 }
+html:not(.dark) .workspace:not([data-setup]) .balances a {
+  border-color:#b7c0c8;
+  color:#151718;
+  background:linear-gradient(180deg,#fbfcfd,#e4e8ed);
+  box-shadow:inset 0 1px #ffffff,0 1px 2px #1b243014;
+}
+html:not(.dark) .workspace:not([data-setup]) .balances a:hover { background:#e6eaee }
+html:not(.dark) .workspace:not([data-setup]) .balances details { color:#2f373c }
+html:not(.dark) .dashboard-menu {
+  border-color:#c9d1d8;
+  background:#fbfcfd;
+  color:#1b2024;
+  box-shadow:0 16px 36px #1b24301f,inset 0 1px #ffffff;
+}
+html:not(.dark) .workspace .work-nav a[aria-current],
+html:not(.dark) .workspace-drawer .work-nav a[aria-current] {
+  background:linear-gradient(180deg,#f4f5f7 0%,#d5dce3 46%,#c5ced7 100%);
+  color:#151718;
+  box-shadow:inset 0 1px #ffffff, inset 0 -1px #b9c2cc, 0 1px 2px #1b243018;
+}
+html:not(.dark) .workspace .work-nav a:not([aria-current]):hover,
+html:not(.dark) .workspace-drawer .work-nav a:not([aria-current]):hover {
+  background:#e6eaee;
+  color:#151718;
+}
+html:not(.dark) .workspace > aside .work-nav p {
+  color:#2f373c;
+}
+html:not(.dark) .workspace-drawer .work-nav a[href$="/new"]:not([aria-current]) {
+  color:#d5dce3;
+}
+html:not(.dark) .dashboard-menu [data-highlighted] { background:#e6eaee }
+html:not(.dark) .dashboard-menu [data-selected] {
+  background:linear-gradient(180deg,#eef0f3,#d5dce3);
+  color:#151718;
 }

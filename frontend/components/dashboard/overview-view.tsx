@@ -170,7 +170,7 @@ export function OverviewView({ previewSummary }: { previewSummary?: WorkspaceSum
   const enabled = !previewSummary && workspace.status === "ready" && Boolean(workspace.token && workspace.workspaceId)
   const resource = useResource(
     enabled,
-    workspace.workspaceId ?? "none",
+    `summary-${workspace.workspaceId ?? "none"}`,
     () => getSummary(workspace.token ?? "", workspace.workspaceId ?? ""),
   )
   if (previewSummary) {

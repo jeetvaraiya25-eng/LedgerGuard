@@ -21,9 +21,9 @@ const stages = [
 export function CommandCenter({ preview = false }: { preview?: boolean }) {
   const workspace = useWorkspace()
   const enabled = !preview && workspace.status === "ready" && Boolean(workspace.token && workspace.workspaceId)
-  const runs = useResource(enabled, workspace.workspaceId ?? "", () => listRuns(workspace.token ?? "", workspace.workspaceId ?? ""))
+  const runs = useResource(enabled, `runs-${workspace.workspaceId ?? ""}`, () => listRuns(workspace.token ?? "", workspace.workspaceId ?? ""))
   const latest = runs.data?.items[0]
-  const events = useResource(Boolean(latest && workspace.token), latest?.id ?? "none", () => listEvents(workspace.token ?? "", latest?.id ?? ""))
+  const events = useResource(Boolean(latest && workspace.token), `events-${latest?.id ?? "none"}`, () => listEvents(workspace.token ?? "", latest?.id ?? ""))
   const body = (
     <div>
       <PageHeading title="AI agents" />

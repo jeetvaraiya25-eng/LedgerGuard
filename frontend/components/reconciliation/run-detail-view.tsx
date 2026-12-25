@@ -29,7 +29,7 @@ export function RunDetailView({ runId, preview = false }: { runId: string; previ
   const [notice, setNotice] = useState<string | null>(null)
   const hrefBase = preview ? "/dev/preview" : "/app"
   const enabled = !preview && Boolean(workspace.token)
-  const runResource = useResource(enabled, runId, () => getRun(workspace.token ?? "", runId))
+  const runResource = useResource(enabled, `run-${runId}`, () => getRun(workspace.token ?? "", runId))
   const [polled, setPolled] = useState<{ id: string; run: ReconciliationRun; notice: string | null } | null>(null)
   const polledRun = polled?.id === runId ? polled.run : null
   const resourceDone = runResource.data != null && runResource.data.status !== "QUEUED" && runResource.data.status !== "PROCESSING"
@@ -63,8 +63,8 @@ export function RunDetailView({ runId, preview = false }: { runId: string; previ
       window.clearInterval(timer)
     }
   }, [enabled, activeRun, runId, workspace.token, runResource])
-  const records = useResource(Boolean(run && enabled), run?.dataset_id ?? "", () => listRecords(workspace.token ?? "", run?.dataset_id ?? ""))
-  const decisions = useResource(Boolean(run && enabled), `d-${runId}`, () => listDecisions(workspace.token ?? "", runId))
+  const records = useResource(Boolean(run && enabled), `records-${run?.dataset_id ?? ""}`, () => listRecords(workspace.token ?? "", run?.dataset_id ?? ""))
+  const decisions = useResource(enabled, `d-${runId}`, () => listDecisions(workspace.token ?? "", runId))
   const investigations = useResource(Boolean(run && enabled && tab === "Investigations"), `i-${runId}`, () => listInvestigations(workspace.token ?? "", runId))
   const integrity = useResource(Boolean(run && enabled && tab === "Integrity"), `g-${runId}`, () => listIntegrity(workspace.token ?? "", runId))
   const events = useResource(Boolean(run && enabled && tab === "Timeline"), `e-${runId}`, () => listEvents(workspace.token ?? "", runId))

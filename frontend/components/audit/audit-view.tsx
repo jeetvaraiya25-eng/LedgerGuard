@@ -19,7 +19,7 @@ export function AuditView({ previewItems }: { previewItems?: AuditItem[] }) {
   const [actor, setActor] = useState("ALL")
   const [selected, setSelected] = useState<string | null>(null)
   const enabled = !previewItems && workspace.status === "ready" && Boolean(workspace.token && workspace.workspaceId)
-  const resource = useResource(enabled, workspace.workspaceId ?? "", () => listAudit(workspace.token ?? "", workspace.workspaceId ?? ""))
+  const resource = useResource(enabled, `audit-${workspace.workspaceId ?? ""}`, () => listAudit(workspace.token ?? "", workspace.workspaceId ?? ""))
   const items = useMemo(() => {
     return (previewItems ?? resource.data?.items ?? []).filter((item) => {
       const text = `${item.event_type} ${auditDescription(item.event_type)}`.toLowerCase()

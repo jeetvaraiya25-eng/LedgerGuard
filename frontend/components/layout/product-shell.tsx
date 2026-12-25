@@ -38,7 +38,8 @@ function navHref(href: string, preview: boolean) {
 
 function NavLinks({ preview, collapsed, onNavigate }: { preview: boolean; collapsed: boolean; onNavigate?: () => void }) {
   const pathname = useContext(DashboardPath)
-  const router = useRouter()
+  const [pending, setPending] = useState<string | null>(null)
+  const currentPath = pending && pending !== pathname ? pending : pathname
   return (
     <div className="work-nav flex flex-col gap-6">
       {productNav.map((group) => (
@@ -49,16 +50,17 @@ function NavLinks({ preview, collapsed, onNavigate }: { preview: boolean; collap
           <nav aria-label={group.label} className="flex flex-col gap-0.5">
             {group.items.map((item) => {
               const href = navHref(item.href, preview)
-              const active = pathname === href || (item.href !== "/app" && pathname.startsWith(`${href}/`))
+              const active = currentPath === href || (item.href !== "/app" && currentPath.startsWith(`${href}/`))
               const Icon = item.icon
               return (
                 <Link
                   key={item.href}
                   href={href}
-                  prefetch={false}
-                  onMouseEnter={() => { if (!active) router.prefetch(href) }}
-                  onFocus={() => { if (!active) router.prefetch(href) }}
-                  onClick={onNavigate}
+                  prefetch
+                  onClick={() => {
+                    setPending(href)
+                    onNavigate?.()
+                  }}
                   aria-current={active ? "page" : undefined}
                   title={item.label}
                   className={cn(
@@ -83,6 +85,11 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
   const workspace = useWorkspace()
   const router = useRouter()
   const pathname = useContext(DashboardPath)
+  const shell = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const frame = requestAnimationFrame(() => shell.current?.setAttribute("data-nav-ready", ""))
+    return () => cancelAnimationFrame(frame)
+  }, [])
   const preview = workspace.mode === "preview"
   const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -139,7 +146,7 @@ function ShellFrame({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div data-setup={setup || undefined} className={cn("workspace min-h-full bg-background text-foreground lg:grid", setup && ["lg-light", authStyles.canvas, interTight.variable])} style={{ gridTemplateColumns: collapsed ? "4.5rem minmax(0,1fr)" : "15rem minmax(0,1fr)" }}>
+    <div ref={shell} data-setup={setup || undefined} className={cn("workspace min-h-full bg-background text-foreground lg:grid", setup && ["lg-light", authStyles.canvas, interTight.variable])} style={{ gridTemplateColumns: collapsed ? "4.5rem minmax(0,1fr)" : "15rem minmax(0,1fr)" }}>
       {!setup && <aside className="hidden min-h-full flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
         <div className={cn("flex items-center gap-2 px-3 py-4", collapsed && "justify-center")}>
           <Logo tone="inverse" className="size-7" />

@@ -1,5 +1,23 @@
 # Testing status
 
+## Outstanding card and dashboard navigation
+
+The light Outstanding / Discrepancies card now uses a metallic silver gradient with graphite figures and a silver Review queue control. Dark mode keeps the charcoal and teal-green card. Sidebar navigation marks the destination on click, keeps the workspace shell mounted, and skips the entrance animation after the first paint. Workspace reads are cached in memory by resource key and revalidated on each visit. Jeet Varaiya approved the dashboard appearance and navigation changes.
+
+Local checks: 67 frontend unit tests, TypeScript, ESLint, the production build, 42 Chromium and WebKit dashboard preview checks, and 104 Chromium and WebKit production browser checks passed. The dashboard suite confirmed the light silver card, the unchanged dark card, immediate sidebar selection, theme persistence, and readable unselected New reconciliation contrast in the light mobile drawer. Preview navigation timings used fixture data on `/dev/preview`. A signed-in production dashboard session was not measured. The production suite passed the WebKit landing phone-navigation check. Isolated WebKit repeats earlier landed at 72 px and then settled at 78 px; Chromium stayed at 72 px. The public landing page was not changed. This verification pass did not sign in. Hosted production checks follow the Vercel deployment of this commit.
+
+## Premium Silver light mode
+
+The authenticated dashboard light mode now uses a deeper Premium Silver canvas: metallic silver at the top, platinum `#F4F5F7` towards the bottom, frosted silver card surfaces, and a silver selected navigation treatment. Dark mode was left on the approved charcoal wash, including the mint selected navigation. The two-state theme switch is unchanged. This appearance was approved with the later Outstanding card and navigation work.
+
+Local checks: 67 frontend unit tests, TypeScript, ESLint, the production build, 36 Chromium and WebKit dashboard preview checks, and 104 Chromium and WebKit production browser checks passed. One WebKit landing phone-navigation check missed the header offset once and passed on rerun. Before-and-after screenshots of all ten preview routes at 1440 px and 390 px showed no dark-mode pixel change. Preview inspection used fixture data on `/dev/preview`. The public landing page and sign-in screen stayed on their existing light appearance. This pass did not sign in, deploy, or change the hosted site.
+
+## Dark wash and two-state theme switch
+
+The authenticated dashboard restores the original dark-mode ambient gradients from the workspace CSS immediately before `56e02c6`. Light mode later moved from the neutral `#F6F7F7` canvas to the approved Premium Silver canvas. The theme switch now toggles only light and dark, stores `ledgerguard-theme`, and resolves a previously stored system preference to an explicit light or dark value. This correction was approved with the later dashboard appearance work.
+
+Local checks: 67 frontend unit tests, TypeScript, ESLint, the production build, 36 Chromium and WebKit dashboard preview checks, and 104 Chromium and WebKit production browser checks passed. The dashboard suite confirmed the dark wash, the neutral light canvas, one-click light/dark switching, theme persistence, and resolution of a stored system preference. Preview inspection used fixture data on `/dev/preview`. A stored dark preference still left the local landing page and sign-in screen light. This pass did not sign in, deploy, or change the hosted site.
+
 ## Production redirect and favicon investigation
 
 Live unsigned checks against https://ledgerguard-snowy.vercel.app found that `/app`, `/account`, `/auth/callback`, `/auth/confirm` and `/auth/session` stayed on the production origin. Google and GitHub sign-in starts from the production login page requested `https://ledgerguard-snowy.vercel.app/auth/callback`. The production pages declared `/ledgerguard-mono-v2.png`, and the served PNG, ICO, SVG and Apple icon matched the approved charcoal shield files. Chromium and WebKit both completed those live unsigned checks. Those checks did not complete provider consent, open a mailbox, or sign in. The dashboard appearance correction does not change authentication redirects or icon files.

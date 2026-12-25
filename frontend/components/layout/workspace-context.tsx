@@ -5,10 +5,12 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react"
 import { ApiError } from "@/lib/api/client"
 import { listWorkspaces } from "@/lib/api/finance"
 import { createBrowserSupabase } from "@/lib/supabase/browser"
+import { clearResourceCache } from "@/hooks/use-resource"
 
 export type WorkspaceValue = {
   mode: "live" | "preview"
   status: "loading" | "ready" | "error" | "empty" | "unconfigured"
+  owner: string | null
   email: string | null
   token: string | null
   workspaces: { id: string; name: string }[]
@@ -48,6 +50,7 @@ export function WorkspaceProvider({
     const listener = supabase?.auth.onAuthStateChange((event, session) => {
       if (event === "TOKEN_REFRESHED" && session) setToken(session.access_token)
       if (event === "SIGNED_OUT") {
+        clearResourceCache()
         setToken(null)
         setWorkspaces([])
         setWorkspaceId(null)
@@ -134,6 +137,7 @@ export function WorkspaceProvider({
     return {
       mode,
       status,
+      owner: owner || null,
       email,
       token,
       workspaces,

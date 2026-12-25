@@ -33,7 +33,7 @@ The dashboard scopes its palette and motion in `frontend/components/layout/works
 
 | Token | Light |
 | --- | --- |
-| Background | `#F6F7F7` |
+| Background | `#F4F5F7` platinum canvas with metallic silver ambient gradients |
 | Graphite sidebar | `#151718` |
 | Primary | `#151718` |
 | Success mark | `#059669` |
@@ -161,7 +161,7 @@ npm run build
 npm run test:e2e
 ```
 
-The dashboard suite starts a development preview server on port 3088. It uses fixture data and exercises all ten routes in Chromium and WebKit, including light and dark appearance and theme persistence.
+The dashboard suite starts a development preview server on port 3088. It uses fixture data and exercises all ten routes in Chromium and WebKit, including light and dark appearance, theme persistence, the light silver Outstanding card, and immediate sidebar selection.
 
 Start the local API on port 8000 for the unauthenticated profile assertion. Playwright starts the production frontend server. Chromium and WebKit cover the landing page, its fixed light appearance, fixed light sign-in with Google and GitHub marks, the unsigned `/app` redirect, and the production 404 for `/dev/preview`. Those tests do not upload a file or record a review.
 
@@ -184,7 +184,7 @@ Workspace setup now shares the light authentication background and hides the the
 
 The dashboard header includes the theme switch. A single workspace uses a static label. Multiple workspaces open a separate menu below the label. The profile menu closes on Escape or an outside click.
 
-The dashboard uses a single neutral background across desktop navigation, header and content. Light mode uses `#F6F7F7`. Dark mode uses `#101112`. The decision ring has a centered inset and Recent activity uses plain timestamped rows.
+The dashboard uses a single background across desktop navigation, header and content. Light mode uses a Premium Silver canvas: deeper metallic silver at the top, platinum `#F4F5F7` towards the bottom, frosted silver card surfaces, and a silver selected navigation treatment. The light Outstanding / Discrepancies card uses the same silver range with graphite figures. Dark mode uses `#101112` with the original teal and blue ambient gradients, including the charcoal Outstanding / Discrepancies card. The theme switch toggles only light and dark. The decision ring has a centered inset and Recent activity uses plain timestamped rows.
 
 Decision shares and counts follow the [Carbon chart anatomy guidance](https://www.carbondesignsystem.com/building-blocks/data-visualization/chart-anatomy).
 
@@ -202,7 +202,7 @@ The public home page skips session lookup. Protected navigation retains server c
 
 Dashboard filters use DashboardSelect for run status, audit actor and fault scenario. The popup uses a portal, a gap from the trigger and a scrollable list. New reconciliation uses file inputs and the shared workspace and account menus. Use Node 24 for local development.
 
-The dashboard renders its navigation and skeleton independently of the URL reader. Sidebar links prefetch on hover or keyboard focus. Workspace initialization offers a retry after 90 seconds and ignores late results from expired attempts. A failed GET is retried while a sleeping API starts. A queued or processing run stays in that state until the API reports otherwise.
+The dashboard renders its navigation and skeleton independently of the URL reader. Sidebar links use client navigation, mark the destination on click, and prefetch the workspace routes. Cached route views stay mounted and skip the entrance animation after the first paint. Workspace data is cached in memory by resource key and revalidated on each visit. A late response cannot replace a newer route. Unsigned public routes skip the provider lookup; `/app` and `/login` still verify the session. Workspace initialization offers a retry after 90 seconds and ignores late results from expired attempts. A failed GET is retried while a sleeping API starts. A queued or processing run stays in that state until the API reports otherwise. Settings reuses the verified workspace session and loads the profile without a second workspace list.
 
 The default logo is monochrome. The browser SVG, fallback ICO and Apple home screen PNG use the inverse shield on charcoal. The idle Next.js development badge is disabled. Build and runtime errors remain visible.
 

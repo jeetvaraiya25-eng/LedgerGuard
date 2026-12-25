@@ -32,7 +32,7 @@ export function ReviewWorkspace({ previewItems }: { previewItems?: ReviewItem[] 
   const [result, setResult] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const enabled = !previewItems && workspace.status === "ready" && Boolean(workspace.token && workspace.workspaceId)
-  const resource = useResource(enabled, `${workspace.workspaceId}-${status}`, () => listReviews(workspace.token ?? "", workspace.workspaceId ?? "", status === "ALL" ? undefined : status))
+  const resource = useResource(enabled, `reviews-${workspace.workspaceId}-${status}`, () => listReviews(workspace.token ?? "", workspace.workspaceId ?? "", status === "ALL" ? undefined : status))
   const items = previewItems?.filter((item) => status === "ALL" || item.status === status) ?? resource.data?.items ?? []
   const selected = items.find((item) => item.id === selectedId) ?? items[0] ?? null
 

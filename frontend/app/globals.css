@@ -142,7 +142,7 @@ html:has(.lg-light), body:has(.lg-light) {
   background-color:#f6f7f7;
   color-scheme:light;
 }
-html:has(.workspace:not(.lg-light)),body:has(.workspace:not(.lg-light)) { background-color:#f6f7f7 }
+html:has(.workspace:not(.lg-light)),body:has(.workspace:not(.lg-light)) { background-color:#f4f5f7 }
 html.dark:has(.workspace:not(.lg-light)),html.dark body:has(.workspace:not(.lg-light)) { background-color:#101112 }
 
 /* The public header is 4rem tall. Keep one offset for hash links and focus. */

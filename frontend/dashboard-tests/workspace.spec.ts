@@ -121,8 +121,14 @@ test("overview ring stays centered and the navigation shares the page canvas", a
         && Math.abs(inner.top + inner.height / 2 - outer.top - outer.height * .625) < 1
     })).toBe(true)
     const canvas = "rgba(0, 0, 0, 0)"
-    expect(await page.locator(".workspace").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(246, 247, 247)")
-    expect(await page.locator(".workspace").evaluate(el => getComputedStyle(el, "::before").backgroundImage)).not.toContain("radial-gradient")
+    expect(await page.locator(".workspace").evaluate(el => getComputedStyle(el).backgroundColor)).toBe("rgb(244, 245, 247)")
+    if (width > 1024) {
+      const selected = page.locator(".workspace > aside .work-nav a[aria-current]")
+      await expect(selected).toHaveCSS("color", "rgb(21, 23, 24)")
+      expect(await selected.evaluate(el => getComputedStyle(el).backgroundImage)).toContain("linear-gradient")
+    }
+    expect(await page.locator(".workspace").evaluate(el => getComputedStyle(el, "::before").backgroundImage)).toContain("radial-gradient")
+    expect(await page.locator(".workspace").evaluate(el => getComputedStyle(el, "::before").content)).toBe('""')
     await expect(page.locator("header")).toHaveCSS("background-color", canvas)
     if (width > 1024) await expect(page.locator(".workspace > aside")).toHaveCSS("background-color", canvas)
   }
@@ -197,32 +203,49 @@ test("theme switcher persists light and dark across dashboard routes", async ({ 
   await page.evaluate(() => window.localStorage.removeItem("ledgerguard-theme"))
   await page.reload()
   await expect(page.locator("html")).not.toHaveClass(/dark/)
-  await expect(page.locator(".workspace")).toHaveCSS("background-color", "rgb(246, 247, 247)")
+  await expect(page.locator(".workspace")).toHaveCSS("background-color", "rgb(244, 245, 247)")
+  expect(await page.locator(".workspace").evaluate(el => getComputedStyle(el, "::before").backgroundImage)).toContain("radial-gradient")
   const theme = page.getByRole("button", { name: /Activate to change theme/ })
   await expect(theme).toBeVisible()
   await theme.click()
   await expect(page.locator("html")).toHaveClass(/dark/)
   await expect(page.locator(".workspace")).toHaveCSS("background-color", "rgb(16, 17, 18)")
+  expect(await page.locator(".workspace").evaluate(el => getComputedStyle(el, "::before").backgroundImage)).toContain("radial-gradient")
   expect(await page.evaluate(() => window.localStorage.getItem("ledgerguard-theme"))).toBe("dark")
   await page.reload()
   await expect(page.locator("html")).toHaveClass(/dark/)
   await expect(page.getByRole("button", { name: /Dark theme/ })).toBeVisible()
+  await expect(page.locator("[data-theme-switch] svg")).toHaveCount(1)
   for (const path of paths) {
     await page.goto(base + path, { waitUntil: "networkidle" })
     await expect(page.locator("main h1")).toBeVisible()
     await expect(page.locator("html")).toHaveClass(/dark/)
     await expect(page.locator(".workspace")).toHaveCSS("background-color", "rgb(16, 17, 18)")
+    expect(await page.locator(".workspace").evaluate(el => getComputedStyle(el, "::before").backgroundImage)).toContain("radial-gradient")
     await expect(page.getByRole("button", { name: /Activate to change theme/ })).toHaveCount(1)
+    await expect(page.getByRole("button", { name: /System theme/ })).toHaveCount(0)
   }
-  await page.getByRole("button", { name: /Activate to change theme/ }).click()
-  expect(await page.evaluate(() => window.localStorage.getItem("ledgerguard-theme"))).toBe("system")
   await page.getByRole("button", { name: /Activate to change theme/ }).click()
   await expect(page.locator("html")).not.toHaveClass(/dark/)
   await expect(page.getByRole("button", { name: /Light theme/ })).toBeVisible()
   expect(await page.evaluate(() => window.localStorage.getItem("ledgerguard-theme"))).toBe("light")
+  expect(await page.locator(".workspace").evaluate(el => getComputedStyle(el, "::before").backgroundImage)).toContain("radial-gradient")
   await page.reload()
   await expect(page.locator("html")).not.toHaveClass(/dark/)
-  await expect(page.locator(".workspace")).toHaveCSS("background-color", "rgb(246, 247, 247)")
+  await expect(page.locator(".workspace")).toHaveCSS("background-color", "rgb(244, 245, 247)")
+})
+
+test("stored system theme resolves to an explicit light or dark preference", async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem("ledgerguard-theme", "system"))
+  await page.emulateMedia({ colorScheme: "dark" })
+  await page.goto(base)
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  await expect(page.getByRole("button", { name: /Dark theme/ })).toBeVisible()
+  await expect(page.getByRole("button", { name: /System theme/ })).toHaveCount(0)
+  await expect.poll(() => page.evaluate(() => window.localStorage.getItem("ledgerguard-theme"))).toBe("dark")
+  await page.getByRole("button", { name: /Activate to change theme/ }).click()
+  await expect(page.locator("html")).not.toHaveClass(/dark/)
+  expect(await page.evaluate(() => window.localStorage.getItem("ledgerguard-theme"))).toBe("light")
 })
 
 test("dropdown selected state stays readable in dark mode", async ({ page }) => {
@@ -247,6 +270,62 @@ test("dropdown selected state stays readable in dark mode", async ({ page }) => 
     const foreground = luminance(parse(style.color))
     const lighter = Math.max(background, foreground)
     const darker = Math.min(background, foreground)
+    return (lighter + 0.05) / (darker + 0.05)
+  })
+  expect(contrast).toBeGreaterThanOrEqual(4.5)
+})
+
+test("light outstanding card uses silver surfaces and dark mode keeps the charcoal card", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(base)
+  const card = page.locator(".balances")
+  await expect(card).toBeVisible()
+  await expect(card.locator("strong").first()).toHaveCSS("color", "rgb(21, 23, 24)")
+  await expect(card).toHaveCSS("color", "rgb(47, 55, 60)")
+  expect(await card.evaluate(el => getComputedStyle(el).backgroundImage)).toContain("linear-gradient")
+  expect(await card.evaluate(el => getComputedStyle(el).backgroundImage)).not.toContain("52, 115, 101")
+  await expect(card.getByRole("link", { name: /Review queue/ })).toHaveCSS("color", "rgb(21, 23, 24)")
+  await page.getByRole("button", { name: /Activate to change theme/ }).click()
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  await expect(card.locator("strong").first()).toHaveCSS("color", "rgb(255, 255, 255)")
+  await expect(card).toHaveCSS("color", "rgb(204, 209, 209)")
+  expect(await card.evaluate(el => getComputedStyle(el).backgroundImage)).toContain("52, 115, 101")
+  await expect(card.getByRole("link", { name: /Review queue/ })).toHaveCSS("color", "rgb(255, 255, 255)")
+})
+
+test("sidebar navigation stays in the same shell and marks the destination immediately", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(base)
+  await page.locator(".workspace").evaluate(el => { el.dataset.shellMark = "persist" })
+  await page.locator("aside .work-nav").getByRole("link", { name: "Audit logs", exact: true }).click()
+  await expect(page.locator("aside .work-nav a[aria-current=page]")).toHaveText("Audit logs")
+  await expect(page.locator("main h1").filter({ hasText: "Audit logs" })).toBeVisible()
+  expect(await page.locator(".workspace").evaluate(el => el.dataset.shellMark)).toBe("persist")
+  await page.locator("aside .work-nav").getByRole("link", { name: "Settings", exact: true }).click()
+  await expect(page).toHaveURL(/\/settings$/)
+  expect(await page.locator(".workspace").evaluate(el => el.dataset.shellMark)).toBe("persist")
+})
+
+test("light mobile drawer keeps unselected New reconciliation readable", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(base)
+  await page.getByLabel("Open navigation").click()
+  const item = page.locator(".workspace-drawer").getByRole("link", { name: "New reconciliation" })
+  await expect(item).toBeVisible()
+  await expect(item).not.toHaveAttribute("aria-current", "page")
+  const contrast = await item.evaluate((node) => {
+    const parse = (value: string) => value.match(/\d+/g)?.slice(0, 3).map(Number) ?? [0, 0, 0]
+    const luminance = (rgb: number[]) => {
+      const channel = rgb.map((part) => {
+        const next = part / 255
+        return next <= 0.03928 ? next / 12.92 : ((next + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * channel[0] + 0.7152 * channel[1] + 0.0722 * channel[2]
+    }
+    const color = luminance(parse(getComputedStyle(node).color))
+    const background = luminance(parse(getComputedStyle(node.closest(".workspace-drawer")!).backgroundColor))
+    const lighter = Math.max(color, background)
+    const darker = Math.min(color, background)
     return (lighter + 0.05) / (darker + 0.05)
   })
   expect(contrast).toBeGreaterThanOrEqual(4.5)

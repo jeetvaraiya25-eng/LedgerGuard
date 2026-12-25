@@ -13,6 +13,7 @@ import { PasswordField } from "@/components/auth/password-field"
 import { resendFeedback } from "@/lib/auth/messages"
 import { passwordConfirmationError, passwordError } from "@/lib/auth/validation"
 import { createBrowserSupabase } from "@/lib/supabase/browser"
+import { useWorkspace } from "@/components/layout/workspace-context"
 
 type Profile = { id: string; display_name: string | null }
 type Workspace = { id: string; name: string; owner_id: string }
@@ -38,6 +39,7 @@ async function accountRequest(path: string, accessToken: string, method: "GET" |
 
 export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWorkspaceCreated?: () => void; onboarding?: boolean }) {
   const router = useRouter()
+  const workspace = useWorkspace()
   const [email, setEmail] = useState<string | null>(null)
   const [confirmed, setConfirmed] = useState(true)
   const [hasEmailIdentity, setHasEmailIdentity] = useState(false)
@@ -60,58 +62,59 @@ export function AccountPanel({ onWorkspaceCreated, onboarding = false }: { onWor
     void (async () => {
       await Promise.resolve()
       if (!active) return
+      if (workspace.status === "loading") return
       if (!supabase) {
         setError("Supabase is not configured for this frontend.")
         setLoading(false)
         return
       }
-      const { data: userData, error: userError } = await supabase.auth.getUser()
-      const user = userData.user
-      if (userError || !user) {
-        router.replace("/login?next=/account")
-        return
-      }
-      const { data: sessionData } = await supabase.auth.getSession()
-      const accessToken = sessionData.session?.access_token
-      if (!accessToken) {
-        setError("Sign-in did not keep a session in this browser. Allow cookies for this site and try again.")
+      if (workspace.status === "unconfigured" || workspace.status === "error" || !workspace.token || !workspace.owner) {
+        if (workspace.status === "error" && workspace.error === "Sign-in did not keep a session in this browser.") {
+          router.replace("/login?next=/account")
+          return
+        }
+        setError(workspace.error ?? "Sign-in did not keep a session in this browser. Allow cookies for this site and try again.")
         setLoading(false)
         return
       }
-      setEmail(user.email ?? null)
-      setConfirmed(Boolean(user.email_confirmed_at))
-      setHasEmailIdentity((user.identities ?? []).some((identity) => identity.provider === "email"))
+      const accessToken = workspace.token
+      const owner = workspace.owner
+      setEmail(workspace.email)
       try {
-        const [profileResponse, workspaceResponse] = await Promise.all([
+        const [{ data: sessionData }, profileResponse] = await Promise.all([
+          supabase.auth.getSession(),
           accountRequest("/me", accessToken),
-          accountRequest("/workspaces", accessToken),
         ])
         if (!active) return
+        const user = sessionData.session?.user
+        if (!user || user.id !== owner) {
+          setError("Could not verify your session. Please sign in again.")
+          setLoading(false)
+          return
+        }
+        setConfirmed(Boolean(user.email_confirmed_at))
+        setHasEmailIdentity((user.identities ?? []).some((identity) => identity.provider === "email"))
         const profileBody = profileResponse.status === 404
           ? await (await accountRequest("/me", accessToken, "PUT", {})).json()
           : await profileResponse.json()
         const profile = profileBody as Profile
-        if (profile.id !== user.id) {
+        if (profile.id !== owner) {
           setError("The profile does not belong to the signed-in account.")
           return
         }
         setProfileName(profile.display_name ?? "")
-        const workspaceBody = (await workspaceResponse.json()) as Workspace[]
-        if (workspaceBody.some((workspace) => workspace.owner_id !== user.id)) {
-          setError("A workspace does not belong to the signed-in account.")
-          return
-        }
+        const workspaceBody = workspace.workspaces.map((item) => ({ id: item.id, name: item.name, owner_id: owner }))
         if (onboarding && workspaceBody.length) { window.location.reload(); return }
         setWorkspaces(workspaceBody)
         setAccountLoaded(true)
       } catch (caught) {
         setError(caught instanceof ApiError ? caught.message : "The account could not be loaded.")
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     })().catch(() => { setLoading(false); setError("Could not load your account. Refresh and try again.") })
     return () => { active = false }
-  }, [router, onboarding])
+  }, [router, onboarding, workspace.status, workspace.token, workspace.owner, workspace.email, workspace.error, workspace.workspaces])
 
   async function perform(action: () => Promise<void>) {
     if (busy) return

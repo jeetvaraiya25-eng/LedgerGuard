@@ -1,22 +1,14 @@
 "use client"
 
-import { Monitor, Moon, Sun } from "lucide-react"
+import { Moon, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
 import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-const themes = ["light", "dark", "system"] as const
-
-const labels = {
-  light: "Light theme",
-  dark: "Dark theme",
-  system: "System theme",
-} as const
-
 export function ThemeSwitcher({ className }: { className?: string }) {
-  const { theme, setTheme } = useTheme()
+  const { theme, resolvedTheme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
@@ -25,10 +17,17 @@ export function ThemeSwitcher({ className }: { className?: string }) {
     setMounted(true)
   }, [])
 
-  const current = themes.includes(theme as (typeof themes)[number])
-    ? (theme as (typeof themes)[number])
-    : "system"
-  const Icon = !mounted ? Monitor : current === "dark" ? Moon : current === "light" ? Sun : Monitor
+  useEffect(() => {
+    if (!mounted) return
+    if (theme !== "light" && theme !== "dark") {
+      setTheme(resolvedTheme === "dark" ? "dark" : "light")
+    }
+  }, [mounted, resolvedTheme, setTheme, theme])
+
+  const current = mounted && (theme === "dark" || (theme !== "light" && resolvedTheme === "dark"))
+    ? "dark"
+    : "light"
+  const Icon = current === "dark" ? Moon : Sun
 
   return (
     <Button
@@ -37,12 +36,8 @@ export function ThemeSwitcher({ className }: { className?: string }) {
       size="icon"
       className={cn("size-11", className)}
       data-theme-switch=""
-      aria-label={mounted ? `${labels[current]}. Activate to change theme.` : "Change theme"}
-      onClick={() => {
-        const index = themes.indexOf(current)
-        const next = themes[(index + 1) % themes.length]
-        setTheme(next)
-      }}
+      aria-label={mounted ? `${current === "dark" ? "Dark theme" : "Light theme"}. Activate to change theme.` : "Change theme"}
+      onClick={() => setTheme(current === "dark" ? "light" : "dark")}
     >
       <Icon aria-hidden="true" />
     </Button>
