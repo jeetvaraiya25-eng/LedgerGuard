@@ -49,7 +49,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center justify-end gap-2 max-[375px]:gap-1 justify-self-end">
-          <Link
+          <a
             href="/login"
             className={cn(
               "hidden h-10 items-center rounded-full px-4 whitespace-nowrap text-[0.8125rem] font-medium transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 sm:inline-flex",
@@ -58,8 +58,8 @@ export function SiteHeader() {
             )}
           >
             Sign in
-          </Link>
-          <Link
+          </a>
+          <a
             href="/signup"
             className={cn(
               "group inline-flex h-10 items-center gap-2.5 max-[375px]:gap-1 max-[375px]:pl-3 whitespace-nowrap rounded-full py-1 pr-1 pl-4 text-[0.8125rem] font-medium transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2",
@@ -77,7 +77,7 @@ export function SiteHeader() {
             >
               <ArrowUpRight className="size-3.5" strokeWidth={2} />
             </span>
-          </Link>
+          </a>
           <Sheet>
             <SheetTrigger
               render={
@@ -121,22 +121,22 @@ export function SiteHeader() {
                 ))}
                 <SheetClose
                   render={
-                    <Link
+                    <a
                       href="/login"
                       className="rounded-lg px-3 py-3 text-[0.9375rem] font-medium hover:bg-[#0A0A0A]/[0.05] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A0A0A]"
                     >
                       Sign in
-                    </Link>
+                    </a>
                   }
                 />
                 <SheetClose
                   render={
-                    <Link
+                    <a
                       href="/signup"
                       className="mx-3 mt-3 inline-flex h-11 items-center justify-center rounded-full bg-[#0A0A0A] text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A0A0A]"
                     >
                       Get started
-                    </Link>
+                    </a>
                   }
                 />
               </nav>

@@ -2,7 +2,6 @@
 
 import { MotionConfig } from "motion/react"
 import { useRef, useState } from "react"
-import Link from "next/link"
 import { ArrowDown, ArrowUpRight } from "lucide-react"
 
 import { ReconciliationEngine, type ReplayHandle } from "../engine/reconciliation-engine"
@@ -33,7 +32,7 @@ export function LandingHero({ children }: { children: React.ReactNode }) {
               Compare bank statements, ledger entries and invoices. See what matches and what needs a second look.
             </p>
             <div className={styles.actions}>
-              <Link href="/signup">Get started <ArrowUpRight size={18} aria-hidden="true" /></Link>
+              <a href="/signup">Get started <ArrowUpRight size={18} aria-hidden="true" /></a>
               <a href="#product" onClick={() => replay.current?.show(example)}>See how it works <ArrowDown size={16} aria-hidden="true" /></a>
             </div>
           </div>

@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { ArrowUp, ArrowUpRight } from "lucide-react"
 
 import { Logo } from "@/components/brand/logo"
@@ -18,8 +17,8 @@ export function SiteFooter() {
             {publicSections.map(({ href, label }) => <a key={href} href={href}>{label}</a>)}
           </nav>
           <div className={styles.account}>
-            <Link href="/login">Sign in</Link>
-            <Link href="/signup">Get started</Link>
+            <a href="/login">Sign in</a>
+            <a href="/signup">Get started</a>
             <a href="https://github.com/jeetvaraiya25-eng/LedgerGuard">GitHub repository <ArrowUpRight size={14} aria-hidden="true" /></a>
           </div>
         </div>

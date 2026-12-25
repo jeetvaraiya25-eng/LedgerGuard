@@ -1,7 +1,6 @@
 import { Check, FileText, Landmark, BookOpen } from "lucide-react"
 import { interTight } from "@/components/landing/hero/font"
 import styles from "./login.module.css"
-import Link from "next/link"
 
 import { Logo } from "@/components/brand/logo"
 
@@ -17,7 +16,9 @@ export function AuthShell({
   return (
     <div className={`lg-light auth-page ${styles.login} ${interTight.variable}`}>
       <div className={styles.column}>
-        <Link href="/" className={styles.brand}><Logo tone="mono" />LedgerGuard</Link>
+        {/* A full page load lets Safari pick the landing page's own top-bar colour. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/" className={styles.brand}><Logo tone="mono" />LedgerGuard</a>
         <main>
           <h1>{title}</h1>
           <p>{description}</p>

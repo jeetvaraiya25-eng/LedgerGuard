@@ -1,4 +1,3 @@
-import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 
 import { recordedRow } from "@/lib/landing/closing"
@@ -22,7 +21,7 @@ export function ClosingHorizon({ onReplay }: { onReplay: () => void }) {
         <div data-arrive="" className={styles.call}>
           <h2 id="closing-title">Reconcile your records.</h2>
           <div className={styles.actions}>
-            <Link href="/signup">Get started <ArrowUpRight size={18} aria-hidden="true" /></Link>
+            <a href="/signup">Get started <ArrowUpRight size={18} aria-hidden="true" /></a>
             <a href="#replay" onClick={onReplay}>Explore demo</a>
           </div>
         </div>
