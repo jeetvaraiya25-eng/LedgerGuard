@@ -23,6 +23,19 @@ def test_default_configuration_loads() -> None:
     assert settings.supabase_publishable_key is None
     assert settings.supabase_key is None
     assert settings.gemini_api_key is None
+    assert settings.combined_worker is False
+    assert settings.records_per_dataset == 5000
+
+
+def test_free_dataset_limit_reads_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RECORDS_PER_DATASET", "1000")
+    monkeypatch.setenv("ACTIVE_PER_USER", "1")
+    monkeypatch.setenv("QUEUE_CAPACITY", "5")
+    settings = Settings(_env_file=None)
+    assert settings.records_per_dataset == 1000
+    assert settings.active_per_user == 1
+    assert settings.queue_capacity == 5
+    assert settings.combined_worker is False
 
 
 def test_environment_overrides(monkeypatch: pytest.MonkeyPatch) -> None:

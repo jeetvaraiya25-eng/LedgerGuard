@@ -1,5 +1,7 @@
 # LedgerGuard production readiness audit
 
+**Superseded for hosting cost.** The ₹0 plan is [free deployment](free-deployment.md). The paid separate-worker recommendation below is historical.
+
 **Historical baseline.** Use the [security hardening guide](security-hardening.md) for the current limits, release checklist and guarded migration to 0003_usage. It supersedes the commands and open implementation items below.
 
 **Verdict: hold public launch.** The repository contains a working local reconciliation stack. Release requires a continuously running worker, public resource controls and an end-to-end smoke test with the actual production origins and providers.

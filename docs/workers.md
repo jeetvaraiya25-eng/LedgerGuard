@@ -1,6 +1,6 @@
 # Workers and recovery
 
-The API inserts a `reconciliation_jobs` row and returns. A separate process claims that job. The request does not wait for matching or a model call.
+The API inserts a `reconciliation_jobs` row and returns. A standalone process, or the optional combined worker inside the API process, claims that job. The request does not wait for matching or a model call. Free hosting uses the combined worker. See [free deployment](free-deployment.md).
 
 ## Start the worker
 
@@ -12,6 +12,8 @@ From `backend/`:
 ```
 
 `--worker-id` sets the claim identity. `--poll-seconds` defaults to 1. `--once` claims at most one job.
+
+Set `LEDGERGUARD_COMBINED_WORKER=1` to start one worker thread with the API. Leave it unset for local API work and for the standalone command. The combined thread processes one job at a time, backs off while the queue is empty, and wakes after a committed run insert.
 
 Live Gemini stays off unless `LEDGERGUARD_LIVE_GEMINI=1` is set in the process environment and a key is configured. With APP_ENV=production the worker refuses startup unless live execution is enabled. An explicit live request always requires a key. The default local development worker uses the local controlled provider, which returns `INSUFFICIENT_EVIDENCE` and leaves uncertain rows for review. Do not set the live flag for ordinary persistence tests.
 
@@ -30,7 +32,7 @@ UPDATE ... WHERE id = (
 
 The update increments `fence` and `attempts`, sets the worker id, sets `RUNNING`, and sets `lease_until`. The run moves to `PROCESSING`. The claim transaction commits before any model call. Two workers cannot hold the same active job. A second claim of a running, unexpired job returns nothing.
 
-The default lease is 120 seconds. Heartbeats extend it. `MAX_ATTEMPTS` is 3. After that, an expired job is failed instead of claimed again.
+The default lease is 120 seconds. The worker loop heartbeats the active claim. `MAX_ATTEMPTS` is 3. After that, an expired job is failed instead of claimed again.
 
 ## Fence
 

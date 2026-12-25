@@ -1,5 +1,9 @@
 # Testing status
 
+## Free hosting adaptation
+
+Combined API and worker startup, graceful lifespan shutdown, duplicate claim rejection, checkpoint resume after an expired lease, API health during processing, idle backoff, and simulated Gemini rate-limit handling passed on isolated PostgreSQL. `RECORDS_PER_DATASET=1000` is read from the environment. Upload admission and sample creation both reject a dataset larger than that limit. The backend suite passed 158 tests with the live Gemini test skipped. Combined worker checks are included in that suite. Generator, evaluation, and chaos passed 44 tests. The frontend passed 67 unit tests, TypeScript, ESLint, the production build, 102 Chromium and WebKit production browser checks, and 30 dashboard preview checks. One WebKit phone-navigation check missed the header offset once and passed on rerun. A Docker run limited to 512 MB and 0.1 CPU completed a 999-record synthetic reconciliation with no OOM event. Those figures are local measurements, not hosted performance and not live Gemini results. The hosted Supabase database was not modified. No live Gemini request was made.
+
 ## Usage-limit permission correction
 
 `0004_usage_permissions` is applied to the hosted Supabase database. Isolated PostgreSQL checks covered the revoke, downgrade restore, and continued backend counter writes. After the hosted upgrade, `service_role` has no remaining table privileges on `usage_limits`, and existing application counts stayed unchanged.

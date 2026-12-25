@@ -20,6 +20,7 @@ def test_deadline_and_missing_model_categories() -> None:
     assert _classify(_ApiError(code=404, status="UNAVAILABLE")).category == "unavailable"
     assert _classify(_ApiError(code=400)).category == "invalid_response"
     assert _classify(_ApiError(code=429)).category == "rate_limit"
+    assert _classify(_ApiError(code=402)).category == "payment_required"
 
 
 def test_missing_model_switches_to_the_configured_fallback() -> None:

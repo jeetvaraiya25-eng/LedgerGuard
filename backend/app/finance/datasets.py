@@ -196,6 +196,8 @@ def create_sample(
         raise AppError(code="validation_error", message="Preset must be small or medium.", status_code=422) from None
     except Exception:
         raise AppError(code="validation_error", message="The sample dataset could not be built.", status_code=422) from None
+    if len(records) > get_settings().records_per_dataset:
+        raise AppError(code="validation_error", message="Too many records in this dataset.", status_code=413)
     _record_budget(session, user_id, len(records))
     dataset = FinancialDataset(
         workspace_id=workspace_id,

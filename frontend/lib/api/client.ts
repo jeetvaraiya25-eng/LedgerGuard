@@ -1,6 +1,7 @@
 import type { ApiErrorCode, HealthResponse, ReadinessResponse } from "@/types/api"
 
-const DEFAULT_TIMEOUT_MS = 8_000
+const DEFAULT_TIMEOUT_MS = 20_000
+const COLD_START_ATTEMPTS = 4
 const DEFAULT_BASE_URL = "http://localhost:8000"
 
 export class ApiError extends Error {
@@ -134,7 +135,33 @@ export type ApiFailure = {
   detail: unknown
 }
 
+function coldStartFailure(error: unknown): boolean {
+  return error instanceof ApiError && (error.code === "timeout" || error.code === "unavailable" || error.code === "database_unavailable")
+}
+
+function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 export async function apiRequest(path: string, options: RequestOptions = {}): Promise<unknown> {
+  const method = options.method ?? "GET"
+  const attempts = method === "GET" ? COLD_START_ATTEMPTS : 1
+  let last: unknown
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      return await apiRequestOnce(path, options)
+    } catch (error) {
+      last = error
+      if (!coldStartFailure(error) || attempt === attempts - 1 || options.signal?.aborted) {
+        throw error
+      }
+      await pause(1000 * 2 ** attempt)
+    }
+  }
+  throw last
+}
+
+async function apiRequestOnce(path: string, options: RequestOptions = {}): Promise<unknown> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
   const abortFromCaller = () => controller.abort()

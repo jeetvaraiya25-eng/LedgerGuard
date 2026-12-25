@@ -59,9 +59,9 @@ export function WorkspaceProvider({
     if (generation > 0) queueMicrotask(() => { if (active) setStatus("loading") })
     const timer = window.setTimeout(() => {
       active = false
-      setError("Workspace loading timed out. Please try again.")
+      setError("The reconciliation service did not answer in time. It may still be starting. Try again.")
       setStatus("error")
-    }, 12000)
+    }, 90000)
     void (async () => {
       await Promise.resolve()
       if (!active) {

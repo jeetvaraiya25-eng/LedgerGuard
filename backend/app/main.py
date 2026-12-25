@@ -1,6 +1,7 @@
 """LedgerGuard FastAPI application."""
 
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,10 +20,21 @@ DESCRIPTION = (
     "This release serves liveness, database readiness, signed-in profile and "
     "workspace routes, and workspace-scoped financial datasets, reconciliation "
     "runs, human review, audit events, and execution streams. Access tokens "
-    "are verified Supabase tokens. The API queues reconciliation work; a "
-    "separate worker process executes it. Authorization is an internal "
-    "reconciliation decision and does not move money."
+    "are verified Supabase tokens. The API queues reconciliation work. A "
+    "standalone worker, or the optional combined worker, executes it. "
+    "Authorization is an internal reconciliation decision and does not move money."
 )
+
+
+@asynccontextmanager
+async def _lifespan(application: FastAPI):
+    from app.workers.combined import start_combined_worker, stop_combined_worker
+
+    start_combined_worker(application.state.settings)
+    try:
+        yield
+    finally:
+        stop_combined_worker()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -35,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         description=DESCRIPTION,
         docs_url="/docs",
         openapi_url="/openapi.json",
+        lifespan=_lifespan,
     )
     application.state.settings = resolved
     register_exception_handlers(application)

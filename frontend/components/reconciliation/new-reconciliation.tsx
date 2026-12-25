@@ -121,7 +121,14 @@ export function NewReconciliation({ preview = false }: { preview?: boolean }) {
       setMessage(run.reused ? "This reconciliation already exists. Open the existing run." : "Reconciliation queued.")
       setStep(4)
     } catch (error) {
-      setMessage(error instanceof ApiError ? error.message : "The run was not queued.")
+      const cold = error instanceof ApiError && (error.code === "timeout" || error.code === "unavailable" || error.code === "database_unavailable")
+      setMessage(
+        cold
+          ? "The service did not confirm the queue request. The run is not complete. Retry uses the same request, so it will not create a second reconciliation."
+          : error instanceof ApiError
+            ? error.message
+            : "The run was not queued.",
+      )
     } finally {
       setBusy(false)
     }

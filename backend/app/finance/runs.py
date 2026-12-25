@@ -76,6 +76,9 @@ def create_run(session: Session, user_id: uuid.UUID, dataset_id: uuid.UUID, mode
         metadata={"fingerprint": run.fingerprint, "policy_version": POLICY_VERSION},
     )
     flush(session)
+    from app.workers.wake import request_wake
+
+    request_wake()
     return _run(run)
 
 

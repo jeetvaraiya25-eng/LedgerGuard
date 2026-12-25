@@ -202,7 +202,7 @@ The public home page skips session lookup. Protected navigation retains server c
 
 Dashboard filters use DashboardSelect for run status, audit actor and fault scenario. The popup uses a portal, a gap from the trigger and a scrollable list. New reconciliation uses file inputs and the shared workspace and account menus. Use Node 24 for local development.
 
-The dashboard renders its navigation and skeleton independently of the URL reader. Sidebar links prefetch on hover or keyboard focus. Workspace initialization offers a retry after 12 seconds and ignores late results from expired attempts.
+The dashboard renders its navigation and skeleton independently of the URL reader. Sidebar links prefetch on hover or keyboard focus. Workspace initialization offers a retry after 90 seconds and ignores late results from expired attempts. A failed GET is retried while a sleeping API starts. A queued or processing run stays in that state until the API reports otherwise.
 
 The default logo is monochrome. The browser SVG, fallback ICO and Apple home screen PNG use the inverse shield on charcoal. The idle Next.js development badge is disabled. Build and runtime errors remain visible.
 

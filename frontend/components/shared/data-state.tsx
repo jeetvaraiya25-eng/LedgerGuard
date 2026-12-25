@@ -15,17 +15,24 @@ export function DataState({
   children: React.ReactNode
 }) {
   if (status === "loading" || status === "idle") {
-    return <DashboardSkeleton compact={compact} />
+    return (
+      <div>
+        <p className="mb-3 text-sm text-muted-foreground" role="status">
+          Waiting for the reconciliation service. A sleeping free instance can take up to a minute to answer.
+        </p>
+        <DashboardSkeleton compact={compact} />
+      </div>
+    )
   }
   if (status === "error") {
-    const failed = error?.code === "database_unavailable" || error?.code === "unavailable" || error?.code === "auth_unavailable"
+    const failed = error?.code === "database_unavailable" || error?.code === "unavailable" || error?.code === "auth_unavailable" || error?.code === "timeout"
     return (
       <div>
         <ErrorState
           title={failed ? "The service did not respond" : "The request was not accepted"}
           description={
             failed
-              ? "This is a failed request, not an empty workspace."
+              ? "The service may still be starting. This is a failed request, not a finished reconciliation and not an empty workspace."
               : (error?.message ?? "The request was not accepted.")
           }
         />

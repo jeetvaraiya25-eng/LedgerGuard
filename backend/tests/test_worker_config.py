@@ -33,13 +33,15 @@ def test_termination_drains_current_claim(monkeypatch):
     monkeypatch.setattr(worker, "session_factory_for", Mock())
     monkeypatch.delenv("LEDGERGUARD_LIVE_GEMINI", raising=False)
     claim = Mock(side_effect=[object(), AssertionError("claimed after termination")])
-    monkeypatch.setattr(worker, "claim_next", claim)
+    from app.workers import runtime
+
+    monkeypatch.setattr(runtime, "claim_next", claim)
     finished = []
 
     def execute(*args, **kwargs):
         handlers[signal.SIGTERM](None, None)
         finished.append(True)
 
-    monkeypatch.setattr(worker, "execute_claimed", execute)
+    monkeypatch.setattr(runtime, "execute_claimed", execute)
     assert worker.main([]) == 0
     assert finished == [True] and claim.call_count == 1

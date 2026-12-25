@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlparse
 
-from pydantic import PositiveInt, SecretStr, ValidationInfo, field_validator
+from pydantic import AliasChoices, Field, PositiveInt, SecretStr, ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -56,6 +56,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         hide_input_in_errors=True,
+        populate_by_name=True,
     )
 
     app_name: str = DEFAULT_APP_NAME
@@ -101,6 +102,13 @@ class Settings(BaseSettings):
     cors_origins: str = DEFAULT_CORS_ORIGINS
     frontend_url: str = DEFAULT_FRONTEND_URL
     chaos_experiments_enabled: bool = False
+    combined_worker: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("combined_worker", "LEDGERGUARD_COMBINED_WORKER"),
+    )
+    worker_poll_seconds: float = 2.0
+    worker_idle_seconds: float = 15.0
+    worker_heartbeat_seconds: float = 30.0
 
     @field_validator(
         "database_url",

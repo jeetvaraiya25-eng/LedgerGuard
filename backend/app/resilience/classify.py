@@ -16,6 +16,7 @@ CATEGORIES = frozenset(
         "context_limit",
         "tool_failure",
         "budget_exhausted",
+        "payment_required",
         "cancellation",
         "unexpected",
     }
@@ -41,6 +42,7 @@ PERMANENT = frozenset(
         "invalid_model",
         "context_limit",
         "budget_exhausted",
+        "payment_required",
         "cancellation",
     }
 )

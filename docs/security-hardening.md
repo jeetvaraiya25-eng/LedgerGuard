@@ -1,6 +1,6 @@
 # Staging release guide
 
-Use this guide in place of the earlier audit's defaults and migration instructions. The release candidate needs an isolated staging database, staging-only credentials and an approved Git revision before hosted testing. The source tree includes work that has yet to reach GitHub. Production and public access remain on hold.
+Use this guide in place of the earlier audit's defaults and migration instructions. The release candidate needs an isolated staging database, staging-only credentials and an approved Git revision before hosted testing. The ₹0 host settings are in [free deployment](free-deployment.md). Production and public access remain on hold until the free hosts are configured and the open authentication checks pass.
 
 ## Enforced limits
 
@@ -63,8 +63,8 @@ Migration 0003_usage creates usage_limits with RLS and revokes client access. It
 
 Migration 0004_usage_permissions revokes leftover `service_role` `REFERENCES`, `TRIGGER`, and `TRUNCATE` privileges on `usage_limits`. It does not change counters, columns, or Row Level Security. The hosted database is at `0004_usage_permissions`. Downgrade restores only those three `service_role` grants.
 
-4. Start the API with `cd backend && python -m uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --no-access-log`. Use /health for liveness and check /health/ready for database connectivity. Start the separate paid worker with `cd backend && python -m app.workers --poll-seconds 2`. It has no HTTP port. Check queue age and job completion explicitly.
-5. Vercel uses frontend as root, Next.js preset, Node 24.x, `npm ci`, `npm run build` and default server output. Set NEXT_PUBLIC_API_BASE_URL, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY before the build. Keep backend secrets out of browser variables.
+4. For the ₹0 deployment, follow [free deployment](free-deployment.md). Start one Render Free web service with `LEDGERGUARD_COMBINED_WORKER=1`. The standalone worker command remains available and must not run beside the combined worker. Use `/health` for liveness and `/health/ready` for database connectivity.
+5. Vercel Hobby uses frontend as root, Next.js preset, Node 24.x, `npm ci`, `npm run build` and default server output. Set NEXT_PUBLIC_API_BASE_URL, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY before the build. Keep backend secrets out of browser variables.
 6. In Supabase use https://<frontend-host> as Site URL. Allow /auth/callback with approved next destinations, /auth/confirm and /reset-password on that origin. Google and GitHub must redirect to https://<project-ref>.supabase.co/auth/v1/callback. Confirm Google consent availability, GitHub homepage, Brevo SMTP sender verification, email templates and delivery. Keep provider secrets in Supabase.
 7. Verify two disposable identities through browser and API, including profile ownership, refresh, logout denial, reset, cross-user denial, sample and uploaded runs, actual Gemini usage, budget fallback, review, audit, worker interruption, proxy body limits and staging performance. Keep the public judge URL private until those checks pass.
 

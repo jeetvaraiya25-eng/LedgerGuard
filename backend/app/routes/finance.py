@@ -59,6 +59,9 @@ def get_finance_session(request: Request) -> Generator[Session, None, None]:
     try:
         yield session
     except Exception as exc:
+        from app.workers.wake import clear_wake
+
+        clear_wake()
         try:
             generator.throw(exc)
         except StopIteration:
@@ -68,7 +71,13 @@ def get_finance_session(request: Request) -> Generator[Session, None, None]:
         try:
             next(generator)
         except StopIteration:
+            from app.workers.wake import flush_wake
+
+            flush_wake()
             return
+        from app.workers.wake import flush_wake
+
+        flush_wake()
 
 
 @router.get("/samples/{filename}")

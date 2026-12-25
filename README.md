@@ -203,6 +203,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - [Database](docs/database.md) — financial tables, constraints, and migration status.
 - [Financial ingestion](docs/financial-ingestion.md) — CSV and JSON upload format.
 - [Workers](docs/workers.md) — job queue, checkpoints, and measured local timings.
+- [Free deployment](docs/free-deployment.md) — ₹0 Render and Vercel plan. Not deployed.
 - [Review workflow](docs/review-workflow.md) — human decisions and integrity limits.
 - [Audit logs](docs/audit-logs.md) — append-only audit events and the execution stream.
 - [Datasets](docs/datasets.md) — synthetic generator, schema, and scenarios.
@@ -223,7 +224,7 @@ Migrations, from `backend/`: `alembic upgrade head` and `alembic current`.
 - Owner and sole participant: Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)).
 - Event: Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
 - Submission window: through December 31, 2026.
-- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, the investigation runtime, the integrity gate, the resilience layer, the persistent financial workflow, and the workspace dashboard. No AI tool is a Git author or co-author.
+- AI coding assistance in Cursor was used for the foundation, the backend, the frontend, authentication, the browser tests, the synthetic dataset generator, the evaluation harness, the deterministic matcher, the investigation runtime, the integrity gate, the resilience layer, the persistent financial workflow, the workspace dashboard, and the free deployment adaptation. No AI tool is a Git author or co-author.
 - Frontend libraries, pinned through `frontend/package-lock.json`: Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, Motion 15.0.2 (MIT), `@supabase/supabase-js`, `@supabase/ssr`, and Playwright 1.65.2. The app was initialized with `create-next-app` and the shadcn CLI.
 - Fonts: Geist for the application and Inter Tight for the landing page, both loaded through `next/font/google` under the SIL Open Font License 1.1.
 - Landing sculptures: rendered offline with Blender 5.3.1 (the `bpy` Python module, GPL) from `frontend/scripts/sculptures/render_sculptures.py`. The geometry, materials, and lighting are procedural and original. No third-party models, textures, or HDRIs are used, and Blender is not part of the shipped site.

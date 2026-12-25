@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { BackLink, PageHeading } from "@/components/layout/product-shell"
 import { useWorkspace } from "@/components/layout/workspace-context"
@@ -14,7 +14,7 @@ import { cancelRun, getRun, listDecisions, listEvents, listIntegrity, listInvest
 import { formatCents, formatCount, formatTimestamp } from "@/lib/formatters/money"
 import { lifecycleLabel, lifecycleTone, modeLabel, sourceLabel } from "@/lib/formatters/labels"
 import { previewRecords, previewReview, previewRun } from "@/lib/fixtures/preview-data"
-import type { Decision, ExecutionItem } from "@/types/finance"
+import type { Decision, ExecutionItem, ReconciliationRun } from "@/types/finance"
 
 const tabs = ["Overview", "Source records", "Decisions", "Investigations", "Integrity", "Reviews", "Timeline"] as const
 
@@ -30,7 +30,39 @@ export function RunDetailView({ runId, preview = false }: { runId: string; previ
   const hrefBase = preview ? "/dev/preview" : "/app"
   const enabled = !preview && Boolean(workspace.token)
   const runResource = useResource(enabled, runId, () => getRun(workspace.token ?? "", runId))
-  const run = preview ? previewRun : runResource.data
+  const [polled, setPolled] = useState<{ id: string; run: ReconciliationRun; notice: string | null } | null>(null)
+  const polledRun = polled?.id === runId ? polled.run : null
+  const resourceDone = runResource.data != null && runResource.data.status !== "QUEUED" && runResource.data.status !== "PROCESSING"
+  const run = preview ? previewRun : (resourceDone ? runResource.data : (polledRun ?? runResource.data))
+  const pollNotice = polled?.id === runId ? polled.notice : null
+  const activeRun = run?.status === "QUEUED" || run?.status === "PROCESSING"
+  useEffect(() => {
+    if (!enabled || !activeRun || !workspace.token) {
+      return
+    }
+    let active = true
+    const timer = window.setInterval(() => {
+      void getRun(workspace.token ?? "", runId).then((next) => {
+        if (!active) return
+        setPolled({ id: runId, run: next, notice: null })
+        if (next.status !== "QUEUED" && next.status !== "PROCESSING") {
+          runResource.reload()
+        }
+      }).catch(() => {
+        if (active) {
+          setPolled((current) => {
+            const previous = current?.id === runId ? current.run : runResource.data
+            if (!previous) return current
+            return { id: runId, run: previous, notice: "The service did not answer. This run is not complete." }
+          })
+        }
+      })
+    }, 3000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [enabled, activeRun, runId, workspace.token, runResource])
   const records = useResource(Boolean(run && enabled), run?.dataset_id ?? "", () => listRecords(workspace.token ?? "", run?.dataset_id ?? ""))
   const decisions = useResource(Boolean(run && enabled), `d-${runId}`, () => listDecisions(workspace.token ?? "", runId))
   const investigations = useResource(Boolean(run && enabled && tab === "Investigations"), `i-${runId}`, () => listInvestigations(workspace.token ?? "", runId))
@@ -71,9 +103,15 @@ export function RunDetailView({ runId, preview = false }: { runId: string; previ
         <StatusBadge tone={lifecycleTone(run.status)}>{lifecycleLabel(run.status)}</StatusBadge>
         <StatusBadge tone="info">{modeLabel(run.processing_mode)}</StatusBadge>
         {run.error_category === "budget_exhausted" && <p role="status">AI budget reached. Check the review queue for unresolved records.</p>}
+        {(run.status === "QUEUED" || run.status === "PROCESSING") && (
+          <p role="status" className="text-sm text-muted-foreground">
+            This run is still {run.status === "QUEUED" ? "queued" : "processing"}. It is not complete. If the service slept, processing resumes from the stored job.
+          </p>
+        )}
         <span className="text-sm text-muted-foreground">Created {formatTimestamp(run.created_at)}</span>
       </div>
       {notice ? <p role="status" className="mb-3 text-sm">{notice}</p> : null}
+      {pollNotice ? <p role="status" className="mb-3 text-sm">{pollNotice}</p> : null}
       <div className="mb-4 flex gap-1 overflow-x-auto" role="tablist" aria-label="Run sections">
         {tabs.map((item) => (
           <button key={item} type="button" role="tab" aria-selected={tab === item} className={tab === item ? "rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" : "rounded-md px-3 py-2 text-sm"} onClick={() => setTab(item)}>

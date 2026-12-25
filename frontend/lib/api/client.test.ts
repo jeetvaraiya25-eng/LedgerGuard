@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { afterEach, test } from "node:test"
 
-import { ApiError, getHealth, getReadiness, resolveApiBaseUrl } from "./client.ts"
+import { ApiError, apiRequest, getHealth, getReadiness, resolveApiBaseUrl } from "./client.ts"
 
 const originalFetch = globalThis.fetch
 const FAKE_TOKEN = "fake-access-token"
@@ -68,6 +68,37 @@ test("a failed connection becomes a safe error and is not retried", async () => 
     assert.ok(error instanceof ApiError)
     assert.equal(error.code, "unavailable")
     assert.equal(error.message.includes(FAKE_PASSWORD), false)
+    return true
+  })
+  assert.equal(calls, 1)
+})
+
+test("a GET retries a cold-start timeout and then succeeds", async () => {
+  let calls = 0
+  globalThis.fetch = (async () => {
+    calls += 1
+    if (calls < 3) {
+      throw new Error("connect failed")
+    }
+    return new Response(JSON.stringify({ status: "QUEUED" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    })
+  }) as typeof fetch
+  const payload = await apiRequest("/runs/example")
+  assert.deepEqual(payload, { status: "QUEUED" })
+  assert.equal(calls, 3)
+})
+
+test("a POST is not retried after a cold-start failure", async () => {
+  let calls = 0
+  globalThis.fetch = (async () => {
+    calls += 1
+    throw new Error("connect failed")
+  }) as typeof fetch
+  await assert.rejects(apiRequest("/datasets/example/runs", { method: "POST", body: { model_call_limit: 0 } }), (error: unknown) => {
+    assert.ok(error instanceof ApiError)
+    assert.equal(error.code, "unavailable")
     return true
   })
   assert.equal(calls, 1)

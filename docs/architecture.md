@@ -1,6 +1,6 @@
 # LedgerGuard architecture
 
-**Status: partial.** The FastAPI process, health checks, profile and workspace tables, financial tables, authentication screens, the workspace dashboard, the generator, the harness, the matcher, the investigator, the verifier, the integrity gate, the worker, and the review API exist. A signed-in browser pass through the financial screens is not verified. Live authentication and a full live model benchmark remain open.
+**Status: partial.** The FastAPI process, health checks, profile and workspace tables, financial tables, authentication screens, the workspace dashboard, the generator, the harness, the matcher, the investigator, the verifier, the integrity gate, the standalone worker, the optional combined worker, and the review API exist. The free hosting plan is documented and has not been deployed. A signed-in browser pass through the financial screens is not verified. Live authentication and a full live model benchmark remain open.
 
 ## Purpose
 

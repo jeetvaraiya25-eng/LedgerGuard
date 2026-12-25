@@ -788,6 +788,14 @@ def test_file_window_at_boundary(client, monkeypatch):
     assert send(other).status_code == 413
     monkeypatch.setattr(limits, "records_per_dataset", 2)
     assert send(other).status_code == 200
+    monkeypatch.setattr(limits, "records_per_dataset", 5)
+    too_big = http.post(
+        f"/workspaces/{_workspace(USER_B)}/datasets/sample",
+        headers=headers,
+        json={"name": "Over free limit"},
+    )
+    assert too_big.status_code == 413
+    monkeypatch.setattr(limits, "records_per_dataset", 1000)
 
 
 def test_per_subject_request_windows(postgres, monkeypatch):

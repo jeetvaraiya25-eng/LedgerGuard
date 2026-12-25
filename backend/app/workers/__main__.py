@@ -17,8 +17,8 @@ import uuid
 
 from app.config import Settings, get_settings
 from app.database.connection import create_db_engine
-from app.finance.execute import execute_claimed, session_factory_for
-from app.finance.jobs import claim_next
+from app.finance.execute import session_factory_for
+from app.workers.runtime import run_worker_loop
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,20 +35,17 @@ def main(argv: list[str] | None = None) -> int:
     stopping = Event()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stopping.set())
-    while not stopping.is_set():
-        session = factory()
-        try:
-            claim = claim_next(session, worker_id)
-        finally:
-            session.close()
-        if claim is None:
-            if args.once:
-                return 0
-            stopping.wait(max(0.2, args.poll_seconds))
-            continue
-        execute_claimed(factory, claim, provider, settings=settings)
-        if args.once:
-            return 0
+    run_worker_loop(
+        factory,
+        worker_id,
+        provider,
+        settings,
+        stopping,
+        once=args.once,
+        poll_seconds=args.poll_seconds,
+        idle_seconds=args.poll_seconds,
+        heartbeat_seconds=settings.worker_heartbeat_seconds,
+    )
     return 0
 
 

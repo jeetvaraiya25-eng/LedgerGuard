@@ -93,6 +93,8 @@ def _classify(exc: Exception) -> ProviderError:
             category = "authentication"
         elif code == 429:
             category = "rate_limit"
+        elif code == 402:
+            category = "payment_required"
         elif code == 404 or status in {"NOT_FOUND", "MODEL_NOT_FOUND"}:
             category = "invalid_model"
         elif isinstance(code, int) and code >= 500:

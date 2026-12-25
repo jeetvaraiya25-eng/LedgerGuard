@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { DashboardSelect } from "@/components/shared/dashboard-select"
 import { PageHeading } from "@/components/layout/product-shell"
@@ -22,12 +22,31 @@ export function RunsView({ previewRuns }: { previewRuns?: ReconciliationRun[] })
   const hrefBase = workspace.mode === "preview" ? "/dev/preview" : "/app"
   const enabled = !previewRuns && workspace.status === "ready" && Boolean(workspace.token && workspace.workspaceId)
   const runs = useResource(enabled, `runs-${workspace.workspaceId}`, () => listRuns(workspace.token ?? "", workspace.workspaceId ?? ""))
+  const [polledRuns, setPolledRuns] = useState<{ workspaceId: string; items: ReconciliationRun[] } | null>(null)
+  const visibleRuns = polledRuns?.workspaceId === workspace.workspaceId ? polledRuns.items : (runs.data?.items ?? [])
+  const waiting = visibleRuns.some((item) => item.status === "QUEUED" || item.status === "PROCESSING")
+  useEffect(() => {
+    if (!enabled || !waiting || !workspace.token || !workspace.workspaceId) {
+      return
+    }
+    let active = true
+    const workspaceId = workspace.workspaceId
+    const timer = window.setInterval(() => {
+      void listRuns(workspace.token ?? "", workspaceId).then((page) => {
+        if (active) setPolledRuns({ workspaceId, items: page.items })
+      }).catch(() => undefined)
+    }, 4000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [enabled, waiting, workspace.token, workspace.workspaceId])
   const datasets = useResource(enabled, `datasets-${workspace.workspaceId}`, () => listDatasets(workspace.token ?? "", workspace.workspaceId ?? ""))
   const names = new Map((datasets.data?.items ?? []).map((item) => [item.id, item.name]))
   if (previewRuns?.[0]) {
     names.set(previewRuns[0].dataset_id, "March demonstration")
   }
-  const items = (previewRuns ?? runs.data?.items ?? []).filter((run) => {
+  const items = (previewRuns ?? visibleRuns).filter((run) => {
     const name = names.get(run.dataset_id) ?? ""
     const matchesQuery = name.toLowerCase().includes(query.toLowerCase())
     const matchesStatus = status === "ALL" || run.status === status
