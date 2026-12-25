@@ -7,7 +7,7 @@
 **Evidence-first reconciliation of bank statements, accounting ledgers and invoices.**
 Rules match what they can prove. AI investigates only what is left. A deterministic integrity gate decides what can be authorized.
 
-[Demo video](#demo-video) · [Live application](https://ledgerguard-snowy.vercel.app) · [API docs](https://ledgerguard-api-6sp4.onrender.com/docs) · [Documentation](#documentation) · [Benchmark](#benchmark)
+[Demo video](https://youtu.be/_RnRivdeqBM) · [Pitch deck](https://drive.google.com/file/d/1AvtFaW5mi62hbFXM1YLph5oMnItgQ3GV/view) · [Live application](https://ledgerguard-snowy.vercel.app) · [API docs](https://ledgerguard-api-6sp4.onrender.com/docs) · [Documentation](#documentation) · [Benchmark](#benchmark)
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-336791?logo=postgresql&logoColor=white) ![Gemini](https://img.shields.io/badge/Google-Gemini-4285F4?logo=google&logoColor=white)
 
@@ -19,7 +19,7 @@ LedgerGuard is a solo project by Jeet Varaiya for the [Zyrelyx Global AI Hackath
 
 ## Contents
 
-- [Demo video](#demo-video)
+- [Demo video and pitch deck](#demo-video-and-pitch-deck)
 - [The problem](#the-problem)
 - [How LedgerGuard works](#how-ledgerguard-works)
 - [Architecture](#architecture)
@@ -40,11 +40,13 @@ LedgerGuard is a solo project by Jeet Varaiya for the [Zyrelyx Global AI Hackath
 - [Documentation](#documentation)
 - [Author, disclosure and credits](#author-disclosure-and-credits)
 
-## Demo video
+## Demo video and pitch deck
 
-[![Watch the LedgerGuard demo video (4:55)](docs/media/ledgerguard-demo-thumbnail.jpg)](docs/media/ledgerguard-demo.mp4)
+[![Watch the LedgerGuard demo video on YouTube (4:55)](docs/media/ledgerguard-demo-thumbnail.jpg)](https://youtu.be/_RnRivdeqBM)
 
-**[Watch the demo (4:55, MP4 with captions)](docs/media/ledgerguard-demo.mp4)** · [Subtitles (SRT)](docs/media/ledgerguard-demo.srt)
+**[Watch the demo on YouTube (4:55)](https://youtu.be/_RnRivdeqBM)** · [MP4 copy in this repository](docs/media/ledgerguard-demo.mp4) · [Subtitles (SRT)](docs/media/ledgerguard-demo.srt)
+
+**[View the pitch deck (PDF, Google Drive)](https://drive.google.com/file/d/1AvtFaW5mi62hbFXM1YLph5oMnItgQ3GV/view)**: the problem, the architecture, the integrity gate, multi-currency support, resilience, the benchmark and the evidence, in 19 slides plus a references appendix.
 
 The video walks through the problem, the live app on synthetic data, the multi-agent architecture and the recorded production AI run, the integrity gate, human review, the eight currencies, resilience and the synthetic benchmark. Footage of the live app is labelled as such. Diagrams are labelled as explanatory animations, and Resilience Lab footage is labelled as simulated.
 
@@ -354,7 +356,7 @@ LedgerGuard/
 
 - **Author and sole participant:** Jeet Varaiya ([jeetvaraiya25-eng](https://github.com/jeetvaraiya25-eng)). Jeet Varaiya retains ownership. A license file has not been added yet.
 - **Event:** Zyrelyx Global AI Hackathon 2026. Official rules: https://zyrelyx-global-ai-hackathon.devpost.com/rules
-- **AI assistance:** AI coding assistance in Cursor was used for the foundation, backend, frontend, authentication, tests, dataset generator, evaluation harness, matcher, investigation runtime, integrity gate, resilience layer, financial workflow, dashboard, deployment and production verification. OpenAI Codex assisted with the [landing page audit](docs/landing-audit.md), accessibility, animation, image loading and browser tests. Claude Code was used for the landing page redesign, the sculpture render script, a pre-submission audit and its fixes, this README and the demo video. No AI tool is a Git author or co-author.
+- **AI assistance:** AI coding assistance in Cursor was used for the foundation, backend, frontend, authentication, tests, dataset generator, evaluation harness, matcher, investigation runtime, integrity gate, resilience layer, financial workflow, dashboard, deployment and production verification. OpenAI Codex assisted with the [landing page audit](docs/landing-audit.md), accessibility, animation, image loading and browser tests. Claude Code was used for the landing page redesign, the sculpture render script, a pre-submission audit and its fixes, this README, the demo video, the project gallery and the pitch deck. No AI tool is a Git author or co-author.
 - **No pre-existing application code** or starter template was imported. The frontend was initialized with `create-next-app` and the shadcn CLI.
 - **Frontend libraries** (pinned in `frontend/package-lock.json`): Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, shadcn 4.24.1, Base UI, lucide-react, class-variance-authority, clsx, tailwind-merge, next-themes, Motion 15.0.2 (MIT), `@supabase/supabase-js`, `@supabase/ssr`, Playwright 1.65.2.
 - **Backend libraries** (pinned in `backend/requirements.txt`): FastAPI 0.165.2, Uvicorn 0.56.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, python-dotenv 1.2.4, SQLAlchemy 2.1.10, Alembic 1.20.1, psycopg 3.3.10, pandas 3.1.2, RapidFuzz 3.14.7, python-multipart 0.0.34, HTTPX 0.29.0, PyJWT 2.10.1, google-genai 3.8.0, Pytest 9.2.0.
@@ -363,4 +365,5 @@ LedgerGuard/
 - **Design inspiration:** the landing layout and motion were inspired by the "Synex AI Fintech Website" concept on Dribbble (dribbble.com/shots/27265126). No code, images or branding from it are used.
 - **Sign-in design:** draws on [Mobbin](https://mobbin.com/explore/web/screens/login) and [shadcn login blocks](https://ui.shadcn.com/blocks/login). Provider buttons use the [Google](https://developers.google.com/identity/branding-guidelines) and [GitHub](https://brand.github.com/foundations/logo) marks.
 - **Demo video:** narration uses the open-weight Kokoro-82M text-to-speech model (Apache-2.0), voice `af_heart`. It is a synthetic voice, not modelled on any real person. The background music was composed for the video, and the captions use Inter (SIL Open Font License 1.1). No stock footage or stock music is used.
+- **Pitch deck:** diagrams are original, product images are screenshots of the live app with synthetic data, and competitor descriptions cite public vendor and third-party pages. Fonts are Inter and Inter Display (SIL Open Font License 1.1).
 - **Data:** all datasets and production demo data are synthetic. Benchmark figures are synthetic development measurements, not product accuracy claims.
