@@ -83,7 +83,7 @@ alembic downgrade -1
 
 Do not print `DATABASE_URL` or any key while checking a connection. Report the exception type and SQLSTATE, not the exception text. The application redacts URL passwords, bearer tokens, and Supabase key strings before they reach a log line.
 
-A live check of the saved configuration connected to the LedgerGuard session pooler, ran `SELECT 1`, confirmed client TLS, and found Alembic revision `0001_profiles_workspaces` with the profile and workspace policies still in place. A separate `GET` to the Auth health endpoint returned HTTP 200 from GoTrue. That probe is not login, signup, or session handling.
+A live check of the saved configuration connected to the LedgerGuard session pooler, ran `SELECT 1`, confirmed client TLS, and found Alembic revision `0001_profiles_workspaces` with the profile and workspace policies still in place. Later revisions through `0005_native_currency` are now applied. A separate `GET` to the Auth health endpoint returned HTTP 200 from GoTrue. That probe is not login, signup, or session handling.
 
 ## Frontend
 

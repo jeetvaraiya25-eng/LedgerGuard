@@ -175,7 +175,7 @@ The six live investigation calls together used 4581 input tokens and 1335 output
 - Partial payments and amount gaps stay unresolved even if both calls agree.
 - A deterministic exception is not replaced by a model allocation.
 - The verifier is not a statistically independent model.
-- Retries, a second provider, and a circuit breaker are not implemented.
-- Traces are in memory. There is no dashboard, review API, or financial table.
+- Retries, an optional second provider, and a process-local circuit breaker are implemented. See [resilience.md](resilience.md). Live independent failover is still unverified because the secondary provider key is unset.
+- Investigation traces are persisted with the run. The dashboard, review API, and financial tables exist. A model proposal still cannot authorize a mixed-currency or otherwise unsupported settlement.
 - Eight model calls do not cover every unresolved case in the 100-record sample. The rest stay escalated.
 - Synthetic grades are not real-world accuracy.

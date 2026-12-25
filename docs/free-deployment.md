@@ -1,6 +1,6 @@
 # Free deployment
 
-**Status: deployed on the free hosts.** The frontend is `https://ledgerguard-snowy.vercel.app`. The API is `https://ledgerguard-api-6sp4.onrender.com`. The hosted database revision is `0005_native_currency`. Production live Gemini runs used `gemini-3.6-flash`. Billing was not changed.
+**Status: deployed on the free hosts.** The frontend is `https://ledgerguard-snowy.vercel.app`. The API is `https://ledgerguard-api-6sp4.onrender.com`. The hosted database revision is `0005_native_currency`. The deployed application revision for native currency support is `92b49dae6efd60a844e9ddc9fe25f07355e0764c`. Production live Gemini runs used `gemini-3.6-flash`. Billing was not changed.
 
 The application can run as one Vercel Hobby frontend and one Render Free web service. The existing Supabase Free database and authentication, and the existing Brevo Free email delivery, stay in place. Gemini is allowed only while the Google project remains on the Free tier with no billing account.
 

@@ -1,6 +1,6 @@
 # Frontend
 
-**Status: product screens exist.** The public site, authentication screens, and authenticated workspace are in `frontend/`. Signed-in pages call the financial API. A signed-in production Safari session completed synthetic upload, deterministic and live reconciliation, a supported partial approval, and a confirmed fresh reconciliation. Chaos experiments stayed disabled on the production API. The superseded approved review shows the stored comment and decided time, and it has no decision form. `/dev/preview` shows a labeled synthetic demonstration and is not part of a production response.
+**Status: product screens exist.** The public site, authentication screens, and authenticated workspace are in `frontend/`. Signed-in pages call the financial API. A signed-in production Safari session completed synthetic upload, deterministic and live reconciliation, a supported partial approval, and a confirmed fresh reconciliation. The same session later created native INR and EUR workspaces and showed authoritative currency formatting. Chaos experiments stayed disabled on the production API. The superseded approved review shows the stored comment and decided time, and it has no decision form. `/dev/preview` shows a labeled synthetic demonstration and is not part of a production response. Settings include a default-currency selector. Formatting uses the record, dataset, or workspace currency, not that preference.
 
 ## Architecture
 

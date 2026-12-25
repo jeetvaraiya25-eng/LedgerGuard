@@ -1,6 +1,6 @@
 # Deterministic reconciliation
 
-The matcher in `backend/app/matching/` settles bank, ledger, and invoice records with integer-cent arithmetic. It does not call a model, open PostgreSQL, or read evaluation labels. Uncertain cases are escalated for a later investigation step. That step is not implemented here.
+The matcher in `backend/app/matching/` settles bank, ledger, and invoice records with integer minor-unit arithmetic. It does not call a model, open PostgreSQL, or read evaluation labels. Matching never joins two currencies. Uncertain cases are escalated. Investigation of those cases is described in [agents.md](agents.md) and is not part of this matcher.
 
 Measured numbers in this file come from one local session on 9 December 2026. They describe synthetic datasets only. They are not a claim about real bank files.
 

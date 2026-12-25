@@ -1,6 +1,6 @@
 # LedgerGuard architecture
 
-**Status: partial.** The FastAPI process, health checks, profile and workspace tables, financial tables, authentication screens, the workspace dashboard, the generator, the harness, the matcher, the investigator, the verifier, the integrity gate, the standalone worker, the optional combined worker, and the review API exist. The free Render and Vercel hosts are deployed. A signed-in production session completed synthetic reconciliation and a supported human approval. Live inbox, OAuth consent, and a full live model benchmark remain open.
+**Status: partial.** The FastAPI process, health checks, profile and workspace tables, financial tables, authentication screens, the workspace dashboard, the generator, the harness, the matcher, the investigator, the verifier, the integrity gate, the standalone worker, the optional combined worker, and the review API exist. Native ingestion accepts USD, INR, EUR, GBP, AED, SGD, CAD, and AUD. Each workspace has one immutable currency. Amounts are not converted. The free Render and Vercel hosts are deployed. A signed-in production session completed synthetic reconciliation and a supported human approval, then completed native INR and EUR synthetic workflows. Live inbox, OAuth consent, and a full live model benchmark remain open.
 
 ## Purpose
 
