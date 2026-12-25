@@ -6,6 +6,8 @@
     linear-gradient(125deg,#7cafbc 8%,#afdbd6 32%,#e6f1f2 55%,#a8bada 96%);
 }
 .login {
+  /* The page canvas carries the gradient so it also fills the area behind mobile browser bars. */
+  background:none;
   --background:white;
   --primary:#151717;
   --foreground:#151717;

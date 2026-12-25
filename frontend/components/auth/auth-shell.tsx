@@ -15,7 +15,7 @@ export function AuthShell({
   children: React.ReactNode
 }) {
   return (
-    <div className={`lg-light ${styles.login} ${interTight.variable}`}>
+    <div className={`lg-light auth-page ${styles.login} ${interTight.variable}`}>
       <div className={styles.column}>
         <Link href="/" className={styles.brand}><Logo tone="mono" />LedgerGuard</Link>
         <main>

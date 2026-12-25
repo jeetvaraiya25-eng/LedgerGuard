@@ -205,7 +205,7 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
       description={
         mode === "login"
           ? "Welcome back to your workspace."
-          : "Use at least 12 characters. Open the confirmation email in this browser."
+          : "Use at least 12 characters."
       }
     >
       <form method="post" inert={!interactive} onSubmit={onSubmit} className="space-y-4" noValidate>
@@ -277,7 +277,7 @@ export function CredentialsForm({ mode }: { mode: "login" | "signup" }) {
           </>
         ) : (
           <Link className="underline-offset-4 hover:underline" href="/login">
-            Already confirmed? Sign in
+            Already have an account? Sign in
           </Link>
         )}
       </p>

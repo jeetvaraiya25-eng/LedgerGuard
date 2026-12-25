@@ -143,6 +143,18 @@ html:has(.lg-light), body:has(.lg-light) {
   color-scheme:light;
 }
 html:has(.workspace:not(.lg-light)),body:has(.workspace:not(.lg-light)) { background-color:#f4f5f7 }
+/* Sign-in pages: paint the glass gradient on the canvas so Safari's status bar
+   and toolbar areas, and elastic scrolling, show it instead of a white band. */
+html:has(.auth-page) {
+  min-height:100%;
+  background-color:#b9d4e0;
+  background-image:
+    radial-gradient(ellipse 90% 83% at 90% 125%, #94c4ca 24%, #cadeef 55%, #ffffffad 62%, #719fb77a 62.3%, transparent 72%),
+    radial-gradient(ellipse 88% 98% at 1% -27%, #eef9fc 32%, #a4c8df 65%, #ecffff 73%, #5688a4a1 73.35%, transparent 81%),
+    radial-gradient(ellipse 85% 110% at 13% -28%, transparent 62%, #e9ffff99 79%, #ffffffce 80%, #749ba996 80.3%, transparent 91%),
+    linear-gradient(125deg,#7cafbc 8%,#afdbd6 32%,#e6f1f2 55%,#a8bada 96%);
+}
+body:has(.auth-page) { background:transparent }
 html.dark:has(.workspace:not(.lg-light)),html.dark body:has(.workspace:not(.lg-light)) { background-color:#101112 }
 
 /* The public header is 4rem tall. Keep one offset for hash links and focus. */
